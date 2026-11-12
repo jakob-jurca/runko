@@ -100,7 +100,7 @@ check('the reviewed week is the one before (Ljubljana)', previousLocalWeekKey(ne
 const proxy = fs.readFileSync('supabase/functions/ai-proxy/index.ts', 'utf8')
 check('proxy: Start is refused (review_locked)', /if \(!reviewAllowed\(ent\.tier\)\)[\s\S]{0,120}review_locked/.test(proxy))
 check('proxy: the week is claimed BEFORE the AI call', proxy.indexOf(".from('weekly_reviews')\n      .insert(") > 0 && proxy.indexOf(".from('weekly_reviews')\n      .insert(") < proxy.indexOf('await fetch(GROQ_URL'))
-check('proxy: a second claim for the week is refused (409 review_exists)', /'23505'\) return fail\(409, [^)]*'review_exists'\)/.test(proxy))
+check('proxy: a second claim for the week is refused (409 review_exists)', /'23505'\) return refuse\(fail\(409, [^)]*'review_exists'\)\)/.test(proxy))
 check('proxy: the review is stored by the server', /\.update\(\{ status: 'ready', content: content \?\? \{\} \}\)/.test(proxy))
 check('proxy: a failed call releases the claim', /if \(!upstream\.ok\) \{\s*await notBillable\(\)\s*await releaseReview\(\)/.test(proxy))
 check('proxy: only a still-pending claim can be released', /delete\(\)\.eq\('user_id', user\.id\)\.eq\('week_start', reviewWeek\)\.eq\('status', 'pending'\)/.test(proxy))

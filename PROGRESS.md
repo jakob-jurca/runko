@@ -108,7 +108,16 @@ Phase 6
 - F10 todo: manifest.webmanifest + icons.
 
 ## Phase notes
-(none yet)
+- Phase 1 (2026-11-12) done: S1 S5 S4 S2 S3 S6 S7 S8(+P5) S9 S10 S11 S12; S13 skipped. npm test: all pass
+  except rls-live SKIPPED (DB unreachable); build ok; mobile tests 78 pass. Chrome extension not
+  connected: no browser pass. migration_v11 NOT applied (project paused).
+  Check by hand: signup checkbox + links (/pogoji, /zasebnost); LegalGate shows once for an existing
+  account; under-15 age stops onboarding and delete works; Settings export downloads JSON; delete
+  account with wrong/right password; health profile asks consent again; CSP has no console errors on
+  a Vercel preview; deploy ai-proxy, entitlement, billing, delete-account together; Supabase min
+  password 8 + leaked-password protection; Turnstile CAPTCHA if wanted (DECISIONS Q2).
+- Tooling note for the next session: the Bash tool collapses double backslashes and turns
+  backslash-u escapes into real characters (heredocs, node -e). Use Edit/Write for such text.
 
 ---
 
