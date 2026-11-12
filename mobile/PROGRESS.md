@@ -148,3 +148,6 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
   `signUp`. Onboarding age step: `isUnderAge(age)` -> stop screen (t.legal.underAge*), clear the
   draft, save nothing. `saveProfile` / `updateProfile` now throw for age < 15. Legal texts:
   t.legal.privacyDoc / termsDoc (web routes /zasebnost, /pogoji).
+- S2: settings need "Izvozi podatke" (core/account.js `exportMyData(user)`, share the JSON file
+  with expo-sharing) and "Izbriši račun" (`deleteMyAccount(password)`, then sign out locally);
+  the under-15 stop screen offers delete without a password. Strings: t.account.*.

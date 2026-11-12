@@ -1194,6 +1194,24 @@ export const t = {
   },
 
   // -------------------------------------------------------------------------
+  // Account: export and deletion (core/account.js, delete-account function)
+  // -------------------------------------------------------------------------
+  account: {
+    exportTitle: 'Izvozi podatke',
+    exportBody: 'Prenesi vse, kar hranimo o tebi (profil, načrt, teki, pogovor, spomin trenerja, zdravstveni podatki), v eni datoteki JSON.',
+    exportButton: 'Prenesi moje podatke',
+    exporting: 'Pripravljam…',
+    deleteTitle: 'Izbriši račun',
+    deleteBody: 'Takoj in dokončno izbriše račun in vse podatke: profil, načrt, teke, pogovor, spomin trenerja in zdravstvene podatke. Tega ni mogoče razveljaviti.',
+    deleteButton: 'Izbriši račun',
+    deleteConfirmTitle: 'Res želiš izbrisati račun?',
+    deleteConfirmBody: 'Za potrditev vpiši geslo. Vse bo izbrisano takoj.',
+    deleteConfirmButton: 'Izbriši za vedno',
+    deleting: 'Brišem…',
+    deleted: 'Račun je izbrisan.',
+  },
+
+  // -------------------------------------------------------------------------
   // Errors and system messages
   // -------------------------------------------------------------------------
   errors: {

@@ -9,6 +9,7 @@ import { X } from '@phosphor-icons/react'
 import { t } from '../core/strings'
 import { friendlyError } from '../core/errors'
 import HealthProfile from '../components/HealthProfile'
+import { ExportData, DeleteAccount } from '../components/AccountActions'
 import { supabase } from '../core/supabase'
 import { changePassword, MIN_PASSWORD_LENGTH } from '../core/auth-flows'
 
@@ -126,6 +127,16 @@ export default function Settings() {
           email address is shown in the profile above and cannot be changed
           in the app (not supported yet, so there is no control for it). */}
       <ChangePassword email={session.user.email} />
+
+      {/* Your data: export everything, or delete the account for good (S2). */}
+      <section className="card mt-4 animate-fade-up" style={{ animationDelay: '175ms' }}>
+        <h2 className="text-base font-semibold text-zinc-100">{t.account.exportTitle}</h2>
+        <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-zinc-400">{t.account.exportBody}</p>
+        <ExportData className="mt-4" />
+        <h2 className="mt-6 text-base font-semibold text-zinc-100">{t.account.deleteTitle}</h2>
+        <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-zinc-400">{t.account.deleteBody}</p>
+        <DeleteAccount className="mt-4" />
+      </section>
 
       <button
         onClick={signOut}

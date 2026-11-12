@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { saveProfile, addWorkout, getWorkouts, addDaysISO, todayISO } from '../core/db'
 import { isUnderAge } from '../core/legal'
+import { DeleteAccount } from '../components/AccountActions'
 import { GOALS, BLOCK_WEEKS, goalsOffered } from '../core/planning/goals'
 import { OVERRIDE_GOAL } from '../core/planning/feasibility'
 import { recentVolume } from '../core/goal-progress'
@@ -464,7 +465,8 @@ export default function Onboarding() {
       <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-4 py-10 animate-fade-up sm:px-6">
         <h1 className="text-2xl font-bold tracking-tight">{t.legal.underAgeTitle}</h1>
         <p className="mt-3 leading-relaxed text-zinc-300">{t.legal.underAgeBody}</p>
-        <button onClick={signOut} className="btn-primary mt-8 w-full">
+        <DeleteAccount needsPassword={rebuilding} className="mt-8" />
+        <button onClick={signOut} className="btn-ghost mt-3 w-full">
           {t.legal.underAgeSignOut}
         </button>
       </main>
