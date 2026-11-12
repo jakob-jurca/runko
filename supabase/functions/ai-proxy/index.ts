@@ -24,7 +24,7 @@
 // @ts-ignore — resolved by Deno at deploy time, not by the app's toolchain.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 // @ts-ignore — plain JS, shared with the app's test suite.
-import { cappedMaxTokens } from './limits.js'
+import { cappedMaxTokens, inputCharCap } from './limits.js'
 // @ts-ignore — plain JS, shared with the app and its tests.
 import {
   AI_KINDS, dailyLimit, dailyLimitRefusal, planBuildUsable, reviewAllowed, startOfLocalDay, previousLocalWeekKey, unlimited,
@@ -52,7 +52,7 @@ const ALLOWED_MODELS = new Set([
  * length ceiling lives in limits.js: it depends on the kind of call.
  */
 const MAX_MESSAGES = 40
-const MAX_PAYLOAD_CHARS = 60_000
+// Input size: a ceiling per kind of call (limits.js inputCharCap, AUDIT S6).
 
 const cors = {
   'Access-Control-Allow-Origin': '*',
@@ -203,7 +203,7 @@ Deno.serve(async (req: Request) => {
     (n: number, m: Record<string, unknown>) => n + String(m.content ?? '').length,
     0
   )
-  if (totalChars > MAX_PAYLOAD_CHARS) {
+  if (totalChars > inputCharCap(kind)) {
     return fail(413, 'Zahteva je prevelika.', 'payload_too_large')
   }
 

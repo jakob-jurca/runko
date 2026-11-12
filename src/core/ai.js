@@ -27,7 +27,7 @@ import {
   classifyCoachMessage,
   offTopicReply,
 } from './coach-prompt'
-import { OUTPUT_TOKENS } from './ai-limits'
+import { OUTPUT_TOKENS, fitMessagesToCap, inputCharCap } from './ai-limits'
 import { buildKnowledgeBlock, buildScenarioKnowledgeBlock, buildResearchPlanBlock, KNOWLEDGE_BUDGETS } from './knowledge'
 import { buildExtractionPrompt, parseExtractedMemories } from './memory'
 
@@ -130,9 +130,12 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
     throw err
   }
 
+  // The proxy refuses a request over its input ceiling for this kind (S6):
+  // long chat histories lose their oldest turns instead.
+  const fitted = kind ? fitMessagesToCap(system, messages, inputCharCap(kind)) : messages
   const apiMessages = [
     ...(system ? [{ role: 'system', content: system }] : []),
-    ...messages.map((m) => ({ role: m.role, content: m.content })),
+    ...fitted.map((m) => ({ role: m.role, content: m.content })),
   ]
 
   // Trim the completion budget so prompt + output stays inside the per-request

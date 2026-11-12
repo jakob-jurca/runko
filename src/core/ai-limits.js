@@ -27,3 +27,24 @@ export const OUTPUT_TOKENS = {
   /** The weekly progress review as JSON: a few short lines. */
   review: 700,
 }
+
+export { inputCharCap } from '../../supabase/functions/ai-proxy/limits.js'
+
+/**
+ * Keep a request under the proxy's input ceiling for its kind (AUDIT S6) by
+ * dropping the OLDEST conversation turns; the newest message always stays.
+ * A margin is kept for the proxy's own counting.
+ *
+ * @param {string} system
+ * @param {Array<{role: string, content: string}>} messages
+ * @param {number} cap - characters
+ */
+export function fitMessagesToCap(system, messages, cap) {
+  const limit = cap - 500
+  const kept = [...messages]
+  const size = () => (system || '').length + kept.reduce((n, m) => n + String(m.content || '').length, 0)
+  while (kept.length > 1 && size() > limit) kept.shift()
+  // Never start on an assistant turn: the model expects the runner first.
+  while (kept.length > 1 && kept[0].role === 'assistant') kept.shift()
+  return kept
+}

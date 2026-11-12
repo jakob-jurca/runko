@@ -49,3 +49,25 @@ export function cappedMaxTokens(requested, opts) {
   const n = Math.floor(Number(requested))
   return Math.min(Number.isFinite(n) && n > 0 ? n : DEFAULT_OUTPUT_TOKENS, cap)
 }
+
+/**
+ * Input ceilings in characters (system prompt + every message), by kind
+ * (AUDIT S6). Without them every kind accepted 60,000 characters, so the
+ * proxy worked as a general LLM for anyone with access. Each ceiling sits
+ * well above what the app sends for that kind (persona ~3,300 characters
+ * plus the runner's context), so a real request never meets it.
+ */
+export const INPUT_CHAR_CAPS = {
+  chat: 30_000,
+  memory: 16_000,
+  reaction: 16_000,
+  motd: 16_000,
+  review: 16_000,
+  adapt: 30_000,
+  plan: 60_000,
+}
+
+/** The input ceiling for one request; an unknown kind gets the smallest. */
+export function inputCharCap(kind) {
+  return Object.hasOwn(INPUT_CHAR_CAPS, String(kind)) ? INPUT_CHAR_CAPS[String(kind)] : 16_000
+}

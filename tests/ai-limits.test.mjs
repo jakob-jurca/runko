@@ -2,9 +2,10 @@
 // for whatever it is asked. Both files are plain JS, so Node can import the
 // proxy's own limits (no Deno, no network).
 import fs from 'node:fs'
-import { OUTPUT_TOKENS } from '../src/core/ai-limits.js'
+import { OUTPUT_TOKENS, fitMessagesToCap } from '../src/core/ai-limits.js'
 import {
   outputTokenCap, cappedMaxTokens, TEXT_MAX_OUTPUT_TOKENS, JSON_MAX_OUTPUT_TOKENS, JSON_DEFAULT_OUTPUT_TOKENS,
+  INPUT_CHAR_CAPS, inputCharCap,
 } from '../supabase/functions/ai-proxy/limits.js'
 import { check, summary } from './harness.mjs'
 
@@ -41,5 +42,19 @@ const kinds = ai.match(/\n\s+kind: '\w+',\n(\s+extra: [^\n]+\n)?\s+\}\)/g) || []
 check(`every AI call names its kind (${kinds.length} of ${calls.length})`, calls.length >= 7 && kinds.length === calls.length)
 check('chat short-circuits off-topic messages before callAi', /classifyCoachMessage\(lastUser\) === 'out'[\s\S]{0,120}return offTopicReply/.test(ai))
 check('memory extraction skips off-topic messages', /classifyCoachMessage\(userMessage\) === 'out'\) return \[\]/.test(ai))
+
+console.log('\nai-proxy input caps (S6):')
+check('small kinds are capped well under the old 60,000', ['memory', 'reaction', 'motd', 'review'].every((k) => inputCharCap(k) <= 16000))
+check('chat is capped at 30,000', inputCharCap('chat') === 30000)
+check('unknown kind gets the smallest cap', inputCharCap('constructor') === 16000 && inputCharCap('nope') === 16000)
+check('every AI kind has a cap', ['chat', 'memory', 'reaction', 'motd', 'adapt', 'plan', 'review'].every((k) => Object.hasOwn(INPUT_CHAR_CAPS, k)))
+check('proxy refuses input over the per-kind cap', /totalChars > inputCharCap\(kind\)/.test(proxy))
+const long = Array.from({ length: 20 }, (_, i) => ({ role: i % 2 ? 'assistant' : 'user', content: 'x'.repeat(3000) }))
+const fitted = fitMessagesToCap('s'.repeat(9000), long, 30000)
+const size = 9000 + fitted.reduce((n, m) => n + m.content.length, 0)
+check('client trims old chat turns to fit the cap', size <= 30000 && fitted.length < long.length)
+check('the newest message survives trimming', fitted[fitted.length - 1] === long[long.length - 1])
+check('trimmed history starts with the runner', fitted[0].role === 'user')
+check('callAi fits every request to its kind', /fitMessagesToCap\(system, messages, inputCharCap\(kind\)\)/.test(ai))
 
 export default summary('ai-limits')
