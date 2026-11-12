@@ -261,6 +261,7 @@ export const t = {
   // Coach chat
   // -------------------------------------------------------------------------
   chat: {
+    retry: 'Poskusi znova',
     title: 'Trener Runko',
     online: '● na voljo',
     placeholder: 'Vprašaj trenerja…',

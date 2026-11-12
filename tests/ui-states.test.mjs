@@ -21,4 +21,20 @@ check('done screen is set right after the insert', insertAt > 0 && doneAt > inse
 check('reaction and adaptation run after the confirmation', /followUp\(workout\)/.test(log) && log.indexOf('coachReaction(') > log.indexOf('const followUp'))
 check('a failing follow-up cannot surface an error that invites a resubmit', !/followUp[\s\S]*setError\(/.test(log.slice(log.indexOf('const followUp'), log.indexOf('if (done)'))))
 
+console.log('\n=== F6: failed coach reply: retry, never two runner turns in a row ===')
+const { modelTurns } = await import('../src/core/coach-prompt.js')
+const turns = modelTurns([
+  { role: 'user', content: 'A' },
+  { role: 'assistant', content: 'Napaka', error: true },
+  { role: 'user', content: 'B' },
+  { role: 'assistant', content: 'odgovor' },
+])
+check('error bubbles never reach the model', !turns.some((m) => m.content === 'Napaka'))
+check('two runner turns are joined into one', turns.length === 2 && turns[0].role === 'user' && turns[0].content === 'A\n\nB')
+check('roles alternate', turns.every((m, i) => i === 0 || m.role !== turns[i - 1].role))
+const chat = read('src/pages/Chat.jsx')
+check('error bubble has a retry button', /m\.error && \(/.test(chat) && /onClick=\{retry\}/.test(chat))
+check('askCoach sends modelTurns', /messages: modelTurns\(history\.slice\(-20\)\)/.test(read('src/core/ai.js')))
+check('retry stores an unsaved runner message first', /if \(unsaved\) \{[\s\S]{0,80}addChatMessage\(profile\.id, 'user'/.test(chat))
+
 export default summary('ui-states')

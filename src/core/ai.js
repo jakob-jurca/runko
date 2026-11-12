@@ -26,6 +26,7 @@ import {
   againstAdviceContext,
   classifyCoachMessage,
   offTopicReply,
+  modelTurns,
   quoteData,
   DATA_NOT_INSTRUCTIONS,
 } from './coach-prompt'
@@ -378,7 +379,8 @@ export async function askCoach({
     system,
     // The AI context stays at the last 20 messages even though the screen
     // shows more — see core/db.js getChatMessages.
-    messages: history.slice(-20).map(({ role, content }) => ({ role, content })),
+    // Error bubbles out, consecutive runner turns joined (F6).
+    messages: modelTurns(history.slice(-20)),
     maxTokens: OUTPUT_TOKENS.chat,
     kind: 'chat',
   })

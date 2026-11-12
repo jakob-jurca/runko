@@ -164,15 +164,53 @@ export default function Chat() {
     if (!content || thinking) return
     setInput('')
     setError('')
-    setThinking(true)
 
-    // Optimistic render, then persist.
+    // Optimistic render, then persist. A failed reply's error bubble goes:
+    // the new message is joined to the unanswered one for the model (F6).
     const userMsg = { role: 'user', content, id: `tmp-${Date.now()}` }
-    const history = [...messages, userMsg]
+    const history = [...messages.filter((m) => !m.error), userMsg]
     setMessages(history)
-
     try {
       await addChatMessage(profile.id, 'user', content)
+    } catch (err) {
+      // Not stored yet: the retry stores it first.
+      setMessages((m) => [...m, errorBubble(err, { unsaved: true })])
+      return
+    }
+    await answer(history, content)
+  }
+
+  /** Retry a failed reply: the runner's message is already stored. */
+  const retry = async () => {
+    if (thinking) return
+    const unsaved = messages.some((m) => m.error && m.unsaved)
+    const history = messages.filter((m) => !m.error)
+    setMessages(history)
+    const lastUser = [...history].reverse().find((m) => m.role === 'user')
+    if (!lastUser) return
+    if (unsaved) {
+      try {
+        await addChatMessage(profile.id, 'user', lastUser.content)
+      } catch (err) {
+        setMessages((m) => [...m, errorBubble(err, { unsaved: true })])
+        return
+      }
+    }
+    answer(history, lastUser.content)
+  }
+
+  const errorBubble = (err, { unsaved = false } = {}) => ({
+    id: `tmp-err-${Date.now()}`,
+    role: 'assistant',
+    content: friendlyAiMessage(err),
+    error: true,
+    unsaved,
+  })
+
+  /** Ask the coach for a reply to `history` (whose last turn is the runner's). */
+  const answer = async (history, content) => {
+    setThinking(true)
+    try {
       // AI INTEGRATION POINT — the coach answers with full runner context.
       // askCoach caps the model's view at the last 20 messages.
       const reply = await askCoach({
@@ -182,18 +220,14 @@ export default function Chat() {
         currentWeek: ctx.currentWeek,
         workouts: ctx.workouts,
         healthBreak: ctx.healthBreak,
-        history: history.map(({ role, content }) => ({ role, content })),
+        history: history.map(({ role, content, error }) => ({ role, content, error })),
       })
       const saved = await addChatMessage(profile.id, 'assistant', reply.trim())
       setMessages((m) => [...m, saved])
       rememberFrom(content, reply)
     } catch (err) {
-      // Show the failure as a friendly coach bubble instead of a raw error —
-      // not persisted, so it disappears once the conversation moves on.
-      setMessages((m) => [
-        ...m,
-        { id: `tmp-err-${Date.now()}`, role: 'assistant', content: friendlyAiMessage(err) },
-      ])
+      // A friendly bubble with a retry, not persisted and never sent to the model.
+      setMessages((m) => [...m, errorBubble(err)])
     } finally {
       setThinking(false)
       // The server counted it (or not, for an off-topic message): re-read
@@ -268,6 +302,15 @@ export default function Chat() {
               }`}
             >
               {m.content}
+              {m.error && (
+                <button
+                  onClick={retry}
+                  disabled={thinking}
+                  className="mt-2 block text-sm font-semibold text-primary-light underline underline-offset-4 hover:text-primary"
+                >
+                  {t.chat.retry}
+                </button>
+              )}
             </div>
           </div>
         ))}

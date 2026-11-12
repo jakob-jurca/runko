@@ -252,6 +252,25 @@ const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Satu
  * it strips the markup and turns list items back into sentences, rather than
  * leaving raw syntax on screen.
  */
+/**
+ * The conversation as the model may see it (AUDIT F6): only real turns (no
+ * error bubbles), and never two runner turns in a row. A runner message whose
+ * reply failed is still stored; the next message is joined to it, so the
+ * model answers both at once.
+ *
+ * @param {Array<{role: string, content: string, error?: boolean}>} history
+ */
+export function modelTurns(history = []) {
+  const out = []
+  for (const m of history) {
+    if (m.error || !m.content || !['user', 'assistant'].includes(m.role)) continue
+    const last = out[out.length - 1]
+    if (last && last.role === m.role) last.content = `${last.content}\n\n${m.content}`
+    else out.push({ role: m.role, content: m.content })
+  }
+  return out
+}
+
 export function sanitizeChatReply(text) {
   if (typeof text !== 'string') return ''
 

@@ -58,7 +58,7 @@ Phase 2
 - U6 done (memory-signals.js filter; proxy hourly limit ignores memory; AI calls per on-topic chat message: before 2 always, after 1 + 1 only for fact-like messages, 1.43 on the 14-message test sample that is 43% facts; hourly room: before ~15 messages, after 30): chat hits hourly limit (30/h) after ~15 msgs: memory call per message. Memory not counted against limits; extraction only on fact-like messages (F7 same fix). Report AI calls per chat message before/after.
 - F7 done with U6: done together with U6 (keyword pre-filter, situations.js words).
 - U5 done: Log.jsx:55-90 confirm right after insert; reaction/adaptation load after; no duplicate on resubmit.
-- F6 todo: Chat failed reply: retry button, never two user turns in a row to the model (Chat.jsx:175-197).
+- F6 done (coach-prompt modelTurns; retry button on the error bubble): Chat failed reply: retry button, never two user turns in a row to the model (Chat.jsx:175-197).
 - U10 todo: ErrorBoundary around routes, "Poskusi znova".
 - U9 todo: (with S4) age step stops <15.
 - U12 todo: trial-ended (payments off) screen: what next + export/delete/sign out (App.jsx:55).

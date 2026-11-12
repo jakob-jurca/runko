@@ -163,3 +163,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - U4 (web screen): Dashboard load failure must show t.dashboard.loadFailed + retry, never the no-plan state.
 - U6/F7 (core): extractMemories now skips messages without a likely fact (core/memory-signals.js). Nothing to do in mobile.
 - U5 (web screen): Log confirms right after addWorkout; reaction/adaptation load into the done screen.
+- F6: chat error bubble needs a retry (web: Chat.jsx retry/answer); core askCoach now merges consecutive runner turns (modelTurns) and drops error bubbles (mark them error: true). Strings t.chat.retry.
