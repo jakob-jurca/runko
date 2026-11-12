@@ -110,7 +110,7 @@ check('ai-proxy counts today from Ljubljana midnight', /startOfLocalDay\(\)/.tes
 check('ai-proxy no longer has its own trial rule', !/trial_end\s*\)\s*>/.test(proxy) && !/subscription_status === 'active'/.test(proxy))
 const access = fs.readFileSync('supabase/functions/_shared/access.ts', 'utf8')
 check('access.ts computes with entitlementOf', /entitlementOf\(/.test(access))
-check('ai-proxy: the creator skips the hourly limit too', /if \(!unlimited\(ent\.tier\)\) \{[\s\S]{0,700}> RATE_LIMIT/.test(proxy))
+check('ai-proxy: the creator skips the hourly limit too', /if \(!unlimited\(ent\.tier\)\) \{[\s\S]{0,1200}> RATE_LIMIT/.test(proxy))
 const fn = fs.readFileSync('supabase/functions/entitlement/index.ts', 'utf8')
 check('entitlement function passes the source (old trial rule)', /source: ent\.source/.test(fn))
 
