@@ -130,7 +130,9 @@ async function audit() {
       for (const table of ['coach_memory', 'chat_messages', 'workouts', 'training_plans', 'health_profiles', 'training_breaks']) {
         await u.sb.from(table).delete().eq('user_id', u.id)
       }
-      await u.sb.from('users').delete().eq('id', u.id)
+      // The users row is kept: clients cannot delete it (S5, migration_v11).
+      // Remove audit users for good with the service role (Dashboard ->
+      // Authentication -> Users), which cascades to every table.
     }
   }
   await cleanup()
@@ -154,6 +156,17 @@ async function audit() {
     .single()
   check(detail('A can create its own profile', profile.error), !profile.error)
   created.users = profile.data?.id
+
+  // S5: deleting and re-inserting your own users row used to reset trial_end
+  // (a new free month every time). The client must not be able to delete it.
+  {
+    const before = await A.sb.from('users').select('trial_end').eq('id', A.id).single()
+    const del = await A.sb.from('users').delete().eq('id', A.id).select()
+    check(detail('S5: A cannot delete its own users row', del.error), refused(del))
+    const again = await A.sb.from('users').upsert({ id: A.id, name: 'Runner A', age: 30 }).select('trial_end').single()
+    check('S5: re-creating the users row does not grant a new trial',
+      !again.error && (before.data?.trial_end ?? null) === (again.data?.trial_end ?? null))
+  }
 
   const plan = await A.sb
     .from('training_plans')

@@ -112,6 +112,10 @@ if (unique.includes('subscriptions')) {
   check('subscriptions: client writes revoked', /revoke\s+insert,\s*update,\s*delete\s+on\s+public\.subscriptions\s+from\s+anon,\s*authenticated/i.test(code))
 }
 
+// --- S5: the client cannot delete its users row (re-insert = new trial) -------
+check('users: client DELETE revoked (no trial reset by re-insert)',
+  /revoke\s+delete\s+on\s+public\.users\s+from\s+anon,\s*authenticated/i.test(code))
+
 // --- the service-role key must never appear outside the function ------------
 const clientFiles = []
 const walk = (dir) => {

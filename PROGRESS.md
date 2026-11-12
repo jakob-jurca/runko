@@ -36,12 +36,12 @@ Resume with "Resume from PROGRESS.md": this section is enough on its own.
   "Migrations to apply" in order.
 
 ## Migrations to apply (in order, none applied yet)
-(none yet)
+- supabase/migration_v11.sql (phase 1). After applying, run `npm run audit:rls`.
 
 ## Finding log (status: todo / done / skipped: reason)
 Phase 1
 - S1 done: injury memories (category injury, health words) out of plan call constraints.notes (periodization.js ~796, ai.js ~1065, plan.js ~359); test.
-- S5 todo: revoke delete on public.users from authenticated; rls-live cleans test users with service role; test.
+- S5 done (migration_v11 written, NOT applied; live check in rls-live): revoke delete on public.users from authenticated; rls-live cleans test users with service role; test.
 - S4 todo: signup checkbox (15+, terms, privacy) storing accepted version+timestamp; age step blocks <15 before first write; DB age check 15..100.
 - S2 todo: delete-account Edge Function (auth user + every row; password unless no users row); JSON export in Settings; test.
 - S3 todo: remove weight from everything sent to AI (chat + plan); keep age + injuries for coach; new consent text (AI provider processes answers, not sold/ads); re-accept on version change; draft SL privacy (/zasebnost) + terms (/pogoji) routes marked draft; notice in Chat + injury dialog.
