@@ -63,31 +63,44 @@ export default function Log() {
         source: 'manual',
       })
 
+      // Saved: confirm NOW (U5). The reaction and the adaptation load into
+      // the done screen; a failure there can no longer invite a second submit
+      // that would store the run twice.
+      setDone({ reaction: null, adapted: false, fromCoach: false, pending: true })
+      setBusy(false)
+      followUp(workout)
+    } catch (err) {
+      setError(friendlyError(err))
+      setBusy(false)
+    }
+  }
+
+  /** After the save: the coach's reaction and any plan adaptation (AI). */
+  const followUp = async (workout) => {
+    let reaction = missed ? t.log.fallbackMissed : t.log.fallbackReaction
+    let adapted = null
+    let fromCoach = false
+    try {
       const [plans, recent] = await Promise.all([
         getPlans(profile.id),
         getWorkouts(profile.id, { limit: 8 }),
       ])
       const plan = plans.find((p) => p.week_number === currentWeekNumber(plans)) ?? null
-
       // AI INTEGRATION POINT — coach reaction + plan adaptation.
-      let reaction = missed
-        ? t.log.fallbackMissed
-        : t.log.fallbackReaction
-      let adapted = null
       const [reactionRes, adaptedRes] = await Promise.allSettled([
         coachReaction(profile, plan, { distance: workout.distance, duration: workout.duration, effort: workout.effort, notes }),
         maybeAdaptPlan(profile, plans, workout, recent),
       ])
-      if (reactionRes.status === 'fulfilled') reaction = reactionRes.value.trim()
+      if (reactionRes.status === 'fulfilled') {
+        reaction = reactionRes.value.trim()
+        // A canned line is not shown under the coach's name as though he had replied.
+        fromCoach = true
+      }
       if (adaptedRes.status === 'fulfilled') adapted = adaptedRes.value
-      // A canned line is not shown under the coach's name as though he had replied.
-      const fromCoach = reactionRes.status === 'fulfilled'
-      setDone({ reaction, adapted: Boolean(adapted), fromCoach })
-    } catch (err) {
-      setError(friendlyError(err))
-    } finally {
-      setBusy(false)
+    } catch {
+      /* the run is saved; the fallback line stands */
     }
+    setDone({ reaction, adapted: Boolean(adapted), fromCoach, pending: false })
   }
 
   if (done) {
@@ -100,7 +113,11 @@ export default function Log() {
 
         <div className="card mt-6">
           {done.fromCoach && <p className="text-xs font-semibold text-primary-light">{t.chat.title}</p>}
-          <p className={`text-[15px] leading-relaxed text-zinc-100 ${done.fromCoach ? 'mt-1.5' : ''}`}>{done.reaction}</p>
+          {done.pending ? (
+            <p className="text-[15px] leading-relaxed text-zinc-500 animate-pulse-dot">{t.common.thinking}</p>
+          ) : (
+            <p className={`text-[15px] leading-relaxed text-zinc-100 ${done.fromCoach ? 'mt-1.5' : ''}`}>{done.reaction}</p>
+          )}
         </div>
 
         {done.adapted && <p className="mt-4 text-sm text-primary-light">{t.log.adapted}</p>}
