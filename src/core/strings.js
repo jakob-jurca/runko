@@ -434,8 +434,10 @@ export const t = {
     // Safety questions: only what the plan engine needs to keep you safe.
     safetyTitle: 'Varnost na prvem mestu',
     safetyConsent:
-      'Ta vprašanja so o zdravju. Odgovore uporabimo samo za to, da je tvoj načrt varen — ne pošiljamo jih AI trenerju ' +
-      'in jih ne delimo z nikomer. Spremeniš jih ob novem načrtu, izbrišeš pa kadar koli v Nastavitvah › Zdravstveni profil.',
+      'Ta vprašanja so o zdravju. Odgovore uporabimo za to, da je tvoj načrt varen; shranimo jih v tvojem računu in jih ne ' +
+      'pošiljamo ponudniku umetne inteligence. Kar trener potrebuje za svetovanje (starost, poročane poškodbe ali bolezni, ' +
+      'tvoja sporočila), obdela naš ponudnik umetne inteligence, da sestavi odgovor. Podatkov ne prodajamo in jih ne ' +
+      'uporabljamo za oglaševanje. Spremeniš jih ob novem načrtu, izbrišeš pa kadar koli v Nastavitvah › Zdravstveni profil.',
     pregnancyQuestion: 'Si noseča ali si v zadnjem letu rodila?',
     pregnancyOptions: [
       { value: 'none', label: 'Ne' },
@@ -933,8 +935,12 @@ export const t = {
       body: 'Neobvezno. Pomaga, da je načrt varen in prilagojen tebi — npr. srčni utrip za ženske, previdnejši začetek ali vrnitev po porodu.',
       consent:
         'Podatki o zdravju so posebna vrsta osebnih podatkov. Če nadaljuješ, se strinjaš, da jih Runko shrani in uporabi ' +
-        'izključno za sestavo tvojega načrta. Ne pošiljamo jih AI trenerju in jih ne delimo z nikomer. Vsako vprašanje je ' +
-        'neobvezno, privolitev pa lahko kadar koli prekličeš z izbrisom podatkov spodaj.',
+        'za sestavo tvojega načrta. Teh odgovorov ne pošiljamo ponudniku umetne inteligence. Kar trener potrebuje za ' +
+        'svetovanje (starost, poročane poškodbe ali bolezni, tvoja sporočila), obdela naš ponudnik umetne inteligence, da ' +
+        'sestavi odgovor. Podatkov ne prodajamo in jih ne uporabljamo za oglaševanje. Vsako vprašanje je neobvezno, ' +
+        'privolitev pa lahko kadar koli prekličeš z izbrisom podatkov spodaj.',
+      // Shown instead of the form when the stored consent predates this text.
+      consentUpdated: 'Besedilo privolitve smo posodobili. Preberi ga in ga potrdi, da lahko urejaš zdravstveni profil.',
       accept: 'Strinjam se — izpolni profil',
       optionalHint: 'Vsa polja so neobvezna. Kjer odgovora ni, načrt izbere previdnejšo možnost.',
       sex: 'Spol',
@@ -1167,6 +1173,7 @@ export const t = {
     underAgeError: 'Runko je za tekače od 15. leta naprej. Podatkov nismo shranili.',
     // One line under the chat and in the injury dialog (S3).
     aiNotice: 'Sporočila obdela naš ponudnik umetne inteligence, da sestavi odgovor. Ne prodajamo jih in ne uporabljamo za oglase.',
+    injuryNotice: 'Trener bo pri odgovorih upošteval to poročilo, zato ga obdela naš ponudnik umetne inteligence. Ne prodajamo ga in ne uporabljamo za oglase.',
     // Draft documents: [heading, paragraph, paragraph…] per section.
     privacyDoc: [
       ['Kdo smo', 'Upravljavec osebnih podatkov je [ime in naslov upravljavca, matična številka, dopolni pred objavo]. Za vprašanja o zasebnosti nam piši na [kontaktni e-naslov].'],

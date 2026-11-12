@@ -12,6 +12,8 @@ import Chat from './pages/Chat'
 import Log from './pages/Log'
 import Settings from './pages/Settings'
 import Legal from './pages/Legal'
+import LegalGate from './components/LegalGate'
+import { hasAcceptedLegal } from './core/legal'
 import NavBar from './components/NavBar'
 import Paywall from './components/Paywall'
 import { canUseApp } from './core/subscription'
@@ -50,6 +52,8 @@ function Protected({ children }) {
   // the user straight through without them ever setting a new password.
   if (recovery) return <Navigate to="/reset-password" replace />
   if (!session) return <Navigate to="/auth" replace />
+  // Terms, privacy and the AI-processing notice accepted in their current version (S3, S4).
+  if (!hasAcceptedLegal(session.user)) return <LegalGate />
   // Not knowing what the runner may use is no reason to show the paywall.
   if (profileError || accessError) return <ProfileLoadError />
   // No access: the paywall and nothing else. Their data stays where it is.
@@ -100,6 +104,7 @@ function OnboardingGate({ children }) {
   if (loading) return <FullScreenSpinner />
   if (recovery) return <Navigate to="/reset-password" replace />
   if (!session) return <Navigate to="/auth" replace />
+  if (!hasAcceptedLegal(session.user)) return <LegalGate />
   // Not knowing whether a profile exists is no reason to start one over.
   if (profileError || accessError) return <ProfileLoadError />
   // A new account pays (or starts the trial) before onboarding.

@@ -357,7 +357,7 @@ export function buildRunnerContext({
 
   lines.push(`- Name: ${p.name || 'not given'}`)
   lines.push(`- Age: ${p.age ?? 'not given'}`)
-  lines.push(`- Weight: ${p.weight ? `${p.weight} kg` : 'not given'}`)
+  // Weight is never sent to the AI (AUDIT S3): the coach does not need it.
   lines.push(`- Self-assessed level: ${p.fitness_level || 'not given'}`)
 
   // The goal is a DISTANCE. The date is optional, and so is the target time.

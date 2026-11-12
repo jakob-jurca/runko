@@ -10,6 +10,17 @@
 /** Bump when the terms, the privacy policy or the AI-processing notice change. */
 export const LEGAL_VERSION = '2026-11-12'
 
+/**
+ * Health-profile consents given before this date were given to the old text
+ * ("not sent to the AI, not shared with anyone"): the runner sees the new
+ * text and accepts again before the profile can be edited (AUDIT S3).
+ */
+export const HEALTH_CONSENT_SINCE = '2026-11-12T00:00:00Z'
+
+/** Was this health-profile consent given to the current text? */
+export const healthConsentCurrent = (consentAt) =>
+  Boolean(consentAt) && Date.parse(consentAt) >= Date.parse(HEALTH_CONSENT_SINCE)
+
 /** Slovenian digital-consent age (ZVOP-2). Nothing is stored for younger users. */
 export const MIN_AGE = 15
 

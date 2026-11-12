@@ -279,7 +279,6 @@ export function buildCoachContext(profile, plan, workouts = [], { totalWeeks } =
       : `- Goal: general fitness`,
   ]
   if (profile?.age) lines.push(`- Age: ${profile.age}`)
-  if (profile?.weight) lines.push(`- Weight: ${profile.weight} kg`)
   if (profile?.coach_notes) lines.push(`- Notes from the runner: "${profile.coach_notes}"`)
   const goalPlan = plan?.plan_json?.goal_plan
   if (goalPlan) lines.push(...goalContextLines(goalPlan))

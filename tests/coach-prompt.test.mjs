@@ -50,9 +50,10 @@ const workouts = [
 ]
 // 2026-09-19 is a Saturday
 const ctx = buildRunnerContext({ profile, memories, plans, currentWeek: 1, workouts, today })
+check('context never includes weight (AUDIT S3)', !ctx.includes('74 kg') && !/weight/i.test(ctx))
 
 const required = [
-  ['name', 'Jakob'], ['age', '38'], ['weight', '74 kg'], ['level', 'intermediate'],
+  ['name', 'Jakob'], ['age', '38'], ['level', 'intermediate'],
   ['goal distance as a number', 'Goal distance: 42.2 km'],
   ['target time with its pace', 'Target time: 4:00:00 (5:41/km)'],
   ['event date', 'Event date: 2026-10-25'],

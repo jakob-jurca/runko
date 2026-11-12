@@ -151,3 +151,8 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - S2: settings need "Izvozi podatke" (core/account.js `exportMyData(user)`, share the JSON file
   with expo-sharing) and "Izbriši račun" (`deleteMyAccount(password)`, then sign out locally);
   the under-15 stop screen offers delete without a password. Strings: t.account.*.
+- S3: weight is no longer in any AI context (core, nothing to do). Mobile must show LegalGate
+  (core/legal.js `hasAcceptedLegal(session.user)` false -> accept screen, `supabase.auth.updateUser({ data:
+  legalAcceptance() })`), the health-profile consent again when `healthConsentCurrent(row.consent_at)` is
+  false (t.settings.health.consentUpdated), t.legal.aiNotice under the chat input and t.legal.injuryNotice
+  in the injury dialog. New consent texts come from strings.js automatically.

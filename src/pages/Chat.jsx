@@ -332,6 +332,7 @@ export default function Chat() {
           <PaperPlaneRight size={20} weight="fill" />
         </button>
       </form>
+      <p className="bg-canvas px-4 pb-2 text-center text-xs text-zinc-500 sm:px-6">{t.legal.aiNotice}</p>
 
       {/* Clear-conversation confirmation. An in-app dialog rather than
           window.confirm so the promise about coach memory is actually

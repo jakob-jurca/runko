@@ -3,6 +3,7 @@ import { getHealthProfile, saveHealthProfile, deleteHealthProfile, updateProfile
 import { ShieldCheck, Trash } from '@phosphor-icons/react'
 import { t } from '../core/strings'
 import { friendlyError } from '../core/errors'
+import { healthConsentCurrent } from '../core/legal'
 
 const H = t.settings.health
 
@@ -52,7 +53,8 @@ export default function HealthProfile({ profile, onChanged }) {
         if (cancelled) return
         setStored(row)
         if (row) {
-          setConsent(true)
+          // Consent given to the old text: show the new one first (S3).
+          setConsent(healthConsentCurrent(row.consent_at))
           setForm({
             ...EMPTY,
             ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, row[k] ?? EMPTY[k]])),
@@ -88,7 +90,8 @@ export default function HealthProfile({ profile, onChanged }) {
         severe_tear: postpartum ? form.severe_tear : null,
         height_gain_cm_3mo: teen && form.height_gain_cm_3mo !== '' ? Number(form.height_gain_cm_3mo) : null,
       }
-      const row = await saveHealthProfile(profile.id, fields, stored?.consent_at || new Date().toISOString())
+      const consentAt = healthConsentCurrent(stored?.consent_at) ? stored.consent_at : new Date().toISOString()
+      const row = await saveHealthProfile(profile.id, fields, consentAt)
       setStored(row)
       setStatus(H.saved)
       setTimeout(() => setStatus(''), 4000)
@@ -131,6 +134,7 @@ export default function HealthProfile({ profile, onChanged }) {
         <div className="skeleton h-24" aria-busy="true" />
       ) : !consent ? (
         <div className="space-y-4">
+          {stored && <p className="text-sm font-medium text-amber-200">{H.consentUpdated}</p>}
           <p className="rounded-xl bg-canvas/70 p-4 text-sm leading-relaxed text-zinc-300">{H.consent}</p>
           <button className="btn-primary w-full text-sm" onClick={() => setConsent(true)}>
             {H.accept}

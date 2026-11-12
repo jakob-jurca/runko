@@ -142,6 +142,8 @@ export function HealthBreakButton({ plans, onChanged, className = '' }) {
 
                 {doctorAdvised({ days, strongPain }) && <div className="mt-4"><DoctorNote kind={kind} /></div>}
 
+                <p className="mt-4 text-xs leading-relaxed text-zinc-400">{t.legal.injuryNotice}</p>
+
                 {error && <p className="mt-4 text-sm text-rose-300" role="alert">{error}</p>}
 
                 <div className="mt-6 flex gap-2">
