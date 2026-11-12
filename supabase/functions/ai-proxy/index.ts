@@ -30,6 +30,9 @@ import {
   AI_KINDS, dailyLimit, dailyLimitRefusal, planBuildUsable, reviewAllowed, startOfLocalDay, previousLocalWeekKey, unlimited,
 } from '../_shared/entitlements.js'
 import { loadAccess } from '../_shared/access.ts'
+import { serveWithCors } from '../_shared/http.ts'
+// @ts-ignore — plain JS, shared with the tests.
+import { CORS_BASE } from '../_shared/cors.js'
 
 const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
 
@@ -54,11 +57,8 @@ const ALLOWED_MODELS = new Set([
 const MAX_MESSAGES = 40
 // Input size: a ceiling per kind of call (limits.js inputCharCap, AUDIT S6).
 
-const cors = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-}
+// The app's origins only (AUDIT S12): serveWithCors adds Allow-Origin per request.
+const cors: Record<string, string> = { ...CORS_BASE }
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -70,7 +70,7 @@ const json = (body: unknown, status = 200) =>
 const fail = (status: number, message: string, code: string, extra: Record<string, unknown> = {}) =>
   json({ error: { message, code, ...extra } }, status)
 
-Deno.serve(async (req: Request) => {
+serveWithCors(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return fail(405, 'Method not allowed.', 'method_not_allowed')
 

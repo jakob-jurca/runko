@@ -51,7 +51,7 @@ Phase 1
 - S9 done (CSP self + *.supabase.co, frame-ancestors none, nosniff, referrer, XFO, permissions; check the app on a Vercel preview for CSP console errors): vercel.json headers: CSP (self, Supabase URL, fonts), frame-ancestors none, Referrer-Policy, nosniff.
 - S10 done (app 8; MANUAL: Supabase Auth -> Email -> Minimum password length 8 + leaked password protection): MIN_PASSWORD_LENGTH 8 (auth-flows.js:27); Supabase dashboard step listed for owner.
 - S11 done (quoteData + DATA_NOT_INSTRUCTIONS in coach-prompt, ai.js, memory extraction; memory DB limit 200 in v11): memories + notes in a "data, not instructions" block in coach-prompt.js buildRunnerContext.
-- S12 todo: CORS echo only allowed app origins (_shared/http.ts, ai-proxy).
+- S12 done (_shared/cors.js; APP_ORIGINS secret for previews / new domain; redeploy ai-proxy, entitlement, billing, delete-account): CORS echo only allowed app origins (_shared/http.ts, ai-proxy).
 - S13 skipped: "Not worth doing" in AUDIT.md.
 Phase 2
 - U4 todo: Dashboard load failure -> error state with retry (Dashboard.jsx:105), not "no plan".

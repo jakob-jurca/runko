@@ -22,7 +22,7 @@
 
 // @ts-ignore — resolved by Deno at deploy time.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { cors, json, fail, BUSY, UNAVAILABLE } from '../_shared/http.ts'
+import { cors, serveWithCors, json, fail, BUSY, UNAVAILABLE } from '../_shared/http.ts'
 import { loadAccess, userFromRequest, paymentsEnabled } from '../_shared/access.ts'
 import { subscriptionStore } from '../_shared/subscriptions-store.ts'
 // @ts-ignore — plain JS, shared with the tests.
@@ -40,7 +40,7 @@ function returnOrigin(req: Request) {
   return list.includes(origin) ? origin : list[0]
 }
 
-Deno.serve(async (req: Request) => {
+serveWithCors(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST') return fail(405, 'Method not allowed.', 'method_not_allowed')
 

@@ -12,12 +12,12 @@
 
 // @ts-ignore — resolved by Deno at deploy time.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { cors, json, fail, BUSY, UNAVAILABLE } from '../_shared/http.ts'
+import { cors, serveWithCors, json, fail, BUSY, UNAVAILABLE } from '../_shared/http.ts'
 import { loadAccess, userFromRequest } from '../_shared/access.ts'
 // @ts-ignore — plain JS, shared with the app.
 import { chatLimit, planBuildStatus, reviewAllowed, startOfLocalDay, startOfNextLocalDay } from '../_shared/entitlements.js'
 
-Deno.serve(async (req: Request) => {
+serveWithCors(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
   if (req.method !== 'POST' && req.method !== 'GET') return fail(405, 'Method not allowed.', 'method_not_allowed')
 
