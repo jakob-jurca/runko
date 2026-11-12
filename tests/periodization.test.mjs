@@ -186,7 +186,7 @@ const c1 = deriveConstraints([
 ])
 check('back-to-back injury detected', c1.noBackToBack === true)
 check('morning preference detected', c1.timeOfDay === 'morning')
-check('memories kept as notes for the AI', c1.notes.length === 2)
+check('only the non-injury memory kept as a note for the AI (S1)', c1.notes.length === 1)
 check('"4 times a week" parsed',
   deriveConstraints([{ category: 'schedule', content: 'Runs 4 times a week' }]).maxRunDays === 4)
 check('Slovenian consecutive-days phrasing detected',

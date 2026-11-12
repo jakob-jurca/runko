@@ -775,6 +775,19 @@ const DAY_WORDS = {
 const norm = (s) =>
   (s || '').toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
 
+// Health wording (normalised: lower case, no diacritics). A memory that
+// matches, or any memory of category 'injury', is used in code for the
+// structure but never becomes a note for the plan AI call (fixed decision:
+// no health data in the plan call).
+const HEALTH_NOTE_RE =
+  /injur|pain|hurt|ache|sore|strain|sprain|tendin|fractur|surgery|operat|\bill(ness)?\b|sick|pregnan|postpart|asthma|diabet|heart|blood pressure|medic|doctor|physio|weight|\bkg\b|bmi|poskod|bolec|boli|bolan|bolez|zdravn|zdravil|fizio|operac|nosec|porod|astm|sladkor|srcn|srce|tlak|teza|tezo|tezi|kilogram|vneti|vnetj|zlom|natrg|nateg/
+
+/** True when a memory may be quoted to the plan AI call (no health content). */
+export function isPlanSafeMemory(m) {
+  if (!m || m.category === 'injury') return false
+  return !HEALTH_NOTE_RE.test(norm(m.content))
+}
+
 /**
  * Turn coach memories into the structural constraints the skeleton must obey.
  *
@@ -796,7 +809,7 @@ export function deriveConstraints(memories = []) {
   for (const m of memories) {
     const text = norm(m.content)
     if (!text) continue
-    constraints.notes.push(`[${m.category}] ${m.content}`)
+    if (isPlanSafeMemory(m)) constraints.notes.push(`[${m.category}] ${m.content}`)
 
     // Injury that specifically dislikes consecutive running days.
     if (

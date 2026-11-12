@@ -1,3 +1,117 @@
+# Audit implementation (AUDIT.md, 61 findings) — RESUME HERE
+
+Resume with "Resume from PROGRESS.md": this section is enough on its own.
+
+## Rules (from the owner, 2026-11-12)
+- Web app only; src/core and supabase/functions in scope. Never edit mobile/ (list follow-ups in
+  mobile/PROGRESS.md "To catch up (audit ...)"); keep mobile tests passing (`cd mobile && npm test`).
+- Never touch src/landing/. Never `git add -A`; stage only changed files. Do not push.
+- One commit per finding, ID in the message. Update this section after every finding.
+- All user-facing text Slovenian, in src/core/strings.js. No new paid services, no new AI calls. Groq stays.
+- Migrations: one new SQL file per phase that needs one, applied with the Supabase CLI
+  (`npx supabase@latest db query --remote --yes -f <file>`). Cannot apply -> note here, go on.
+- Every security fix gets a regression test (S5 trial reset, S1/S3 no injury memory + no weight in
+  plan call, account deletion removes every row, no write for under-15).
+- Finding larger/riskier than AUDIT.md says -> skip, note why. "Not worth doing" list -> skip (S13).
+- Questions for Jakob: most conservative option, recorded in DECISIONS.md (done for Q1-Q8).
+- New features only if AUDIT.md justifies them, with no AI call and no paid service.
+- Run only affected tests while working; full `npm test` + `npm run build` at the end of each phase.
+- Chrome extension connected -> check changed screens at 390 px after each phase; else skip.
+- End of each phase: one short entry below. At the very end: final report (totals, U6 AI-call
+  numbers, DECISIONS.md entries, manual verification checklist).
+
+## Phases (order) and status
+1. Critical + security: S1 S5 S4 S2 S3 then S6 S7 S8(+P5) S9 S10 S11 S12 (S13 skipped)
+2. Bugs/data: U4 U6 U5 F6 U10 U9 U12 U15 P4 F3 F8 (failed loads, wrong states, logging, plan/auth bugs)
+3. Perf/code health: P1 P2 P3 P5 P6 P7 P8 P9 P10 P11 P12
+4. UX: U1 U2 U3 U7 U8 U11 U13 U14
+5. Visual: V1..V11 (skills redesign-existing-projects + design-taste-frontend)
+6. Features: F1 F2 F4 F5 F7 F9 F10
+(Every ID appears once; IDs moved between phases where the finding is a bug, not a feature.)
+
+## Blockers
+- 2026-11-12: Supabase project "runko" (asfaoghjgqwvjgaoxzaf) is INACTIVE (paused): CLI is logged in
+  and linked, but every query answers "Database is possibly not accessible". Migrations are written
+  but NOT applied. Restore the project in the dashboard, then apply the files listed under
+  "Migrations to apply" in order.
+
+## Migrations to apply (in order, none applied yet)
+(none yet)
+
+## Finding log (status: todo / done / skipped: reason)
+Phase 1
+- S1 done: injury memories (category injury, health words) out of plan call constraints.notes (periodization.js ~796, ai.js ~1065, plan.js ~359); test.
+- S5 todo: revoke delete on public.users from authenticated; rls-live cleans test users with service role; test.
+- S4 todo: signup checkbox (15+, terms, privacy) storing accepted version+timestamp; age step blocks <15 before first write; DB age check 15..100.
+- S2 todo: delete-account Edge Function (auth user + every row; password unless no users row); JSON export in Settings; test.
+- S3 todo: remove weight from everything sent to AI (chat + plan); keep age + injuries for coach; new consent text (AI provider processes answers, not sold/ads); re-accept on version change; draft SL privacy (/zasebnost) + terms (/pogoji) routes marked draft; notice in Chat + injury dialog.
+- S6 todo: per-kind input caps in ai-proxy (memory/reaction/motd ~8000 chars, chat ~30000). CAPTCHA: manual step (DECISIONS Q2).
+- S7 todo: rate limit insert-then-count (or SQL function) in ai-proxy.
+- S8 todo: DB char_length checks on text columns + plan_json size; sanitizeText (validate.js) in db.js writes (with P5).
+- S9 todo: vercel.json headers: CSP (self, Supabase URL, fonts), frame-ancestors none, Referrer-Policy, nosniff.
+- S10 todo: MIN_PASSWORD_LENGTH 8 (auth-flows.js:27); Supabase dashboard step listed for owner.
+- S11 todo: memories + notes in a "data, not instructions" block in coach-prompt.js buildRunnerContext.
+- S12 todo: CORS echo only allowed app origins (_shared/http.ts, ai-proxy).
+- S13 skipped: "Not worth doing" in AUDIT.md.
+Phase 2
+- U4 todo: Dashboard load failure -> error state with retry (Dashboard.jsx:105), not "no plan".
+- U6 todo: chat hits hourly limit (30/h) after ~15 msgs: memory call per message. Memory not counted against limits; extraction only on fact-like messages (F7 same fix). Report AI calls per chat message before/after.
+- F7 todo: done together with U6 (keyword pre-filter, situations.js words).
+- U5 todo: Log.jsx:55-90 confirm right after insert; reaction/adaptation load after; no duplicate on resubmit.
+- F6 todo: Chat failed reply: retry button, never two user turns in a row to the model (Chat.jsx:175-197).
+- U10 todo: ErrorBoundary around routes, "Poskusi znova".
+- U9 todo: (with S4) age step stops <15.
+- U12 todo: trial-ended (payments off) screen: what next + export/delete/sign out (App.jsx:55).
+- U15 todo: rebuild screen says current plan is deleted and new starts at week 1 on <date>.
+- P4 todo: plan save atomic (plan.js:361-378): bulk upsert / RPC.
+- F3 todo: second log same date -> block/merge; off-plan runs shown in week list.
+- F8 todo: daily coach line cached per day in localStorage (Dashboard.jsx:158-183).
+Phase 3
+- P1 todo: React.lazy for Onboarding, Plan, Chat, Settings, Log, Paywall, ResetPassword (App.jsx:6-15).
+- P2 todo: knowledge-files.js eager glob -> dynamic import inside ai.js.
+- P3 todo: small plan+workout context store, invalidated on write; one visibility listener.
+- P5 todo: validate.js: escape raw control chars as \u escapes, wire into db.js (if not done in S8).
+- P6 todo: ai-proxy handler tests with fake Supabase (auth, 402, limits, plan build, review claim); callAi ladder; db.js.
+- P7 todo: ESLint + react-hooks plugin, GitHub Action (npm test + build).
+- P8 todo: debounce Onboarding draft localStorage write.
+- P9 todo: README rewrite from PROGRESS.md.
+- P10 todo: pg_cron monthly prune ai_usage/plan_builds > 90 days (keep newest build per user).
+- P11 todo: pin @supabase/supabase-js version in every Edge Function import.
+- P12 todo: Chat input in its own component / memo list.
+Phase 4
+- U1 todo: 7 onboarding "Continue" -> t.common.continue (Onboarding.jsx:561,598,756,902,1031,1170,1238).
+- U2 todo: dates sl-SI via one helper (WorkoutCard.jsx:126, Dashboard.jsx:49, Plan.jsx:31).
+- U3 todo: "Danes" card under greeting on Dashboard (with V1).
+- U7 todo: week header always links to /plan (DECISIONS Q4).
+- U8 todo: weight optional (Q5), name+body one screen, step counter.
+- U11 todo: Settings "Račun" block: delete, export, privacy/terms links, contact email.
+- U13 todo: chat textarea auto-grow, max ~1000 chars.
+- U14 todo: clear-chat dialog Escape + focus trap.
+Phase 5
+- V1 todo: dominant today card (with U3).
+- V2 todo: done cards full opacity (WorkoutCard.jsx:177), only locked dimmed.
+- V3 todo: radius system: buttons pill, inputs/inner 12px, cards 20px; .btn-primary on card.
+- V4 todo: min 12px text (Plan.jsx:237,250,299, Log.jsx:232).
+- V5 todo: text-zinc-600 -> zinc-400/500 for readable text.
+- V6 skipped: DECISIONS Q8 (phone-first).
+- V7 todo: skeletons for Chat and Plan.
+- V8 todo: remove fake "online" status in Chat header (or show messages left).
+- V9 todo: fade-up only on first load per session.
+- V10 todo: og:image /og-image.png add the image (public/).
+- V11 todo: em-dashes in strings.js -> commas/full stops (app strings only).
+Phase 6
+- F1 todo: edit/delete logged run (db.js updateWorkout/deleteWorkout + UI).
+- F2 todo: run history list with weekly totals, reachable from nav/Dashboard.
+- F4 todo: move a session to another day in the same week (planning/days.js spacing), no AI.
+- F5 todo: Settings: name, age, weight editable in place.
+- F9 todo: BlockEndCard for finished race plans.
+- F10 todo: manifest.webmanifest + icons.
+
+## Phase notes
+(none yet)
+
+---
+
 # Research engine — progress
 
 The Phase 3-6 plan was lost in a /clear; phases 3-6 below were reconstructed
