@@ -9,6 +9,7 @@ import { t } from './strings'
 // it did is what left currentWeekNumber calling an undefined startOfWeekISO.
 import { currentWeekNumber, todayISO as todayLocalISO } from './dates.js'
 import { assertAgeAllowed } from './legal.js'
+import { sanitizeText, LIMITS } from './validate.js'
 
 // ---------- users (profile) ----------
 
@@ -50,7 +51,7 @@ export async function getConfirmedUserId() {
 export async function saveProfile(profile, { retries = 3 } = {}) {
   // Nothing is stored for a runner under 15 (checked before the first write).
   ageGuard(profile)
-  const row = { ...profile, id: await getConfirmedUserId() }
+  const row = { ...cleanProfileText(profile), id: await getConfirmedUserId() }
 
   for (let attempt = 0; ; attempt++) {
     const { data, error } = await supabase.from('users').upsert(row).select().single()
@@ -64,6 +65,19 @@ export async function saveProfile(profile, { retries = 3 } = {}) {
     // Re-confirm (and possibly refresh) the auth user before the next try.
     row.id = await getConfirmedUserId()
   }
+}
+
+/**
+ * Free-text profile columns, cleaned and cut to their limits before storage
+ * (control characters out, AUDIT S8). Other keys pass through unchanged; the
+ * database checks the same limits (migration_v11).
+ */
+function cleanProfileText(patch) {
+  const out = { ...patch }
+  if ('name' in out) out.name = sanitizeText(out.name, LIMITS.name)
+  if ('coach_notes' in out) out.coach_notes = sanitizeText(out.coach_notes, LIMITS.notes)
+  if ('event_name' in out) out.event_name = sanitizeText(out.event_name, LIMITS.eventName)
+  return out
 }
 
 /** Throws a readable error for an under-15 profile (core/legal.js). */
@@ -81,7 +95,7 @@ export async function updateProfile(userId, patch) {
   ageGuard(patch)
   const { data, error } = await supabase
     .from('users')
-    .update(patch)
+    .update(cleanProfileText(patch))
     .eq('id', userId)
     .select()
     .single()
@@ -265,7 +279,8 @@ export async function getWorkouts(userId, { since, limit = 50 } = {}) {
 }
 
 export async function addWorkout(workout) {
-  const { data, error } = await supabase.from('workouts').insert(workout).select().single()
+  const row = 'notes' in workout ? { ...workout, notes: sanitizeText(workout.notes, LIMITS.notes) } : workout
+  const { data, error } = await supabase.from('workouts').insert(row).select().single()
   if (error) throw error
   return data
 }
@@ -313,7 +328,11 @@ export async function deleteChatMessages(userId) {
 export async function addChatMessage(userId, role, content) {
   const { data, error } = await supabase
     .from('chat_messages')
-    .insert({ user_id: userId, role, content })
+    .insert({
+      user_id: userId,
+      role,
+      content: sanitizeText(content, role === 'user' ? LIMITS.chatMessage : LIMITS.chatReply) ?? '',
+    })
     .select()
     .single()
   if (error) throw error

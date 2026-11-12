@@ -14,6 +14,7 @@
  */
 import { supabase } from './supabase'
 import { IS_DEV } from './env'
+import { sanitizeText, LIMITS } from './validate.js'
 
 /** The only categories a memory may have (enforced by a DB check constraint). */
 export const MEMORY_CATEGORIES = [
@@ -47,9 +48,12 @@ export async function addMemory(userId, { content, category }) {
   if (!MEMORY_CATEGORIES.includes(category)) {
     throw new Error(`Unknown memory category "${category}".`)
   }
+  // Control characters out, 200 characters at most (AUDIT S8, S11).
+  const clean = sanitizeText(content, LIMITS.memory)
+  if (!clean) throw new Error('Empty memory.')
   const { data, error } = await supabase
     .from('coach_memory')
-    .insert({ user_id: userId, content: content.trim(), category })
+    .insert({ user_id: userId, content: clean, category })
     .select()
     .single()
   if (error) throw error
