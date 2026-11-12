@@ -156,3 +156,7 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
   legalAcceptance() })`), the health-profile consent again when `healthConsentCurrent(row.consent_at)` is
   false (t.settings.health.consentUpdated), t.legal.aiNotice under the chat input and t.legal.injuryNotice
   in the injury dialog. New consent texts come from strings.js automatically.
+- S10: MIN_PASSWORD_LENGTH is 8 in core/auth-flows.js; mobile/app/reset-password.jsx keeps its own
+  MIN_LENGTH, change it to import MIN_PASSWORD_LENGTH.
+- S6 / S7 (proxy only): input caps per kind; core/ai.js trims old chat turns (`fitMessagesToCap`).
+- S8: db.js cleans text fields (validate.js); nothing to do in mobile.

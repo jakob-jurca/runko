@@ -175,10 +175,11 @@ console.log('\nAuth — sign up:')
   check('duplicate email (confirmation off) → account exists', fails(await signUp(c, { email: 'ana@primer.si', password: 'drugogeslo2' }), 'user_exists'))
   const before = c.auth.calls.length
   check(`password under ${MIN_PASSWORD_LENGTH} characters is stopped before the server`, fails(await signUp(c, { email: 'b@primer.si', password: '123' }), 'too_short') && c.auth.calls.length === before)
+  check('minimum password length is 8 (AUDIT S10)', MIN_PASSWORD_LENGTH === 8)
   check('not an email address → invalid email, no call', fails(await signUp(c, { email: 'ana.primer.si', password: 'dolgogeslo1' }), 'invalid_email') && c.auth.calls.length === before)
 
-  const strict = client({ minPassword: 8 })
-  check('a password the server finds too weak → weak password', fails(await signUp(strict, { email: 'c@primer.si', password: '1234567' }), 'weak_password'))
+  const strict = client({ minPassword: 10 })
+  check('a password the server finds too weak → weak password', fails(await signUp(strict, { email: 'c@primer.si', password: '123456789' }), 'weak_password'))
 
   const confirming = client({ confirmEmail: true })
   const pending = await signUp(confirming, { email: 'eva@primer.si', password: 'dolgogeslo1' })
@@ -298,10 +299,10 @@ console.log('\nAuth — forgot password, new password form:')
   const gone = client()
   gone.auth.seed('ana@primer.si', 'starogeslo')
   check('recovery session already gone → "request a new link"', fails(await setNewPassword(gone, { password: 'novogeslo1', confirm: 'novogeslo1', email: 'ana@primer.si' }), 'session_missing'))
-  const strict = client({ minPassword: 8 })
+  const strict = client({ minPassword: 10 })
   strict.auth.seed('ana@primer.si', 'starogeslo')
   await logIn(strict, { email: 'ana@primer.si', password: 'starogeslo' })
-  check('server-side weak password → translated', fails(await setNewPassword(strict, { password: '1234567', confirm: '1234567' }), 'weak_password'))
+  check('server-side weak password → translated', fails(await setNewPassword(strict, { password: '123456789', confirm: '123456789' }), 'weak_password'))
 }
 
 // ---------------------------------------------------------------------------

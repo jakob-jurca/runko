@@ -24,7 +24,7 @@ import { t } from './strings.js'
 const A = t.auth
 
 /** Supabase's default minimum; a stricter project setting answers weak_password, which is translated. */
-export const MIN_PASSWORD_LENGTH = 6
+export const MIN_PASSWORD_LENGTH = 8
 
 /** Keyboards add a trailing space and a capital letter; Supabase stores addresses in lower case. */
 export const normalizeEmail = (email) => String(email || '').trim().toLowerCase()
