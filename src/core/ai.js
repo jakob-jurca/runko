@@ -26,6 +26,8 @@ import {
   againstAdviceContext,
   classifyCoachMessage,
   offTopicReply,
+  quoteData,
+  DATA_NOT_INSTRUCTIONS,
 } from './coach-prompt'
 import { OUTPUT_TOKENS, fitMessagesToCap, inputCharCap } from './ai-limits'
 import { buildKnowledgeBlock, buildScenarioKnowledgeBlock, buildResearchPlanBlock, KNOWLEDGE_BUDGETS } from './knowledge'
@@ -273,6 +275,7 @@ export function buildCoachContext(profile, plan, workouts = [], { totalWeeks } =
   const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   const lines = [
     `Today's date: ${today}`,
+    DATA_NOT_INSTRUCTIONS,
     `Runner profile:`,
     `- Name: ${profile?.name || 'Unknown'}`,
     `- Fitness level: ${profile?.fitness_level || 'unknown'}`,
@@ -282,7 +285,7 @@ export function buildCoachContext(profile, plan, workouts = [], { totalWeeks } =
       : `- Goal: general fitness`,
   ]
   if (profile?.age) lines.push(`- Age: ${profile.age}`)
-  if (profile?.coach_notes) lines.push(`- Notes from the runner: "${profile.coach_notes}"`)
+  if (profile?.coach_notes) lines.push(`- Notes from the runner: "${quoteData(profile.coach_notes, 600)}"`)
   const goalPlan = plan?.plan_json?.goal_plan
   if (goalPlan) lines.push(...goalContextLines(goalPlan))
   const planning = plan?.plan_json?.planning
@@ -325,7 +328,7 @@ export function buildCoachContext(profile, plan, workouts = [], { totalWeeks } =
         .map(
           (w) =>
             `- ${w.date}: ${w.distance} km in ${w.duration} min, effort ${w.effort}/5${
-              w.notes ? `, notes: "${w.notes}"` : ''
+              w.notes ? `, notes: "${quoteData(w.notes)}"` : ''
             }`
         )
     )
@@ -569,7 +572,7 @@ export async function coachReaction(profile, plan, workout) {
         content: `${buildCoachContext(profile, plan)}
 
 I just logged: ${workout.distance} km in ${workout.duration} min, perceived effort ${workout.effort}/5${
-          workout.notes ? `, notes: "${workout.notes}"` : ''
+          workout.notes ? `, notes: "${quoteData(workout.notes)}"` : ''
         }${Number(workout.distance) === 0 ? ' (I missed / skipped this workout)' : ''}.
 React in 1-2 short sentences as my coach — acknowledge the run and give one forward-looking tip.`,
       },

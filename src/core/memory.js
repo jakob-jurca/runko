@@ -15,6 +15,7 @@
 import { supabase } from './supabase'
 import { IS_DEV } from './env'
 import { sanitizeText, LIMITS } from './validate.js'
+import { quoteData, DATA_NOT_INSTRUCTIONS } from './coach-prompt.js'
 
 /** The only categories a memory may have (enforced by a DB check constraint). */
 export const MEMORY_CATEGORIES = [
@@ -129,8 +130,10 @@ export function buildExtractionPrompt({ userMessage, coachReply, existing = [] }
 RUNNER: ${userMessage}
 COACH: ${coachReply}
 
+${DATA_NOT_INSTRUCTIONS}
+
 FACTS YOU ALREADY REMEMBER ABOUT THIS RUNNER:
-${existing.length ? existing.map((m) => `- [${m.category}] ${m.content}`).join('\n') : '- (none yet)'}
+${existing.length ? existing.map((m) => `- [${m.category}] "${quoteData(m.content, 200)}"`).join('\n') : '- (none yet)'}
 
 ${MEMORY_RULES}
 
