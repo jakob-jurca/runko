@@ -47,8 +47,8 @@ Phase 1
 - S3 done (LegalGate on every protected screen; health consent re-accept by consent_at < 2026-11-12, no migration; notices in Chat and injury dialog): remove weight from everything sent to AI (chat + plan); keep age + injuries for coach; new consent text (AI provider processes answers, not sold/ads); re-accept on version change; draft SL privacy (/zasebnost) + terms (/pogoji) routes marked draft; notice in Chat + injury dialog.
 - S6 done (proxy caps: memory/reaction/motd/review 16k, chat/adapt 30k, plan 60k; client trims old chat turns; CAPTCHA NOT added, manual: needs Cloudflare Turnstile keys, see DECISIONS Q2; ai-proxy must be redeployed): per-kind input caps in ai-proxy (memory/reaction/motd ~8000 chars, chat ~30000). CAPTCHA: manual step (DECISIONS Q2).
 - S7 done (insert usage row first, count including it, drop the row on refusal; no migration needed; redeploy ai-proxy): rate limit insert-then-count (or SQL function) in ai-proxy.
-- S8 todo: DB char_length checks on text columns + plan_json size; sanitizeText (validate.js) in db.js writes (with P5).
-- S9 todo: vercel.json headers: CSP (self, Supabase URL, fonts), frame-ancestors none, Referrer-Policy, nosniff.
+- S8 done (char_length/size checks NOT VALID in v11; db.js + memory.js clean text via validate.js): DB char_length checks on text columns + plan_json size; sanitizeText (validate.js) in db.js writes (with P5).
+- S9 done (CSP self + *.supabase.co, frame-ancestors none, nosniff, referrer, XFO, permissions; check the app on a Vercel preview for CSP console errors): vercel.json headers: CSP (self, Supabase URL, fonts), frame-ancestors none, Referrer-Policy, nosniff.
 - S10 todo: MIN_PASSWORD_LENGTH 8 (auth-flows.js:27); Supabase dashboard step listed for owner.
 - S11 todo: memories + notes in a "data, not instructions" block in coach-prompt.js buildRunnerContext.
 - S12 todo: CORS echo only allowed app origins (_shared/http.ts, ai-proxy).
@@ -70,7 +70,7 @@ Phase 3
 - P1 todo: React.lazy for Onboarding, Plan, Chat, Settings, Log, Paywall, ResetPassword (App.jsx:6-15).
 - P2 todo: knowledge-files.js eager glob -> dynamic import inside ai.js.
 - P3 todo: small plan+workout context store, invalidated on write; one visibility listener.
-- P5 todo: validate.js: escape raw control chars as \u escapes, wire into db.js (if not done in S8).
+- P5 done with S8 (control-char regex escaped, sanitizeText wired into db.js writes, age clamp 15): validate.js: escape raw control chars as \u escapes, wire into db.js (if not done in S8).
 - P6 todo: ai-proxy handler tests with fake Supabase (auth, 402, limits, plan build, review claim); callAi ladder; db.js.
 - P7 todo: ESLint + react-hooks plugin, GitHub Action (npm test + build).
 - P8 todo: debounce Onboarding draft localStorage write.

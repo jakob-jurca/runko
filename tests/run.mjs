@@ -49,6 +49,7 @@ const SUITES = [
   './legal.test.mjs',
   './account-deletion.test.mjs',
   './validation.test.mjs',
+  './headers.test.mjs',
   './rls-schema.test.mjs',
   './rls-live.test.mjs',
 ]
