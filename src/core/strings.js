@@ -145,6 +145,7 @@ export const t = {
   // Dashboard
   // -------------------------------------------------------------------------
   dashboard: {
+    loadFailed: 'Tvojega načrta in tekov ni bilo mogoče naložiti. Načrt je varen, nič ni izbrisano. Preveri povezavo in poskusi znova.',
     greetingEarly: 'Zgodnja ptica',
     greetingMorning: 'Dobro jutro',
     greetingAfternoon: 'Dober dan',

@@ -54,7 +54,7 @@ Phase 1
 - S12 done (_shared/cors.js; APP_ORIGINS secret for previews / new domain; redeploy ai-proxy, entitlement, billing, delete-account): CORS echo only allowed app origins (_shared/http.ts, ai-proxy).
 - S13 skipped: "Not worth doing" in AUDIT.md.
 Phase 2
-- U4 todo: Dashboard load failure -> error state with retry (Dashboard.jsx:105), not "no plan".
+- U4 done: Dashboard load failure -> error state with retry (Dashboard.jsx:105), not "no plan".
 - U6 todo: chat hits hourly limit (30/h) after ~15 msgs: memory call per message. Memory not counted against limits; extraction only on fact-like messages (F7 same fix). Report AI calls per chat message before/after.
 - F7 todo: done together with U6 (keyword pre-filter, situations.js words).
 - U5 todo: Log.jsx:55-90 confirm right after insert; reaction/adaptation load after; no duplicate on resubmit.

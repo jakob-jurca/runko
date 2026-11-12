@@ -66,6 +66,9 @@ export default function Dashboard() {
   const [logError, setLogError] = useState('')
   // A reported injury or illness still in effect (rest or gradual return).
   const [healthBreak, setHealthBreak] = useState(null)
+  // A failed load is NOT "no plan": it must never invite a rebuild (U4).
+  const [loadError, setLoadError] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
 
   const currentWeek = useMemo(() => currentWeekNumber(plans), [plans])
   const lastWeek = plans.length ? plans[plans.length - 1].week_number : 1
@@ -85,6 +88,8 @@ export default function Dashboard() {
 
   useEffect(() => {
     let cancelled = false
+    setLoading(true)
+    setLoadError(false)
     Promise.all([
       getHydratedPlans(profile),
       getWorkouts(profile.id, { limit: 100 }),
@@ -102,12 +107,15 @@ export default function Dashboard() {
           setAdaptedNote(true)
         }
       })
-      .catch((err) => console.error(err))
+      .catch((err) => {
+        console.error(err)
+        if (!cancelled) setLoadError(true)
+      })
       .finally(() => !cancelled && setLoading(false))
     return () => {
       cancelled = true
     }
-  }, [profile])
+  }, [profile, reloadKey])
 
   /**
    * Re-read the runs whenever the page becomes visible again.
@@ -226,6 +234,17 @@ export default function Dashboard() {
   }, [plans, currentWeek, currentPlan, loggedDates])
 
   if (loading) return <DashboardSkeleton />
+  if (loadError) {
+    return (
+      <main className="mx-auto flex min-h-[70dvh] max-w-md flex-col items-center justify-center px-6 text-center">
+        <WarningCircle size={32} className="text-amber-300" />
+        <p className="mt-4 text-sm leading-relaxed text-zinc-300">{t.dashboard.loadFailed}</p>
+        <button onClick={() => setReloadKey((k) => k + 1)} className="btn-primary mt-6">
+          {t.auth.retry}
+        </button>
+      </main>
+    )
+  }
 
   return (
     <main className="mx-auto max-w-2xl px-4 pb-10 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6">
