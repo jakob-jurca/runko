@@ -16,6 +16,7 @@ import { supabase } from './supabase'
 import { IS_DEV } from './env'
 import { sanitizeText, LIMITS } from './validate.js'
 import { quoteData, DATA_NOT_INSTRUCTIONS } from './coach-prompt.js'
+export { shouldExtractMemories } from './memory-signals.js'
 
 /** The only categories a memory may have (enforced by a DB check constraint). */
 export const MEMORY_CATEGORIES = [

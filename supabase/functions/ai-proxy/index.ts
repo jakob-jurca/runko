@@ -208,14 +208,17 @@ serveWithCors(async (req: Request) => {
       .from('ai_usage')
       .select('id', { count: 'exact', head: true })
       .eq('user_id', user.id)
+      // Memory extraction is a side effect of a chat message, not a request the
+      // runner made: it never counts against the hourly limit (AUDIT U6).
+      .neq('kind', 'memory')
       .gte('created_at', since)
     if (countErr) {
       console.error('ai-proxy: rate-limit lookup failed', countErr.message)
       // Fail CLOSED: if we cannot count, we do not spend.
       return refuse(fail(503, 'Storitev je trenutno preobremenjena. Poskusi čez nekaj minut.', 'rate_check_failed'))
     }
-    // `count` includes this request's own row.
-    if ((count ?? 0) > RATE_LIMIT) {
+    // `count` includes this request's own row (none for a memory call).
+    if (kind !== 'memory' && (count ?? 0) > RATE_LIMIT) {
       return refuse(fail(
         429,
         `Dosegel si omejitev ${RATE_LIMIT} zahtev na uro. Poskusi znova čez kakšno uro.`,

@@ -52,6 +52,7 @@ const SUITES = [
   './headers.test.mjs',
   './cors.test.mjs',
   './ui-states.test.mjs',
+  './memory-signals.test.mjs',
   './rls-schema.test.mjs',
   './rls-live.test.mjs',
 ]

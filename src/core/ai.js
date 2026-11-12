@@ -32,6 +32,7 @@ import {
 import { OUTPUT_TOKENS, fitMessagesToCap, inputCharCap } from './ai-limits'
 import { buildKnowledgeBlock, buildScenarioKnowledgeBlock, buildResearchPlanBlock, KNOWLEDGE_BUDGETS } from './knowledge'
 import { buildExtractionPrompt, parseExtractedMemories } from './memory'
+import { shouldExtractMemories } from './memory-signals.js'
 
 /**
  * Every AI call goes through our own Edge Function, never to Groq directly.
@@ -397,6 +398,9 @@ export async function extractMemories({ userMessage, coachReply, existing = [] }
   // An off-topic message was answered with the fixed redirect: there is
   // nothing about the runner's training in it to remember, so no call.
   if (classifyCoachMessage(userMessage) === 'out') return []
+  // Only a message that likely holds a durable fact is worth a call (U6, F7):
+  // most chat messages are questions and used to cost a second call for nothing.
+  if (!shouldExtractMemories(userMessage)) return []
   try {
     const text = await callAi({
       system:

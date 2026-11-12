@@ -161,3 +161,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - S6 / S7 (proxy only): input caps per kind; core/ai.js trims old chat turns (`fitMessagesToCap`).
 - S8: db.js cleans text fields (validate.js); nothing to do in mobile.
 - U4 (web screen): Dashboard load failure must show t.dashboard.loadFailed + retry, never the no-plan state.
+- U6/F7 (core): extractMemories now skips messages without a likely fact (core/memory-signals.js). Nothing to do in mobile.
