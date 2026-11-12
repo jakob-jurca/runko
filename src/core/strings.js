@@ -1224,6 +1224,8 @@ export const t = {
   // Errors and system messages
   // -------------------------------------------------------------------------
   errors: {
+    renderFailed: 'Nekaj se je zalomilo pri prikazu te strani. Tvoji podatki so varni. Poskusi znova.',
+    backHome: 'Na začetno stran',
     aiQuota:
       'Trener lovi sapo — storitev je dosegla omejitev zahtev. Počakaj minuto in poskusi znova. 🙏',
     aiGeneric: 'Trenerja trenutno ni bilo mogoče doseči. Preveri povezavo in poskusi čez trenutek.',

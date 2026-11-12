@@ -37,4 +37,10 @@ check('error bubble has a retry button', /m\.error && \(/.test(chat) && /onClick
 check('askCoach sends modelTurns', /messages: modelTurns\(history\.slice\(-20\)\)/.test(read('src/core/ai.js')))
 check('retry stores an unsaved runner message first', /if \(unsaved\) \{[\s\S]{0,80}addChatMessage\(profile\.id, 'user'/.test(chat))
 
+console.log('\n=== U10: a render error is not a blank screen ===')
+const app = read('src/App.jsx')
+check('ErrorBoundary wraps the routes', app.indexOf('<ErrorBoundary>') > 0 && app.indexOf('<ErrorBoundary>') < app.indexOf('<Routes>') && app.indexOf('</ErrorBoundary>') > app.indexOf('</Routes>'))
+const eb = read('src/components/ErrorBoundary.jsx')
+check('boundary catches and offers "Poskusi znova"', /getDerivedStateFromError/.test(eb) && /t\.auth\.retry/.test(eb) && t.auth.retry === 'Poskusi znova')
+
 export default summary('ui-states')

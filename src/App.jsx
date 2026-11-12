@@ -13,6 +13,7 @@ import Log from './pages/Log'
 import Settings from './pages/Settings'
 import Legal from './pages/Legal'
 import LegalGate from './components/LegalGate'
+import ErrorBoundary from './components/ErrorBoundary'
 import { hasAcceptedLegal } from './core/legal'
 import NavBar from './components/NavBar'
 import Paywall from './components/Paywall'
@@ -155,6 +156,7 @@ export default function App() {
     <AuthProvider>
       <BrowserRouter>
         <ConfigBanner />
+        <ErrorBoundary>
         <Routes>
           <Route path="/auth" element={<AuthGate />} />
           <Route path="/reset-password" element={<ResetPassword />} />
@@ -205,6 +207,7 @@ export default function App() {
           <Route path="/pogoji" element={<Legal doc="terms" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </ErrorBoundary>
       </BrowserRouter>
     </AuthProvider>
   )
