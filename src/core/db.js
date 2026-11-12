@@ -8,6 +8,7 @@ import { t } from './strings'
 // convenience for callers and does NOT bind these names locally — assuming
 // it did is what left currentWeekNumber calling an undefined startOfWeekISO.
 import { currentWeekNumber, todayISO as todayLocalISO } from './dates.js'
+import { assertAgeAllowed } from './legal.js'
 
 // ---------- users (profile) ----------
 
@@ -47,6 +48,8 @@ export async function getConfirmedUserId() {
  * growing delay before surfacing a readable error.
  */
 export async function saveProfile(profile, { retries = 3 } = {}) {
+  // Nothing is stored for a runner under 15 (checked before the first write).
+  ageGuard(profile)
   const row = { ...profile, id: await getConfirmedUserId() }
 
   for (let attempt = 0; ; attempt++) {
@@ -63,8 +66,19 @@ export async function saveProfile(profile, { retries = 3 } = {}) {
   }
 }
 
+/** Throws a readable error for an under-15 profile (core/legal.js). */
+function ageGuard(profile) {
+  try {
+    assertAgeAllowed(profile)
+  } catch (err) {
+    err.message = t.legal.underAgeError
+    throw err
+  }
+}
+
 /** Patch a few columns on the profile row, leaving the rest untouched. */
 export async function updateProfile(userId, patch) {
+  ageGuard(patch)
   const { data, error } = await supabase
     .from('users')
     .update(patch)

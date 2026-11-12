@@ -154,14 +154,21 @@ async function attempt(call) {
 /**
  * @returns {Promise<{ok: true, needsConfirmation: boolean}|{ok: false, code: string, message: string}>}
  */
-export async function signUp(client, { email, password, redirectTo } = {}) {
+export async function signUp(client, { email, password, redirectTo, metadata } = {}) {
   const address = normalizeEmail(email)
   if (!looksLikeEmail(address)) return fail('invalid_email', MESSAGES.invalid_email)
   const bad = checkNewPassword(password)
   if (bad) return bad
 
   const { data, error } = await attempt(() =>
-    client.auth.signUp({ email: address, password, ...(redirectTo ? { options: { emailRedirectTo: redirectTo } } : {}) }))
+    client.auth.signUp({
+      email: address,
+      password,
+      // metadata: terms / privacy acceptance and the 15+ confirmation (core/legal.js).
+      ...(redirectTo || metadata
+        ? { options: { ...(redirectTo ? { emailRedirectTo: redirectTo } : {}), ...(metadata ? { data: metadata } : {}) } }
+        : {}),
+    }))
   if (error) return failFrom(error)
 
   // With email confirmation on, Supabase answers a signup for an address that

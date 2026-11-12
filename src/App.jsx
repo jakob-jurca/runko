@@ -11,6 +11,7 @@ import Plan from './pages/Plan'
 import Chat from './pages/Chat'
 import Log from './pages/Log'
 import Settings from './pages/Settings'
+import Legal from './pages/Legal'
 import NavBar from './components/NavBar'
 import Paywall from './components/Paywall'
 import { canUseApp } from './core/subscription'
@@ -194,6 +195,9 @@ export default function App() {
               </Protected>
             }
           />
+          {/* Public: readable signed in or out (signup links here). */}
+          <Route path="/zasebnost" element={<Legal doc="privacy" />} />
+          <Route path="/pogoji" element={<Legal doc="terms" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </BrowserRouter>

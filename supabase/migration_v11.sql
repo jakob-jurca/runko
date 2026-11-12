@@ -8,3 +8,10 @@
 -- this row (account deletion goes through the delete-account Edge Function
 -- with the service role, and auth.users cascades), so the client loses DELETE.
 revoke delete on public.users from anon, authenticated;
+
+-- S4: Runko is for runners aged 15 or older (Slovenian digital-consent age);
+-- nothing is stored for younger users. NOT VALID: existing rows are not
+-- re-checked (an old under-15 row must not make this migration fail), every
+-- new insert and update is.
+alter table public.users drop constraint if exists users_age_check;
+alter table public.users add constraint users_age_check check (age is null or age between 15 and 100) not valid;

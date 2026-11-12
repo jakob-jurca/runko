@@ -19,8 +19,9 @@
  */
 import { t } from '../strings.js'
 
-/** Slovenian digital-consent age; younger users get no plan (product decision). */
-export const MIN_AGE = 15
+/** Slovenian digital-consent age; younger users get no plan and no stored data (core/legal.js). */
+import { MIN_AGE } from '../legal.js'
+export { MIN_AGE }
 
 const G = t.planning.gate
 

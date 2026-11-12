@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { saveProfile, addWorkout, getWorkouts, addDaysISO, todayISO } from '../core/db'
+import { isUnderAge } from '../core/legal'
 import { GOALS, BLOCK_WEEKS, goalsOffered } from '../core/planning/goals'
 import { OVERRIDE_GOAL } from '../core/planning/feasibility'
 import { recentVolume } from '../core/goal-progress'
@@ -123,7 +124,7 @@ function prefill(draftValue, profileValue, fallback = '') {
  * server decides, core/plan.js asks it.
  */
 export default function Onboarding() {
-  const { profile, access, refreshProfile, refreshAccess } = useAuth()
+  const { profile, access, refreshProfile, refreshAccess, signOut } = useAuth()
   const navigate = useNavigate()
 
   // Restore any in-progress onboarding once, then feed the initial states.
@@ -194,10 +195,13 @@ export default function Onboarding() {
   const [answers, setAnswers] = useState(saved.answers || {})
   const [preview, setPreview] = useState(null)
   const [preparing, setPreparing] = useState(false)
+  // Under 15 (core/legal.js): stop at the age step, store nothing.
+  const [underAge, setUnderAge] = useState(false)
 
   // Persist progress on every change so switching tabs, reloads or an auth
   // re-login never resets the flow. Cleared in finish() on success.
   useEffect(() => {
+    if (underAge) return
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
@@ -208,7 +212,7 @@ export default function Onboarding() {
         pregnancyStatus, weeksPostpartum, painAtRest, injury12m, breakBand,
       })
     )
-  }, [step, path, aim, goalMain, goalSecondary, blockWeeks, blockLevel, name, age, weight, level, eventDate, targetDistance, hasDate,
+  }, [underAge, step, path, aim, goalMain, goalSecondary, blockWeeks, blockLevel, name, age, weight, level, eventDate, targetDistance, hasDate,
       targetTimeParts, experienceMonths, weeklyVolume, longestRun, daysPerWeek,
       availableDays, hasRun, runs, testRun, notes, answers,
       pregnancyStatus, weeksPostpartum, painAtRest, injury12m, breakBand])
@@ -455,6 +459,18 @@ export default function Onboarding() {
     )
   }
 
+  if (underAge) {
+    return (
+      <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-4 py-10 animate-fade-up sm:px-6">
+        <h1 className="text-2xl font-bold tracking-tight">{t.legal.underAgeTitle}</h1>
+        <p className="mt-3 leading-relaxed text-zinc-300">{t.legal.underAgeBody}</p>
+        <button onClick={signOut} className="btn-primary mt-8 w-full">
+          {t.legal.underAgeSignOut}
+        </button>
+      </main>
+    )
+  }
+
   if (building) return <FullScreenSpinner message={t.onboarding.building} />
   if (preparing) return <FullScreenSpinner message={t.onboarding.saving} />
   if (skipping) return <FullScreenSpinner message={t.onboarding.saving} />
@@ -572,7 +588,7 @@ export default function Onboarding() {
               <label className="label">{t.onboarding.age}</label>
               <input
                 type="number"
-                min="10"
+                min="15"
                 max="100"
                 className="input"
                 placeholder="35"
@@ -594,7 +610,19 @@ export default function Onboarding() {
               />
             </div>
           </div>
-          <button className="btn-primary mt-6 w-full" disabled={!age || !weight} onClick={() => go(1)}>
+          <button
+            className="btn-primary mt-6 w-full"
+            disabled={!age || !weight}
+            onClick={() => {
+              // Under 15: nothing is saved, the draft is wiped (S4).
+              if (isUnderAge(age)) {
+                clearOnboardingProgress()
+                setUnderAge(true)
+                return
+              }
+              go(1)
+            }}
+          >
             Continue
           </button>
         </div>

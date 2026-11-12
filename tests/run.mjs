@@ -46,6 +46,7 @@ const SUITES = [
   './knowledge-scenarios.test.mjs',
   './plan-guard.test.mjs',
   './privacy.test.mjs',
+  './legal.test.mjs',
   './rls-schema.test.mjs',
   './rls-live.test.mjs',
 ]

@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { supabase } from '../core/supabase'
 import { useAuth } from '../context/AuthContext'
+import { legalAcceptance } from '../core/legal'
 import { signUp, logIn, requestPasswordReset, resendConfirmation, MIN_PASSWORD_LENGTH } from '../core/auth-flows'
 import Spinner from '../components/Spinner'
 import { t } from '../core/strings'
@@ -24,6 +25,8 @@ export default function Auth() {
   const [mode, setMode] = useState(params.get('mode') === 'signup' ? 'signup' : 'login') // 'login' | 'signup' | 'forgot'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  // Signup only: 15+ and acceptance of the terms and the privacy policy.
+  const [accepted, setAccepted] = useState(false)
   // { code, message } from the last failed attempt.
   const [failure, setFailure] = useState(null)
   const [info, setInfo] = useState('')
@@ -43,7 +46,13 @@ export default function Auth() {
     setBusy(true)
     try {
       if (mode === 'signup') {
-        const result = await signUp(supabase, { email, password, redirectTo: window.location.origin })
+        if (!accepted) return setFailure({ code: 'consent_required', message: t.legal.signupConsentRequired })
+        const result = await signUp(supabase, {
+          email,
+          password,
+          redirectTo: window.location.origin,
+          metadata: legalAcceptance(),
+        })
         if (!result.ok) return setFailure(result)
         // With email confirmation enabled there is no session yet.
         if (result.needsConfirmation) return setInfo(t.auth.confirmEmail)
@@ -165,6 +174,24 @@ export default function Auth() {
             <p className="text-sm leading-relaxed text-zinc-400">
               {t.auth.forgotIntro}
             </p>
+          )}
+
+          {mode === 'signup' && (
+            <label className="flex items-start gap-3 text-sm leading-relaxed text-zinc-300">
+              <input
+                type="checkbox"
+                checked={accepted}
+                onChange={(e) => setAccepted(e.target.checked)}
+                className="mt-1 h-4 w-4 shrink-0 accent-primary"
+              />
+              <span>
+                {t.legal.signupConsentPrefix}
+                <Link to="/pogoji" className="text-primary underline underline-offset-4">{t.legal.terms}</Link>
+                {t.legal.signupConsentAnd}
+                <Link to="/zasebnost" className="text-primary underline underline-offset-4">{t.legal.privacy}</Link>
+                {t.legal.signupConsentSuffix}
+              </span>
+            </label>
           )}
 
           {failure && (

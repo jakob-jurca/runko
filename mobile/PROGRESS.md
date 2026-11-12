@@ -137,3 +137,14 @@ wrong screens.
 
 ## Blocked / questions
 - None blocking. Open item: in-app account deletion (see Phase 5) must be built before store submission.
+
+## To catch up (audit implementation, web changes from 2026-11-12)
+Nothing in mobile/ was edited. Shared core changes are listed with the mobile work they need.
+- S1 (core only, no mobile work): periodization.js `deriveConstraints` no longer turns injury or
+  health-worded memories into plan-call notes (`isPlanSafeMemory`).
+- S5 (DB only): clients can no longer delete their `users` row (migration_v11). Mobile never does.
+- S4: signup must show the "Imam 15 let ali več in sprejemam Pogoje uporabe ter Politiko zasebnosti"
+  checkbox (t.legal.signupConsent*) and pass `metadata: legalAcceptance()` (core/legal.js) to
+  `signUp`. Onboarding age step: `isUnderAge(age)` -> stop screen (t.legal.underAge*), clear the
+  draft, save nothing. `saveProfile` / `updateProfile` now throw for age < 15. Legal texts:
+  t.legal.privacyDoc / termsDoc (web routes /zasebnost, /pogoji).

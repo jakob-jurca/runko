@@ -1135,6 +1135,65 @@ export const t = {
   },
 
   // -------------------------------------------------------------------------
+  // Terms, privacy, age (core/legal.js). The two documents are DRAFTS.
+  // -------------------------------------------------------------------------
+  legal: {
+    terms: 'Pogoji uporabe',
+    privacy: 'Politika zasebnosti',
+    signupConsentPrefix: 'Imam 15 let ali več in sprejemam ',
+    signupConsentAnd: ' ter ',
+    signupConsentSuffix: '.',
+    signupConsentRequired: 'Za registracijo potrdi, da imaš 15 let ali več in da sprejemaš pogoje in politiko zasebnosti.',
+    draftBadge: 'OSNUTEK, v pravnem pregledu',
+    draftNote: 'To besedilo je osnutek in še ni pravno pregledano. Pred javnim zagonom ga bo pregledal pravnik.',
+    updated: (date) => `Različica z dne ${date}`,
+    back: '← Nazaj',
+    // Shown to a signed-in runner whose accepted version is not the current one.
+    gateTitle: 'Posodobili smo pogoje',
+    gateBody:
+      'Preden nadaljuješ, preberi posodobljene pogoje uporabe in politiko zasebnosti. Na kratko: odgovore, ki jih trener ' +
+      'potrebuje za svetovanje (starost, poročane poškodbe ali bolezni, tvoji teki in sporočila), obdela naš ponudnik ' +
+      'umetne inteligence, da sestavi odgovor. Tvojih podatkov ne prodajamo in jih ne uporabljamo za oglaševanje. Telesne ' +
+      'teže AI ne prejme.',
+    gateAccept: 'Sprejmem',
+    gateFailed: 'Shranjevanje ni uspelo. Preveri povezavo in poskusi znova.',
+    // Under 15: nothing is saved. The account (e-mail only) can be deleted here.
+    underAgeTitle: 'Runko je za tekače od 15. leta naprej',
+    underAgeBody:
+      'Žal ti še ne moremo sestaviti načrta. Tvojih odgovorov nismo shranili. Račun lahko izbrišeš tukaj; ko dopolniš 15 let, ' +
+      'se lahko registriraš znova.',
+    underAgeDelete: 'Izbriši račun',
+    underAgeSignOut: 'Odjava',
+    underAgeError: 'Runko je za tekače od 15. leta naprej. Podatkov nismo shranili.',
+    // One line under the chat and in the injury dialog (S3).
+    aiNotice: 'Sporočila obdela naš ponudnik umetne inteligence, da sestavi odgovor. Ne prodajamo jih in ne uporabljamo za oglase.',
+    // Draft documents: [heading, paragraph, paragraph…] per section.
+    privacyDoc: [
+      ['Kdo smo', 'Upravljavec osebnih podatkov je [ime in naslov upravljavca, matična številka, dopolni pred objavo]. Za vprašanja o zasebnosti nam piši na [kontaktni e-naslov].'],
+      ['Katere podatke zbiramo', 'E-naslov in geslo (geslo hrani Supabase v zgoščeni obliki). Podatke iz uvoda: ime, starost, neobvezno telesna teža, cilj, izkušnje, dneve za trening in zapiske za trenerja. Varnostne odgovore (nosečnost ali porod, bolečina v mirovanju, poškodba v zadnjem letu, premor). Neobvezni zdravstveni profil. Vpisane teke, načrt treningov, pogovor s trenerjem in dejstva, ki si jih trener zapomni. Poročila o poškodbi ali bolezni. Tehnične zapise o uporabi AI (čas in vrsta klica) za omejitve porabe.'],
+      ['Zakaj in na kateri podlagi', 'Za izvajanje storitve, ki si jo naročil (sestava načrta, trener, beleženje tekov): pogodba. Podatke o zdravju obdelujemo samo na podlagi tvoje izrecne privolitve, ki jo lahko kadar koli prekličeš z izbrisom podatkov v Nastavitvah. Zapise o porabi AI hranimo zaradi zakonitega interesa (preprečevanje zlorab).'],
+      ['Umetna inteligenca', 'Odgovore trenerja in besedilo načrta sestavi jezikovni model ponudnika Groq, Inc. (ZDA). Pri pogovoru mu pošljemo, kar trener potrebuje za odgovor: ime, starost, cilj, načrt, zadnje teke, sporočila, dejstva, ki si jih trener zapomni (tudi poročane poškodbe) in morebitno poročilo o poškodbi ali bolezni. Telesne teže, varnostnih odgovorov in zdravstvenega profila mu ne pošiljamo. Pri sestavi načrta mu ne pošiljamo podatkov o zdravju. Podatkov ne prodajamo in jih ne uporabljamo za oglaševanje.'],
+      ['Obdelovalci', 'Supabase (gostovanje baze in prijava, EU), Vercel (gostovanje spletne aplikacije), Groq (jezikovni model, ZDA, na podlagi standardnih pogodbenih klavzul). Ko bodo vklopljena plačila: Stripe (plačila). Ko bo vklopljeno pošiljanje e-pošte: Resend (sistemska sporočila).'],
+      ['Koliko časa hranimo', 'Dokler imaš račun. Ko račun izbrišeš, takoj izbrišemo račun in vse podatke, povezane z njim. Zapise o porabi AI hranimo največ 90 dni.'],
+      ['Tvoje pravice', 'Pravica do dostopa in prenosljivosti (Nastavitve › Izvozi podatke), popravka, izbrisa (Nastavitve › Izbriši račun), omejitve obdelave, ugovora in preklica privolitve. Pritožbo lahko vložiš pri Informacijskem pooblaščencu RS (www.ip-rs.si).'],
+      ['Mladoletni', 'Runko je namenjen osebam, starim 15 let ali več. Za mlajše ne shranimo nobenih podatkov.'],
+      ['Piškotki', 'Ne uporabljamo piškotkov za analitiko ali oglaševanje. V brskalniku hranimo le prijavo in osnutek uvoda.'],
+    ],
+    termsDoc: [
+      ['O storitvi', 'Runko je spletna aplikacija, ki sestavi tekaški načrt in ponuja AI trenerja za pogovor o teku. Upravljavec je [ime in naslov upravljavca, dopolni pred objavo].'],
+      ['Pogoji za uporabo', 'Uporabljaš jo lahko, če si star 15 let ali več. Za varnost svojega gesla skrbiš sam.'],
+      ['Ni zdravniški nasvet', 'Runko ne nadomešča zdravnika ali fizioterapevta. Ob bolečini, poškodbi, bolezni, nosečnosti ali kronični bolezni se posvetuj z zdravnikom. Če kljub opozorilu izbereš cilj, ki ga Runko ne šteje za varnega v razpoložljivem času, to storiš na lastno odgovornost; načrt kljub temu ohrani vse varnostne omejitve.'],
+      ['AI trener', 'Odgovore sestavi umetna inteligenca in so lahko napačni ali nepopolni. Preveri jih s svojo presojo.'],
+      ['Preizkus in plačila', 'Novi računi dobijo brezplačen preizkus brez kartice. Plačljivi paketi in njihovi pogoji bodo objavljeni, preden bodo na voljo.'],
+      ['Poštena uporaba', 'Storitve ne uporabljaj za namene, ki niso povezani s tekom, in je ne poskušaj obiti ali preobremeniti. Ob zlorabi lahko račun omejimo ali ukinemo.'],
+      ['Odgovornost', 'Storitev nudimo takšno, kot je. V obsegu, ki ga dovoljuje zakon, ne odgovarjamo za škodo zaradi uporabe načrta ali nasvetov.'],
+      ['Odpoved', 'Račun lahko kadar koli izbrišeš v Nastavitvah. S tem izbrišemo vse tvoje podatke.'],
+      ['Spremembe', 'Ob spremembi pogojev te bomo ob naslednji prijavi prosili, da jih znova sprejmeš.'],
+      ['Pravo', 'Velja pravo Republike Slovenije.'],
+    ],
+  },
+
+  // -------------------------------------------------------------------------
   // Errors and system messages
   // -------------------------------------------------------------------------
   errors: {

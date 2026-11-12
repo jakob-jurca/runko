@@ -8,7 +8,7 @@
 create table if not exists public.users (
   id uuid primary key references auth.users (id) on delete cascade,
   name text,
-  age int check (age between 10 and 100),
+  age int check (age between 15 and 100), -- 15+ since migration_v11
   weight numeric check (weight between 30 and 250),
   goal text check (goal in ('event', 'general')),
   fitness_level text check (fitness_level in ('beginner', 'intermediate', 'advanced')),

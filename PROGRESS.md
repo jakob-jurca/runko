@@ -42,7 +42,7 @@ Resume with "Resume from PROGRESS.md": this section is enough on its own.
 Phase 1
 - S1 done: injury memories (category injury, health words) out of plan call constraints.notes (periodization.js ~796, ai.js ~1065, plan.js ~359); test.
 - S5 done (migration_v11 written, NOT applied; live check in rls-live): revoke delete on public.users from authenticated; rls-live cleans test users with service role; test.
-- S4 todo: signup checkbox (15+, terms, privacy) storing accepted version+timestamp; age step blocks <15 before first write; DB age check 15..100.
+- S4 done (signup metadata legal_version/legal_accepted_at/age_15_plus; /zasebnost, /pogoji drafts; age guard in db.js; DB check in v11): signup checkbox (15+, terms, privacy) storing accepted version+timestamp; age step blocks <15 before first write; DB age check 15..100.
 - S2 todo: delete-account Edge Function (auth user + every row; password unless no users row); JSON export in Settings; test.
 - S3 todo: remove weight from everything sent to AI (chat + plan); keep age + injuries for coach; new consent text (AI provider processes answers, not sold/ads); re-accept on version change; draft SL privacy (/zasebnost) + terms (/pogoji) routes marked draft; notice in Chat + injury dialog.
 - S6 todo: per-kind input caps in ai-proxy (memory/reaction/motd ~8000 chars, chat ~30000). CAPTCHA: manual step (DECISIONS Q2).

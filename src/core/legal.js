@@ -1,0 +1,44 @@
+/**
+ * legal.js — terms, privacy and age rules shared by web and mobile (pure, no I/O).
+ *
+ * Acceptance is recorded in the auth user's metadata at signup
+ * (`legal_version`, `legal_accepted_at`, `age_15_plus`), so it exists even
+ * before the first profile row. A runner whose stored version is not the
+ * current one sees the texts again and accepts them (App.jsx LegalGate).
+ */
+
+/** Bump when the terms, the privacy policy or the AI-processing notice change. */
+export const LEGAL_VERSION = '2026-11-12'
+
+/** Slovenian digital-consent age (ZVOP-2). Nothing is stored for younger users. */
+export const MIN_AGE = 15
+
+/** True for an age that was given and is under the minimum. */
+export function isUnderAge(age) {
+  if (age === null || age === undefined || age === '') return false
+  const n = Number(age)
+  return Number.isFinite(n) && n < MIN_AGE
+}
+
+/** The metadata stored with the auth user when the texts are accepted. */
+export function legalAcceptance(now = new Date()) {
+  return { legal_version: LEGAL_VERSION, legal_accepted_at: now.toISOString(), age_15_plus: true }
+}
+
+/** Has this auth user accepted the CURRENT texts? */
+export function hasAcceptedLegal(user) {
+  const meta = user?.user_metadata || {}
+  return meta.legal_version === LEGAL_VERSION && meta.age_15_plus === true
+}
+
+/**
+ * Throws before a profile write that would store an under-15 runner's data.
+ * db.js calls it on every users-row write, so no screen can skip it.
+ */
+export function assertAgeAllowed(profile) {
+  if (profile && isUnderAge(profile.age)) {
+    const err = new Error('under_15')
+    err.code = 'under_15'
+    throw err
+  }
+}
