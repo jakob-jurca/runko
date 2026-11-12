@@ -57,4 +57,15 @@ check('the newest message survives trimming', fitted[fitted.length - 1] === long
 check('trimmed history starts with the runner', fitted[0].role === 'user')
 check('callAi fits every request to its kind', /fitMessagesToCap\(system, messages, inputCharCap\(kind\)\)/.test(ai))
 
+console.log('\nai-proxy rate limits are race-safe (S7):')
+const insertAt = proxy.indexOf(".from('ai_usage')\n    .insert(")
+const hourAt = proxy.indexOf(".gte('created_at', since)")
+const dayAt = proxy.indexOf(".eq('billable', true)")
+check('usage row is inserted before the hourly count', insertAt > 0 && hourAt > insertAt)
+check('usage row is inserted before the daily count', dayAt > insertAt)
+check('hourly count includes its own row (refuse when > limit)', /\(count \?\? 0\) > RATE_LIMIT/.test(proxy))
+check('daily count subtracts its own row', /usedToday: Math\.max\(0, \(today \?\? 0\) - 1\)/.test(proxy))
+check('a refused request removes its usage row', /const refuse = async[\s\S]{0,200}from\('ai_usage'\)\.delete\(\)\.eq\('id', usage\.id\)/.test(proxy))
+check('every limit refusal goes through refuse()', !/return fail\(429/.test(proxy) && /return refuse\(fail\(\s*429/.test(proxy))
+
 export default summary('ai-limits')

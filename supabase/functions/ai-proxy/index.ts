@@ -138,50 +138,7 @@ Deno.serve(async (req: Request) => {
   // each have their own ceiling; an unknown one is refused.
   if (!AI_KINDS.includes(kind)) return fail(400, 'Neveljavna zahteva.', 'bad_kind')
 
-  // --- 3. rate limits -----------------------------------------------------
-  const since = new Date(Date.now() - RATE_WINDOW_MS).toISOString()
-  const { count, error: countErr } = await admin
-    .from('ai_usage')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', user.id)
-    .gte('created_at', since)
-
-  if (countErr) {
-    console.error('ai-proxy: rate-limit lookup failed', countErr.message)
-    // Fail CLOSED: if we cannot count, we do not spend.
-    return fail(503, 'Storitev je trenutno preobremenjena. Poskusi čez nekaj minut.', 'rate_check_failed')
-  }
-
-  // The creator has no limits at all, this one included.
-  if ((count ?? 0) >= RATE_LIMIT && !unlimited(ent.tier)) {
-    return fail(
-      429,
-      `Dosegel si omejitev ${RATE_LIMIT} zahtev na uro. Poskusi znova čez kakšno uro.`,
-      'rate_limited'
-    )
-  }
-
-  // Today's calls of this kind, since midnight in Ljubljana. Only billable
-  // ones: a call the provider refused (and the app retried on another
-  // model) is not a message the runner sent twice.
-  const perDay = dailyLimit(kind, ent.tier)
-  if (Number.isFinite(perDay)) {
-    const { count: today, error: todayErr } = await admin
-      .from('ai_usage')
-      .select('id', { count: 'exact', head: true })
-      .eq('user_id', user.id)
-      .eq('kind', kind)
-      .eq('billable', true)
-      .gte('created_at', startOfLocalDay().toISOString())
-    if (todayErr) {
-      console.error('ai-proxy: daily-limit lookup failed', todayErr.message)
-      return fail(503, 'Storitev je trenutno preobremenjena. Poskusi čez nekaj minut.', 'rate_check_failed')
-    }
-    const refusal = dailyLimitRefusal({ kind, tier: ent.tier, usedToday: today ?? 0 })
-    if (refusal) return fail(refusal.status, refusal.message, refusal.code, { limit: refusal.limit })
-  }
-
-  // --- 4. validate the request --------------------------------------------
+  // --- 3. validate the request --------------------------------------------
   const model = String(body.model ?? '')
   if (!ALLOWED_MODELS.has(model)) {
     return fail(400, 'Neveljavna zahteva.', 'model_not_allowed')
@@ -222,6 +179,72 @@ Deno.serve(async (req: Request) => {
   }
   if (jsonMode) upstreamBody.response_format = { type: 'json_object' }
 
+  // --- 4. record the call, THEN check the limits including it (AUDIT S7) --
+  // "Count, then insert" let parallel requests all pass the same count. Now
+  // every request inserts its row first and counts afterwards: a burst sees
+  // its own rows and is refused past the limit. A refused request removes
+  // its row, so it costs the runner nothing. Recorded before the provider
+  // call, so a failure upstream still counts against the hourly limit.
+  const { data: usage, error: usageErr } = await admin
+    .from('ai_usage')
+    .insert({ user_id: user.id, kind })
+    .select('id')
+    .single()
+  if (usageErr) {
+    console.error('ai-proxy: could not record usage', usageErr.message)
+    return fail(503, 'Storitev je trenutno preobremenjena. Poskusi čez nekaj minut.', 'usage_write_failed')
+  }
+  /** Refuse this request and take its usage row back. */
+  const refuse = async (response: Response) => {
+    const { error: dropErr } = await admin.from('ai_usage').delete().eq('id', usage.id)
+    if (dropErr) console.error('ai-proxy: could not drop a refused call', dropErr.message)
+    return response
+  }
+
+  // The creator has no limits at all, these included.
+  if (!unlimited(ent.tier)) {
+    const since = new Date(Date.now() - RATE_WINDOW_MS).toISOString()
+    const { count, error: countErr } = await admin
+      .from('ai_usage')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .gte('created_at', since)
+    if (countErr) {
+      console.error('ai-proxy: rate-limit lookup failed', countErr.message)
+      // Fail CLOSED: if we cannot count, we do not spend.
+      return refuse(fail(503, 'Storitev je trenutno preobremenjena. Poskusi čez nekaj minut.', 'rate_check_failed'))
+    }
+    // `count` includes this request's own row.
+    if ((count ?? 0) > RATE_LIMIT) {
+      return refuse(fail(
+        429,
+        `Dosegel si omejitev ${RATE_LIMIT} zahtev na uro. Poskusi znova čez kakšno uro.`,
+        'rate_limited'
+      ))
+    }
+  }
+
+  // Today's calls of this kind, since midnight in Ljubljana. Only billable
+  // ones: a call the provider refused (and the app retried on another
+  // model) is not a message the runner sent twice.
+  const perDay = dailyLimit(kind, ent.tier)
+  if (Number.isFinite(perDay)) {
+    const { count: today, error: todayErr } = await admin
+      .from('ai_usage')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('kind', kind)
+      .eq('billable', true)
+      .gte('created_at', startOfLocalDay().toISOString())
+    if (todayErr) {
+      console.error('ai-proxy: daily-limit lookup failed', todayErr.message)
+      return refuse(fail(503, 'Storitev je trenutno preobremenjena. Poskusi čez nekaj minut.', 'rate_check_failed'))
+    }
+    // Calls before this one: the count includes its own row.
+    const refusal = dailyLimitRefusal({ kind, tier: ent.tier, usedToday: Math.max(0, (today ?? 0) - 1) })
+    if (refusal) return refuse(fail(refusal.status, refusal.message, refusal.code, { limit: refusal.limit }))
+  }
+
   // --- 4b. a plan is described only under a build the server reserved ----
   // The plan-build limits (Start once a month, Pro 5 a day, trial one plan)
   // are decided when the `entitlement` function reserves the build; here a
@@ -230,7 +253,7 @@ Deno.serve(async (req: Request) => {
   if (kind === 'plan') {
     const buildId = String(body.build_id ?? '')
     const refused = () =>
-      fail(403, 'Za nov načrt ga je treba sestaviti znova. Poskusi še enkrat.', 'plan_build_required')
+      refuse(fail(403, 'Za nov načrt ga je treba sestaviti znova. Poskusi še enkrat.', 'plan_build_required'))
     if (!/^[0-9a-f-]{36}$/i.test(buildId)) return refused()
     const { data: build, error: buildErr } = await admin
       .from('plan_builds')
@@ -240,7 +263,7 @@ Deno.serve(async (req: Request) => {
       .maybeSingle()
     if (buildErr) {
       console.error('ai-proxy: plan build lookup failed', buildErr.message)
-      return fail(503, 'Storitev je trenutno preobremenjena. Poskusi čez nekaj minut.', 'rate_check_failed')
+      return refuse(fail(503, 'Storitev je trenutno preobremenjena. Poskusi čez nekaj minut.', 'rate_check_failed'))
     }
     if (!planBuildUsable(build)) return refused()
     // Counted only if nobody else counted it in between (two tabs).
@@ -260,17 +283,17 @@ Deno.serve(async (req: Request) => {
   let reviewWeek: string | null = null
   if (kind === 'review') {
     if (!reviewAllowed(ent.tier)) {
-      return fail(403, 'Tedenski pregled napredka je del paketa Pro.', 'review_locked')
+      return refuse(fail(403, 'Tedenski pregled napredka je del paketa Pro.', 'review_locked'))
     }
-    if (!jsonMode) return fail(400, 'Neveljavna zahteva.', 'bad_request')
+    if (!jsonMode) return refuse(fail(400, 'Neveljavna zahteva.', 'bad_request'))
     reviewWeek = previousLocalWeekKey()
     const { error: claimErr } = await admin
       .from('weekly_reviews')
       .insert({ user_id: user.id, week_start: reviewWeek, status: 'pending' })
     if (claimErr) {
-      if (claimErr.code === '23505') return fail(409, 'Pregled tega tedna je že pripravljen.', 'review_exists')
+      if (claimErr.code === '23505') return refuse(fail(409, 'Pregled tega tedna je že pripravljen.', 'review_exists'))
       console.error('ai-proxy: could not claim the weekly review', claimErr.message)
-      return fail(503, 'Storitev je trenutno preobremenjena. Poskusi čez nekaj minut.', 'review_claim_failed')
+      return refuse(fail(503, 'Storitev je trenutno preobremenjena. Poskusi čez nekaj minut.', 'review_claim_failed'))
     }
   }
   // Nothing was generated (the call failed before or at the provider): let
@@ -280,19 +303,7 @@ Deno.serve(async (req: Request) => {
     await admin.from('weekly_reviews').delete().eq('user_id', user.id).eq('week_start', reviewWeek).eq('status', 'pending')
   }
 
-  // --- 5. record the call, then forward -----------------------------------
-  // Recorded BEFORE the call so a failure upstream still counts against the
-  // limit; otherwise an error loop is free.
-  const { data: usage, error: usageErr } = await admin
-    .from('ai_usage')
-    .insert({ user_id: user.id, kind })
-    .select('id')
-    .single()
-  if (usageErr) {
-    console.error('ai-proxy: could not record usage', usageErr.message)
-    await releaseReview()
-    return fail(503, 'Storitev je trenutno preobremenjena. Poskusi čez nekaj minut.', 'usage_write_failed')
-  }
+  // --- 5. forward ---------------------------------------------------------
   const notBillable = async () => {
     const { error: markErr } = await admin.from('ai_usage').update({ billable: false }).eq('id', usage.id)
     if (markErr) console.error('ai-proxy: could not mark a failed call', markErr.message)

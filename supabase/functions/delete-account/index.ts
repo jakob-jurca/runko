@@ -55,7 +55,7 @@ Deno.serve(async (req: Request) => {
     verifyPassword,
   })
   if (!result.ok) {
-    if (result.status >= 500) console.error('delete-account failed', result.code, result.tables ?? '')
+    if (result.status >= 500) console.error('delete-account failed', result.code)
     return fail(result.status, result.message, result.code)
   }
   return json({ ok: true })

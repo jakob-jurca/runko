@@ -46,7 +46,7 @@ Phase 1
 - S2 done (functions/delete-account NOT deployed: `npx supabase@latest functions deploy delete-account`; export client-side in core/account.js): delete-account Edge Function (auth user + every row; password unless no users row); JSON export in Settings; test.
 - S3 done (LegalGate on every protected screen; health consent re-accept by consent_at < 2026-11-12, no migration; notices in Chat and injury dialog): remove weight from everything sent to AI (chat + plan); keep age + injuries for coach; new consent text (AI provider processes answers, not sold/ads); re-accept on version change; draft SL privacy (/zasebnost) + terms (/pogoji) routes marked draft; notice in Chat + injury dialog.
 - S6 done (proxy caps: memory/reaction/motd/review 16k, chat/adapt 30k, plan 60k; client trims old chat turns; CAPTCHA NOT added, manual: needs Cloudflare Turnstile keys, see DECISIONS Q2; ai-proxy must be redeployed): per-kind input caps in ai-proxy (memory/reaction/motd ~8000 chars, chat ~30000). CAPTCHA: manual step (DECISIONS Q2).
-- S7 todo: rate limit insert-then-count (or SQL function) in ai-proxy.
+- S7 done (insert usage row first, count including it, drop the row on refusal; no migration needed; redeploy ai-proxy): rate limit insert-then-count (or SQL function) in ai-proxy.
 - S8 todo: DB char_length checks on text columns + plan_json size; sanitizeText (validate.js) in db.js writes (with P5).
 - S9 todo: vercel.json headers: CSP (self, Supabase URL, fonts), frame-ancestors none, Referrer-Policy, nosniff.
 - S10 todo: MIN_PASSWORD_LENGTH 8 (auth-flows.js:27); Supabase dashboard step listed for owner.
