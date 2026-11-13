@@ -139,4 +139,10 @@ check('privacy and terms links', /to="\/zasebnost"/.test(set) && /to="\/pogoji"/
 check('support e-mail shown when configured', /SUPPORT_EMAIL && \(/.test(set))
 check('sign out everywhere uses the global scope', /signOut\(\{ scope: 'global' \}\)/.test(read('src/core/auth-flows.js')))
 
+console.log('\n=== U13: chat input grows and has a limit ===')
+const comp = read('src/components/ChatComposer.jsx')
+check('a textarea, not a single-line input', /<textarea/.test(comp) && !/<input/.test(comp))
+check('max 1000 characters', /CHAT_MAX_CHARS = 1000/.test(comp) && /maxLength=\{CHAT_MAX_CHARS\}/.test(comp))
+check('grows with the text up to a cap', /el\.style\.height = `\$\{Math\.min\(el\.scrollHeight, 160\)\}px`/.test(comp))
+
 export default summary('ui-states')

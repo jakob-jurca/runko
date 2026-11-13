@@ -177,3 +177,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - U3: Dashboard shows a 'Danes' card (t.dashboard.todayTitle) with today's session first.
 - U8: onboarding name+age+weight on one screen, weight optional, 'Korak N od M' (t.onboarding.stepOf).
 - U11: settings 'Račun in podatki' block; core/auth-flows.js signOutEverywhere(client); support e-mail from config.
+- U13: chat input multi-line, max 1000 characters.
