@@ -199,20 +199,33 @@ export default function Onboarding() {
   // Under 15 (core/legal.js): stop at the age step, store nothing.
   const [underAge, setUnderAge] = useState(false)
 
-  // Persist progress on every change so switching tabs, reloads or an auth
-  // re-login never resets the flow. Cleared in finish() on success.
+  // Persist progress so switching tabs, reloads or an auth re-login never
+  // resets the flow. Cleared in finish() on success. Debounced (P8): it used
+  // to rewrite the whole draft on every keystroke; a pending write is flushed
+  // when the page is hidden or closed.
+  const pendingDraft = useRef(null)
+  useEffect(() => {
+    const flush = () => {
+      if (pendingDraft.current) localStorage.setItem(STORAGE_KEY, pendingDraft.current)
+      pendingDraft.current = null
+    }
+    window.addEventListener('pagehide', flush)
+    return () => window.removeEventListener('pagehide', flush)
+  }, [])
   useEffect(() => {
     if (underAge) return
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
+    pendingDraft.current = JSON.stringify({
         step, path, aim, goalMain, goalSecondary, blockWeeks, blockLevel, name, age, weight, level, eventDate,
         targetDistance, hasDate, targetTimeParts, experienceMonths, weeklyVolume,
         longestRun, daysPerWeek, availableDays,
         hasRun, runs, testRun, notes, answers,
-        pregnancyStatus, weeksPostpartum, painAtRest, injury12m, breakBand,
-      })
-    )
+      pregnancyStatus, weeksPostpartum, painAtRest, injury12m, breakBand,
+    })
+    const timer = setTimeout(() => {
+      if (pendingDraft.current) localStorage.setItem(STORAGE_KEY, pendingDraft.current)
+      pendingDraft.current = null
+    }, 400)
+    return () => clearTimeout(timer)
   }, [underAge, step, path, aim, goalMain, goalSecondary, blockWeeks, blockLevel, name, age, weight, level, eventDate, targetDistance, hasDate,
       targetTimeParts, experienceMonths, weeklyVolume, longestRun, daysPerWeek,
       availableDays, hasRun, runs, testRun, notes, answers,

@@ -96,4 +96,10 @@ check('every write to plans/workouts goes through a function that invalidates',
 check('sign-out clears the cache', /SIGNED_OUT[\s\S]{0,40}clearReadCache\(\)/.test(read('src/context/AuthContext.jsx')))
 check('Dashboard has one visibility listener, no focus listener', !/addEventListener\('focus'/.test(dash) || !/addEventListener\('focus'/.test(read('src/pages/Dashboard.jsx')))
 
+console.log('\n=== P8: onboarding draft written at most every 400 ms ===')
+const onb2 = read('src/pages/Onboarding.jsx')
+check('draft write is debounced', /setTimeout\(\(\) => \{\s*if \(pendingDraft\.current\) localStorage\.setItem/.test(onb2) && /return \(\) => clearTimeout\(timer\)/.test(onb2))
+check('a pending draft is flushed on pagehide', /addEventListener\('pagehide', flush\)/.test(onb2))
+check('no localStorage write on every render any more', (onb2.match(/localStorage\.setItem\(/g) || []).length === 2)
+
 export default summary('ui-states')
