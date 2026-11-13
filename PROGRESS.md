@@ -94,8 +94,8 @@ Phase 5
 - V3 done (rule in tailwind.config.js; tests/visual.test.mjs enforces it): radius system: buttons pill, inputs/inner 12px, cards 20px; .btn-primary on card.
 - V4 done (plan chart: hover volume label dropped, long plans label every 4th week; ring label was English "this week", now t.dashboard.ringLabel): min 12px text (Plan.jsx:237,250,299, Log.jsx:232).
 - V5 done: text-zinc-600 -> zinc-400/500 for readable text.
-- V6 skipped: DECISIONS Q8 (phone-first).
-- V7 todo: skeletons for Chat and Plan.
+- V6 skipped: DECISIONS Q8 (phone-first, desktop as fallback).
+- V7 done (components/Skeletons.jsx): skeletons for Chat and Plan.
 - V8 todo: remove fake "online" status in Chat header (or show messages left).
 - V9 todo: fade-up only on first load per session.
 - V10 todo: og:image /og-image.png add the image (public/).

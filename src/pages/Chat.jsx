@@ -15,7 +15,7 @@ import { askCoach, extractMemories, friendlyAiMessage } from '../core/ai'
 import { getMemories, saveExtractedMemories } from '../core/memory'
 import ChatComposer from '../components/ChatComposer'
 import Dialog from '../components/Dialog'
-import { FullScreenSpinner } from '../components/Spinner'
+import { ChatSkeleton } from '../components/Skeletons'
 import { Trash } from '@phosphor-icons/react'
 import { t } from '../core/strings'
 import { friendlyError } from '../core/errors'
@@ -104,7 +104,7 @@ export default function Chat() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, thinking])
 
-  if (loading) return <FullScreenSpinner />
+  if (loading) return <ChatSkeleton />
 
   /** Prepend the previous page, keeping the reading position steady. */
   const loadEarlier = async () => {

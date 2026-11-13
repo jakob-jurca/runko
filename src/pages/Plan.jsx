@@ -5,7 +5,7 @@ import { currentWeekNumber, weekStartISO, getActiveBreak } from '../core/db'
 import { dayMonthShortSl } from '../core/dates'
 import { PHASE_INTENT, goalLabel } from '../core/periodization'
 import { getHydratedPlans } from '../core/plan'
-import { FullScreenSpinner } from '../components/Spinner'
+import { PlanSkeleton } from '../components/Skeletons'
 import { HealthBreakButton, HealthBreakNotice } from '../components/HealthBreak'
 import { t } from '../core/strings'
 
@@ -105,7 +105,7 @@ export default function Plan() {
   const unit = timeBased ? t.common.min : t.common.km
   // Paces and VDOT mean nothing to someone still learning to run.
   const hasWalkRun = plans.some((row) => row.plan_json?.unit === 'time')
-  if (loading) return <FullScreenSpinner />
+  if (loading) return <PlanSkeleton />
   if (loadError) {
     return (
       <main className="mx-auto flex min-h-[70dvh] max-w-md flex-col items-center justify-center px-6 text-center">

@@ -36,4 +36,8 @@ check('the Danes card is featured', /defaultOpen=\{!loggedDates\.has\(today\)\}\
 check('featured card: stronger ring and larger title', /featured \? 'bg-surface-raised ring-2 ring-primary\/60'/.test(card) && /featured \? 'text-xl tracking-tight'/.test(card))
 check('the progress ring is secondary (smaller than before)', /<ProgressRing percent=\{percent\} size=\{72\}/.test(dashV))
 
+console.log('\n=== V7: skeletons, not spinners, while screens load ===')
+check('Chat loads with a skeleton', /if \(loading\) return <ChatSkeleton \/>/.test(src[path.join('src', 'pages', 'Chat.jsx')]))
+check('Plan loads with a skeleton', /if \(loading\) return <PlanSkeleton \/>/.test(src[path.join('src', 'pages', 'Plan.jsx')]))
+
 export default summary('visual')
