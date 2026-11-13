@@ -139,7 +139,11 @@ check('describePlanSkeleton makes exactly one AI call (plus the malformed-JSON r
   calls.length >= 1 && calls.length <= 2 && (calls.length === 1 || calls[1] > retryAt))
 check('...the first call is not inside the retry branch', calls[0] < retryAt)
 check('...the research block is built with plain text, not another request',
-  /buildResearchPlanBlock\(/.test(describeBody) && !/\bawait\b[^\n]*(Research|knowledge)/i.test(describeBody))
+  /buildResearchPlanBlock\(/.test(describeBody) &&
+    // The only await allowed is loading the knowledge module itself (a static chunk, P2).
+    !/\bawait\b[^\n]*(Research|knowledge)/i.test(describeBody.replace(/await loadKnowledge\(\)/g, '')))
+check('knowledge is loaded lazily, not bundled with the app (P2)',
+  /const loadKnowledge = \(\) => import\('\.\/knowledge'\)/.test(read('src/core/ai.js')) && !/^import [^\n]* from '\.\/knowledge'/m.test(read('src/core/ai.js')))
 const plan = read('src/core/plan.js')
 const createBody = between(plan, 'export async function createInitialPlan', '\nexport ')
 check('createInitialPlan describes the plan once', (createBody.match(/describePlanSkeleton\(/g) || []).length === 1)

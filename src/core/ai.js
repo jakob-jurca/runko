@@ -31,7 +31,9 @@ import {
   DATA_NOT_INSTRUCTIONS,
 } from './coach-prompt'
 import { OUTPUT_TOKENS, fitMessagesToCap, inputCharCap } from './ai-limits'
-import { buildKnowledgeBlock, buildScenarioKnowledgeBlock, buildResearchPlanBlock, KNOWLEDGE_BUDGETS } from './knowledge'
+// The knowledge base (137 kB of Markdown, parsed on load) is fetched only
+// when a chat or plan prompt is built, not with the app (AUDIT P2).
+const loadKnowledge = () => import('./knowledge')
 import { buildExtractionPrompt, parseExtractedMemories } from './memory'
 import { shouldExtractMemories } from './memory-signals.js'
 
@@ -364,6 +366,7 @@ export async function askCoach({
     return offTopicReply({ hasPlan: plans.length > 0 })
   }
 
+  const { buildKnowledgeBlock, KNOWLEDGE_BUDGETS } = await loadKnowledge()
   const system = buildCoachSystemPrompt({
     message: lastUser,
     context: buildRunnerContext({ profile, memories, plans, currentWeek, workouts, healthBreak }),
@@ -1051,6 +1054,7 @@ export async function describePlanSkeleton(skeleton, { profile = {}, memories = 
   // the whole library — keeps the single call cheap.
   // Plus the research summary behind that scenario and at most two population
   // notes (age and schedule only). Still text in the same single request.
+  const { buildKnowledgeBlock, buildScenarioKnowledgeBlock, buildResearchPlanBlock, KNOWLEDGE_BUDGETS } = await loadKnowledge()
   const knowledge = skeleton.scenario
     ? [
         buildScenarioKnowledgeBlock(skeleton.scenario, { budgetTokens: KNOWLEDGE_BUDGETS.plan_generation }),

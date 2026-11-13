@@ -170,3 +170,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - P4 (core): createInitialPlan uses replacePlan; deletePlans removed from db.js.
 - F3: Log screen must check for a run on the same date and ask once (t.log.duplicate*); rest-day rows show t.workout.offPlanRun.
 - F8: cache the daily coach line per runner per day in persistent storage (AsyncStorage), not per session.
+- P2 (core): ai.js imports ./knowledge dynamically; Metro supports import(), verify a chat on device.
