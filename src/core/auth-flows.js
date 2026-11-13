@@ -312,3 +312,14 @@ export async function signOutHere(client) {
   const { error } = await attempt(() => client.auth.signOut({ scope: 'local' }))
   return error ? { ok: false, stuck: true } : { ok: true }
 }
+
+/**
+ * Sign out of every device, this one included (AUDIT U11). For a lost phone
+ * or a shared computer. Other sessions end at their next token refresh.
+ * @returns {Promise<{ok: boolean}>}
+ */
+export async function signOutEverywhere(client) {
+  const { error } = await attempt(() => client.auth.signOut({ scope: 'global' }))
+  if (error) return { ok: false }
+  return { ok: true }
+}

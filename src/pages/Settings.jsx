@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { SUPPORT_EMAIL } from '../core/env'
 import { useAuth } from '../context/AuthContext'
 import { openPortal, formatDateSl, planBuildNote } from '../core/subscription'
 import { getMemories, deleteMemory } from '../core/memory'
@@ -11,7 +12,7 @@ import { friendlyError } from '../core/errors'
 import HealthProfile from '../components/HealthProfile'
 import { ExportData, DeleteAccount } from '../components/AccountActions'
 import { supabase } from '../core/supabase'
-import { changePassword, MIN_PASSWORD_LENGTH } from '../core/auth-flows'
+import { changePassword, signOutEverywhere, MIN_PASSWORD_LENGTH } from '../core/auth-flows'
 
 export default function Settings() {
   const { session, profile, access, signOut, refreshProfile } = useAuth()
@@ -130,12 +131,23 @@ export default function Settings() {
 
       {/* Your data: export everything, or delete the account for good (S2). */}
       <section className="card mt-4 animate-fade-up" style={{ animationDelay: '175ms' }}>
-        <h2 className="text-base font-semibold text-zinc-100">{t.account.exportTitle}</h2>
+        <h2 className="text-base font-semibold text-zinc-100">{t.account.sectionTitle}</h2>
+        <h3 className="mt-4 text-sm font-semibold text-zinc-200">{t.account.exportTitle}</h3>
         <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-zinc-400">{t.account.exportBody}</p>
         <ExportData className="mt-4" />
-        <h2 className="mt-6 text-base font-semibold text-zinc-100">{t.account.deleteTitle}</h2>
+        <h3 className="mt-6 text-sm font-semibold text-zinc-200">{t.account.deleteTitle}</h3>
         <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-zinc-400">{t.account.deleteBody}</p>
         <DeleteAccount className="mt-4" />
+        <SignOutEverywhere />
+        <p className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-sm text-zinc-400">
+          <Link to="/zasebnost" className="underline underline-offset-4 hover:text-zinc-200">{t.legal.privacy}</Link>
+          <Link to="/pogoji" className="underline underline-offset-4 hover:text-zinc-200">{t.legal.terms}</Link>
+        </p>
+        {SUPPORT_EMAIL && (
+          <p className="mt-3 text-sm text-zinc-400">
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="underline underline-offset-4 hover:text-zinc-200">{t.account.contact(SUPPORT_EMAIL)}</a>
+          </p>
+        )}
       </section>
 
       <button
@@ -316,6 +328,27 @@ function ChangePassword({ email }) {
         </form>
       )}
     </section>
+  )
+}
+
+/** Ends every session of this account, here too (lost phone, shared computer). */
+function SignOutEverywhere() {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const run = async () => {
+    setBusy(true)
+    setError('')
+    const result = await signOutEverywhere(supabase)
+    setBusy(false)
+    if (!result.ok) setError(t.account.signOutEverywhereFailed)
+  }
+  return (
+    <div className="mt-3">
+      <button onClick={run} disabled={busy} className="btn-ghost w-full text-sm">
+        {t.account.signOutEverywhere}
+      </button>
+      {error && <p className="mt-2 text-sm text-rose-300" role="alert">{error}</p>}
+    </div>
   )
 }
 

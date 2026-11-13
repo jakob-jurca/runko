@@ -1216,6 +1216,11 @@ export const t = {
   // Account: export and deletion (core/account.js, delete-account function)
   // -------------------------------------------------------------------------
   account: {
+    sectionTitle: 'Račun in podatki',
+    legalLinks: 'Pravno',
+    contact: (email) => `Vprašanja ali težave: ${email}`,
+    signOutEverywhere: 'Odjavi me na vseh napravah',
+    signOutEverywhereFailed: 'Odjava na vseh napravah ni uspela. Preveri povezavo in poskusi znova.',
     exportTitle: 'Izvozi podatke',
     exportBody: 'Prenesi vse, kar hranimo o tebi (profil, načrt, teki, pogovor, spomin trenerja, zdravstveni podatki), v eni datoteki JSON.',
     exportButton: 'Prenesi moje podatke',

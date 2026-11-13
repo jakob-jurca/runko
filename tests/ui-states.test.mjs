@@ -132,4 +132,11 @@ check('name and body are one step', !/'body'/.test(onb3.replace("saved.step === 
 check('a draft saved on the old body step resumes on the name step', /saved\.step === 'body' \? 'name'/.test(onb3))
 check('step counter shown', /t\.onboarding\.stepOf\(stepIdx \+ 1, stepOrder\.length\)/.test(onb3) && t.onboarding.stepOf(2, 9) === 'Korak 2 od 9')
 
+console.log('\n=== U11: Settings has the account matters ===')
+const set = read('src/pages/Settings.jsx')
+check('export, delete, sign out everywhere', /<ExportData/.test(set) && /<DeleteAccount/.test(set) && /<SignOutEverywhere \/>/.test(set))
+check('privacy and terms links', /to="\/zasebnost"/.test(set) && /to="\/pogoji"/.test(set))
+check('support e-mail shown when configured', /SUPPORT_EMAIL && \(/.test(set))
+check('sign out everywhere uses the global scope', /signOut\(\{ scope: 'global' \}\)/.test(read('src/core/auth-flows.js')))
+
 export default summary('ui-states')

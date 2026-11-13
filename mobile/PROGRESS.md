@@ -176,3 +176,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - U2 (core): use weekdayShortSl / dayMonthShortSl / weekdayDateSl from core/dates.js for every date label in mobile screens.
 - U3: Dashboard shows a 'Danes' card (t.dashboard.todayTitle) with today's session first.
 - U8: onboarding name+age+weight on one screen, weight optional, 'Korak N od M' (t.onboarding.stepOf).
+- U11: settings 'Račun in podatki' block; core/auth-flows.js signOutEverywhere(client); support e-mail from config.
