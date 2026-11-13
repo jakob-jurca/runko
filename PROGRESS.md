@@ -143,6 +143,19 @@ Phase 6
   cards readable; pill buttons on the workout card; plan chart week numbers on a 20+ week plan;
   effort labels in Log fit at 12 px; Chat and Plan skeletons; chat header "Danes še N sporočil";
   second tab visit has no fade-up replay; share preview of the URL shows og-image.png.
+- Phase 6 (2026-11-13) done: F1 F2 F4 F5 F9 F10 (F3 F6 F7 F8 in phase 2). npm test 3036 pass; lint
+  clean; build ok; mobile 78 pass. No browser pass. Check by hand at 390 px: /teki list, edit a run,
+  delete a run (confirm dialog); "Prestavi na drug dan" on a missed session and on today's card;
+  Settings profile "Uredi" (try age 14: refused); a finished race plan shows the end card;
+  "Add to home screen" on a phone shows the Runko icon.
+
+## AUDIT IMPLEMENTATION COMPLETE (2026-11-13)
+- 61 findings: 58 done, 1 done in part (P6: handler tests yes; callAi / createInitialPlan / db.js
+  tests no, they need a supabase.js module mock), 2 skipped (S13 "Not worth doing", V6 by Q8).
+- Migrations v11 and v12 applied and verified. Nothing pushed.
+- To deploy (owner): functions ai-proxy, entitlement, billing, delete-account (new), stripe-webhook,
+  trial-reminder (pinned supabase-js), then push; Supabase Auth: min password 8 + leaked-password
+  protection; optional secrets APP_ORIGINS (new domain / previews), Vercel env VITE_SUPPORT_EMAIL.
 - Tooling note for the next session: the Bash tool collapses double backslashes and turns
   backslash-u escapes into real characters (heredocs, node -e). Use Edit/Write for such text.
 

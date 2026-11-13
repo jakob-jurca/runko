@@ -40,7 +40,8 @@ stored, fewer AI calls). Each entry says how to reverse it.
 ## Q7. Memory extraction after every message
 - Choice: keyword pre-filter (F7 / U6). Extraction runs only when the message likely holds a durable
   fact, and never counts against the chat limit.
-- Reverse: make `shouldExtractMemories()` in `src/core/memory.js` return true.
+- Reverse: make `shouldExtractMemories()` in `src/core/memory-signals.js` return true. To count memory
+  calls in the hourly limit again, remove `.neq('kind', 'memory')` in `supabase/functions/ai-proxy/index.ts`.
 
 ## Q8. Desktop layout
 - Choice: phone-first, desktop as a fallback. V6 is not implemented as a two-column layout.
