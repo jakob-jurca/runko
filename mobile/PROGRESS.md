@@ -182,3 +182,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - V11 (strings only): copy in strings.js has no em-dashes now; mobile picks it up automatically.
 - F1/F2: core db.js updateWorkout(userId, id, fields) / deleteWorkout(userId, id) and core/run-history.js groupByWeek; mobile needs a run history screen with edit/delete (web: src/pages/History.jsx, strings t.history).
 - F4 (core): planning/move.js moveTargets/moveSession and plan.js moveSessionInWeek; mobile needs the 'Prestavi na drug dan' choice on current-week cards (t.workout.move*).
+- F5: settings profile needs inline edit of name, age, weight (updateProfile, under-15 refused).

@@ -9,6 +9,7 @@ import { X } from '@phosphor-icons/react'
 import { t } from '../core/strings'
 import { friendlyError } from '../core/errors'
 import HealthProfile from '../components/HealthProfile'
+import { updateProfile } from '../core/db'
 import { ExportData, DeleteAccount } from '../components/AccountActions'
 import { supabase } from '../core/supabase'
 import { changePassword, signOutEverywhere, MIN_PASSWORD_LENGTH } from '../core/auth-flows'
@@ -20,6 +21,8 @@ const SUPPORT_EMAIL = String(import.meta.env.VITE_SUPPORT_EMAIL || '').trim()
 export default function Settings() {
   const { session, profile, access, signOut, refreshProfile } = useAuth()
   const navigate = useNavigate()
+
+  const [editingProfile, setEditingProfile] = useState(false)
 
   // What the coach remembers about this runner.
   const [memories, setMemories] = useState([])
@@ -52,8 +55,24 @@ export default function Settings() {
 
       {/* Profile */}
       <section className="card mt-6 animate-fade-up" style={{ animationDelay: '50ms' }}>
-        <h2 className="mb-4 text-base font-semibold text-zinc-100">{t.settings.profile}</h2>
-        <dl className="divide-y divide-surface-line text-sm">
+        <div className="mb-4 flex items-center justify-between gap-3">
+          <h2 className="text-base font-semibold text-zinc-100">{t.settings.profile}</h2>
+          {!editingProfile && (
+            <button onClick={() => setEditingProfile(true)} className="min-h-[40px] rounded-full px-3 text-sm font-medium text-primary-light hover:bg-surface-raised">
+              {t.settings.editProfile}
+            </button>
+          )}
+        </div>
+        {editingProfile && (
+          <ProfileEditor
+            profile={profile}
+            onDone={async (changed) => {
+              setEditingProfile(false)
+              if (changed) await refreshProfile()
+            }}
+          />
+        )}
+        <dl className={`divide-y divide-surface-line text-sm ${editingProfile ? 'hidden' : ''}`}>
           <Row label={t.settings.name} value={profile.name} />
           <Row label={t.settings.email} value={session.user.email} />
           <Row label={t.settings.age} value={profile.age} />
@@ -331,6 +350,62 @@ function ChangePassword({ email }) {
         </form>
       )}
     </section>
+  )
+}
+
+/**
+ * Name, age and weight, edited in place (AUDIT F5). Goal and training days
+ * stay behind a plan rebuild. Age under 15 is refused by db.js (S4).
+ */
+function ProfileEditor({ profile, onDone }) {
+  const [name, setName] = useState(profile.name || '')
+  const [age, setAge] = useState(profile.age ? String(profile.age) : '')
+  const [weight, setWeight] = useState(profile.weight ? String(profile.weight) : '')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+
+  const save = async (e) => {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      await updateProfile(profile.id, {
+        name: name.trim() || null,
+        age: age ? Number(age) : null,
+        weight: weight ? Number(weight) : null,
+      })
+      onDone(true)
+    } catch (err) {
+      setError(err.code === 'under_15' ? err.message : friendlyError(err))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="space-y-4">
+      <div>
+        <label className="label" htmlFor="p-name">{t.settings.name}</label>
+        <input id="p-name" className="input" maxLength={80} value={name} onChange={(e) => setName(e.target.value)} />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <label className="label" htmlFor="p-age">{t.settings.age}</label>
+          <input id="p-age" type="number" inputMode="numeric" min="15" max="100" className="input" value={age} onChange={(e) => setAge(e.target.value)} />
+        </div>
+        <div>
+          <label className="label" htmlFor="p-weight">
+            {t.settings.weight} <span className="font-normal text-zinc-400">({t.common.optional})</span>
+          </label>
+          <input id="p-weight" type="number" inputMode="decimal" min="30" max="250" step="0.5" className="input" value={weight} onChange={(e) => setWeight(e.target.value)} />
+        </div>
+      </div>
+      <p className="text-xs leading-relaxed text-zinc-400">{t.settings.editProfileHint}</p>
+      {error && <p className="text-sm text-rose-300" role="alert">{error}</p>}
+      <div className="flex gap-2">
+        <button type="button" onClick={() => onDone(false)} disabled={busy} className="btn-ghost flex-1 text-sm">{t.common.cancel}</button>
+        <button type="submit" disabled={busy} className="btn-primary flex-1 text-sm">{busy ? t.log.saving : t.common.save}</button>
+      </div>
+    </form>
   )
 }
 

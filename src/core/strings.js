@@ -923,6 +923,8 @@ export const t = {
   // -------------------------------------------------------------------------
   settings: {
     title: 'Nastavitve',
+    editProfile: 'Uredi',
+    editProfileHint: 'Cilj in dneve za trening spremeniš z novim načrtom. Teže AI trener ne prejme.',
     profile: 'Profil',
     name: 'Ime',
     email: 'E-pošta',

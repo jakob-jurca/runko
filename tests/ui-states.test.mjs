@@ -152,4 +152,10 @@ check('focus moves inside on open and Tab is trapped', /first\?\.focus\(\)/.test
 check('focus returns to the opener', /opener\?\.focus\?\.\(\)/.test(dlg))
 check('Chat uses it', /<Dialog labelledBy="clear-chat-title"/.test(read('src/pages/Chat.jsx')))
 
+console.log('\n=== F5: name, age and weight editable in Settings ===')
+const set2 = read('src/pages/Settings.jsx')
+check('profile editor saves name, age and weight with updateProfile', /function ProfileEditor/.test(set2) && /await updateProfile\(profile\.id, \{\s*name:[\s\S]{0,120}age:[\s\S]{0,80}weight:/.test(set2))
+check('the editor does not touch goal or training days', !/target_distance_km|available_days|days_per_week/.test(set2.slice(set2.indexOf('function ProfileEditor'), set2.indexOf('function SignOutEverywhere'))))
+check('under-15 is refused by db.js, not just the input', /ageGuard\(patch\)/.test(read('src/core/db.js')))
+
 export default summary('ui-states')
