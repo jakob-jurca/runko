@@ -271,7 +271,7 @@ export default function Dashboard() {
       {/* Danes: today's session and its log button, before everything else. */}
       {todayDay && (
         <section className="mt-5 animate-fade-up" aria-labelledby="today-title" style={{ animationDelay: '40ms' }}>
-          <h2 id="today-title" className="mb-2 text-sm font-semibold text-zinc-300">{t.dashboard.todayTitle}</h2>
+          <h2 id="today-title" className="mb-3 text-xl font-semibold tracking-tight">{t.dashboard.todayTitle}</h2>
           <WorkoutCard
             day={todayDay}
             date={today}
@@ -284,16 +284,18 @@ export default function Dashboard() {
             quickLogging={quickLoggingDay === todayDay.day}
             offPlanRun={todayDay.type === 'rest' ? todaysRun ?? null : null}
             defaultOpen={!loggedDates.has(today)}
+            featured
           />
         </section>
       )}
 
       {/* coach message + progress ring */}
-      <section className="card mt-5 flex items-center gap-5 animate-fade-up" style={{ animationDelay: '60ms' }}>
-        <ProgressRing percent={percent} size={92} stroke={8} />
+      {/* Secondary to today's session (V1): smaller ring, quieter surface. */}
+      <section className="mt-4 flex items-center gap-4 rounded-card bg-surface/60 p-4 ring-1 ring-inset ring-surface-line animate-fade-up" style={{ animationDelay: '60ms' }}>
+        <ProgressRing percent={percent} size={72} stroke={6} />
         <div className="min-w-0 flex-1">
           <p className="text-xs font-semibold text-primary-light">{t.dashboard.coachSays}</p>
-          <p className="mt-1 text-[15px] leading-relaxed text-zinc-100">
+          <p className="mt-1 text-sm leading-relaxed text-zinc-200">
             {message || <span className="animate-pulse-dot text-zinc-500">{t.common.thinking}</span>}
           </p>
         </div>

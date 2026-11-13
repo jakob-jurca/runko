@@ -34,7 +34,7 @@ export default function ProgressRing({ percent = 0, size = 120, stroke = 10 }) {
         />
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className="font-mono text-xl font-semibold tracking-tight">{Math.round(clamped)}%</span>
+        <span className="font-mono text-lg font-semibold tracking-tight">{Math.round(clamped)}%</span>
         <span className="text-xs text-zinc-400">{t.dashboard.ringLabel}</span>
       </div>
     </div>

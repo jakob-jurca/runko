@@ -117,6 +117,7 @@ export default function WorkoutCard({
   quickLogging,
   offPlanRun = null,
   defaultOpen = false,
+  featured = false,
 }) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(defaultOpen)
@@ -178,8 +179,8 @@ export default function WorkoutCard({
 
   return (
     <article
-      className={`relative overflow-hidden rounded-card bg-surface ring-1 ring-inset transition animate-fade-up ${
-        isToday ? 'ring-primary/50' : 'ring-surface-line'
+      className={`relative overflow-hidden rounded-card bg-surface ring-inset transition animate-fade-up ${
+        featured ? 'bg-surface-raised ring-2 ring-primary/60' : isToday ? 'ring-1 ring-primary/50' : 'ring-1 ring-surface-line'
       } ${locked ? 'opacity-60' : ''}`}
       style={{ animationDelay: `${index * 40}ms` }}
     >
@@ -193,7 +194,7 @@ export default function WorkoutCard({
 
           <div className="min-w-0 flex-1">
             <p className={`text-xs font-semibold ${style.text}`}>{t.workout.types[day.type] || day.type}</p>
-            <h3 className="mt-0.5 text-base font-semibold leading-snug text-zinc-50">{day.title}</h3>
+            <h3 className={`mt-0.5 font-semibold leading-snug text-zinc-50 ${featured ? 'text-xl tracking-tight' : 'text-base'}`}>{day.title}</h3>
           </div>
 
           {locked ? (

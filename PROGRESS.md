@@ -89,7 +89,7 @@ Phase 4
 - U13 done: chat textarea auto-grow, max ~1000 chars.
 - U14 done (components/Dialog.jsx): clear-chat dialog Escape + focus trap.
 Phase 5
-- V1 todo: dominant today card (with U3).
+- V1 done: dominant today card (with U3).
 - V2 done: done cards full opacity (WorkoutCard.jsx:177), only locked dimmed.
 - V3 done (rule in tailwind.config.js; tests/visual.test.mjs enforces it): radius system: buttons pill, inputs/inner 12px, cards 20px; .btn-primary on card.
 - V4 done (plan chart: hover volume label dropped, long plans label every 4th week; ring label was English "this week", now t.dashboard.ringLabel): min 12px text (Plan.jsx:237,250,299, Log.jsx:232).

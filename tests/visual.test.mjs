@@ -30,4 +30,10 @@ check('progress ring label is Slovenian', !/this week/.test(src[path.join('src',
 console.log('\n=== V5: readable grey text ===')
 for (const [f, s] of Object.entries(src)) check(`${f}: no text-zinc-600/700 for text (disabled states excepted)`, !/(^|[^:])text-zinc-(600|700)\b/m.test(s))
 
+console.log('\n=== V1: today is the dominant object ===')
+const dashV = src[path.join('src', 'pages', 'Dashboard.jsx')]
+check('the Danes card is featured', /defaultOpen=\{!loggedDates\.has\(today\)\}\s*featured/.test(dashV))
+check('featured card: stronger ring and larger title', /featured \? 'bg-surface-raised ring-2 ring-primary\/60'/.test(card) && /featured \? 'text-xl tracking-tight'/.test(card))
+check('the progress ring is secondary (smaller than before)', /<ProgressRing percent=\{percent\} size=\{72\}/.test(dashV))
+
 export default summary('visual')
