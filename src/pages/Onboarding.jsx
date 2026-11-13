@@ -595,7 +595,7 @@ export default function Onboarding() {
             onKeyDown={(e) => e.key === 'Enter' && name.trim() && go(1)}
           />
           <button className="btn-primary mt-6 w-full" disabled={!name.trim()} onClick={() => go(1)}>
-            Continue
+            {t.common.continue}
           </button>
         </div>
       )}
@@ -644,7 +644,7 @@ export default function Onboarding() {
               go(1)
             }}
           >
-            Continue
+            {t.common.continue}
           </button>
         </div>
       )}
@@ -802,7 +802,7 @@ export default function Onboarding() {
             disabled={!targetDistanceValid || (hasDate && !eventDate)}
             onClick={() => go(1)}
           >
-            Continue
+            {t.common.continue}
           </button>
         </div>
       )}
@@ -948,7 +948,7 @@ export default function Onboarding() {
             </div>
           </div>
           <button className="btn-primary mt-8 w-full" onClick={() => go(1)}>
-            Continue
+            {t.common.continue}
           </button>
           <p className="mt-3 text-center text-xs text-zinc-600">
             {t.onboarding.experienceHint}
@@ -1077,7 +1077,7 @@ export default function Onboarding() {
           </div>
 
           <button className="btn-primary mt-8 w-full" onClick={() => go(1)}>
-            Continue
+            {t.common.continue}
           </button>
         </div>
       )}
@@ -1216,7 +1216,7 @@ export default function Onboarding() {
             disabled={runs.slice(0, 3).some((r) => !runValid(r))}
             onClick={() => go(1)}
           >
-            Continue
+            {t.common.continue}
           </button>
         </div>
       )}
@@ -1284,7 +1284,7 @@ export default function Onboarding() {
             </div>
           </div>
           <button className="btn-primary mt-6 w-full" disabled={!runValid(testRun)} onClick={() => go(1)}>
-            Continue
+            {t.common.continue}
           </button>
           <button onClick={() => go(1)} className="mt-3 w-full text-center text-xs text-zinc-500 hover:text-zinc-300">
             {t.onboarding.skipTestRun}

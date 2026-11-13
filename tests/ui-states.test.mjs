@@ -107,4 +107,10 @@ const chat2 = read('src/pages/Chat.jsx')
 check('Chat holds no input state', !/useState\(''\)/.test(chat2.slice(0, chat2.indexOf('const [thinking'))) && !/setInput\(/.test(chat2))
 check('the input lives in ChatComposer', /<ChatComposer onSend=\{send\}/.test(chat2) && /const \[text, setText\] = useState\(''\)/.test(read('src/components/ChatComposer.jsx')))
 
+console.log('\n=== U1: no English button text ===')
+for (const f of ['src/pages/Onboarding.jsx', 'src/pages/Dashboard.jsx', 'src/pages/Log.jsx', 'src/pages/Plan.jsx', 'src/pages/Settings.jsx', 'src/pages/Chat.jsx']) {
+  check(`${f}: no bare "Continue/Back/Next/Skip" in JSX`, !/^\s*(Continue|Back|Next|Skip|Save|Cancel)\s*$/m.test(read(f)))
+}
+check('t.common.continue is Slovenian', t.common.continue === 'Naprej')
+
 export default summary('ui-states')
