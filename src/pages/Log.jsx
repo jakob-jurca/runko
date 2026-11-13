@@ -119,7 +119,7 @@ export default function Log() {
   if (done) {
     return (
       <main className="mx-auto max-w-md px-4 pb-10 pt-[max(3rem,env(safe-area-inset-top))] animate-fade-up sm:px-6">
-        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-500/15 text-emerald-300">
+        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300">
           <Check size={28} weight="bold" />
         </div>
         <h1 className="text-2xl font-bold tracking-tight">{t.log.doneTitle}</h1>
@@ -249,7 +249,7 @@ export default function Log() {
 
             <fieldset>
               <legend className="label">{t.log.effort}</legend>
-              <div className="grid grid-cols-5 gap-1.5 rounded-2xl bg-surface p-1.5 ring-1 ring-inset ring-surface-line">
+              <div className="grid grid-cols-5 gap-1.5 rounded-xl bg-surface p-1.5 ring-1 ring-inset ring-surface-line">
                 {EFFORTS.map((ef) => (
                   <button
                     type="button"

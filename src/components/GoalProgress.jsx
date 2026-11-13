@@ -150,7 +150,7 @@ export function BlockEndCard({ progress, onNext }) {
           <button
             key={o.id}
             onClick={() => onNext(o.id)}
-            className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-2xl bg-surface px-4 py-3 text-left ring-1 ring-inset ring-surface-line transition hover:ring-primary/50 active:scale-[0.99]"
+            className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3 text-left ring-1 ring-inset ring-surface-line transition hover:ring-primary/50 active:scale-[0.99]"
           >
             <span className="min-w-0">
               <span className="block text-sm font-medium text-zinc-100">{o.label}</span>

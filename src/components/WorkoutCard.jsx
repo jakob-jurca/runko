@@ -252,7 +252,7 @@ export default function WorkoutCard({
           <button
             onClick={() => onQuickLog(day, date)}
             disabled={quickLogging}
-            className={`mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl px-4 text-sm font-semibold transition active:scale-[0.99] disabled:opacity-60 ${
+            className={`mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition active:scale-[0.99] disabled:opacity-60 ${
               isToday
                 ? 'bg-primary text-white hover:bg-primary-dark'
                 : 'bg-surface-raised text-zinc-100 ring-1 ring-inset ring-white/10 hover:bg-zinc-800'
@@ -273,7 +273,7 @@ export default function WorkoutCard({
         {canLog && !completed && !locked && isTrial && (
           <button
             onClick={openPrefilledForm}
-            className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary-dark active:scale-[0.99]"
+            className="mt-4 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-full bg-primary px-4 text-sm font-semibold text-white transition hover:bg-primary-dark active:scale-[0.99]"
           >
             <PencilSimple size={18} weight="bold" />
             {t.goals.trial.logIt}
@@ -286,7 +286,7 @@ export default function WorkoutCard({
             <button
               onClick={() => setOpen((o) => !o)}
               aria-expanded={open}
-              className="mt-2 flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-lg text-sm font-medium text-zinc-500 transition hover:text-zinc-200"
+              className="mt-2 flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-full text-sm font-medium text-zinc-400 transition hover:text-zinc-200"
             >
               {t.workout.details}
               <CaretDown size={14} className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`} />

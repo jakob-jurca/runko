@@ -277,7 +277,7 @@ export default function Chat() {
 
         {messages.length === 0 && (
           <div className="animate-fade-up">
-            <div className="max-w-[85%] rounded-2xl rounded-tl-md bg-surface px-4 py-3 text-[15px] leading-relaxed text-zinc-100 ring-1 ring-inset ring-surface-line">
+            <div className="max-w-[85%] rounded-card rounded-tl-md bg-surface px-4 py-3 text-[15px] leading-relaxed text-zinc-100 ring-1 ring-inset ring-surface-line">
               {t.chat.greeting(profile.name?.split(' ')[0])}
             </div>
             <div className="mt-4 flex flex-col items-start gap-2">
@@ -285,7 +285,7 @@ export default function Chat() {
                 <button
                   key={s}
                   onClick={() => send(s)}
-                  className="min-h-[40px] rounded-2xl bg-surface-raised px-4 py-2 text-left text-sm text-zinc-200 ring-1 ring-inset ring-white/10 transition hover:text-white hover:ring-primary/50 active:scale-[0.98]"
+                  className="min-h-[44px] rounded-full bg-surface-raised px-4 py-2 text-left text-sm text-zinc-200 ring-1 ring-inset ring-white/10 transition hover:text-white hover:ring-primary/50 active:scale-[0.98]"
                 >
                   {s}
                 </button>
@@ -297,7 +297,7 @@ export default function Chat() {
         {messages.map((m) => (
           <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div
-              className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-2.5 text-[15px] leading-relaxed ${
+              className={`max-w-[85%] whitespace-pre-wrap rounded-card px-4 py-2.5 text-[15px] leading-relaxed ${
                 m.role === 'user'
                   ? 'rounded-br-md bg-primary text-white'
                   : 'rounded-tl-md bg-surface text-zinc-100 ring-1 ring-inset ring-surface-line'
@@ -319,7 +319,7 @@ export default function Chat() {
 
         {thinking && (
           <div className="flex justify-start" aria-label={t.common.thinking}>
-            <div className="flex gap-1.5 rounded-2xl rounded-tl-md bg-surface px-4 py-4 ring-1 ring-inset ring-surface-line">
+            <div className="flex gap-1.5 rounded-card rounded-tl-md bg-surface px-4 py-4 ring-1 ring-inset ring-surface-line">
               {[0, 1, 2].map((i) => (
                 <span
                   key={i}

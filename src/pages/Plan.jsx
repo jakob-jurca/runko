@@ -318,7 +318,7 @@ export default function Plan() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className={`rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${s.chip}`}>
+                      <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${s.chip}`}>
                         {s.label}
                       </span>
                       {w.isRecovery && (

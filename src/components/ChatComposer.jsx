@@ -49,7 +49,7 @@ function ChatComposer({ onSend, busy, closed }) {
           ref={ref}
           rows={1}
           maxLength={CHAT_MAX_CHARS}
-          className="input min-h-[48px] w-full resize-none rounded-3xl px-5 py-3 leading-relaxed"
+          className="input min-h-[48px] w-full resize-none rounded-xl px-4 py-3 leading-relaxed"
           placeholder={t.chat.placeholder}
           value={text}
           onChange={(e) => setText(e.target.value)}

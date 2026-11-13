@@ -368,7 +368,7 @@ export default function Dashboard() {
                   {t.plan.phases[currentPlan.plan_json.phase]} {t.dashboard.phaseSuffix}
                 </span>
                 {currentPlan.plan_json.is_recovery && (
-                  <span className="rounded-md bg-zinc-800 px-1.5 py-0.5 text-[11px] font-medium text-zinc-300">
+                  <span className="rounded-full bg-zinc-800 px-2 py-0.5 text-xs font-medium text-zinc-300">
                     {t.dashboard.recoveryWeek}
                   </span>
                 )}
@@ -405,7 +405,7 @@ export default function Dashboard() {
       {plans.length === 0 ? (
         <section className="mt-8 animate-fade-up" style={{ animationDelay: '120ms' }}>
           <div className="card px-6 py-9">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-faint text-primary">
+            <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary-faint text-primary">
               <MapTrifold size={26} />
             </span>
             <h2 className="mt-5 text-xl font-semibold">{t.dashboard.noPlanTitle}</h2>
@@ -485,7 +485,7 @@ export default function Dashboard() {
               {plan?.plan_json?.focus ? <span className="block text-zinc-400">{plan.plan_json.focus}</span> : null}
             </span>
             {isFutureWeek && (
-              <span className="flex shrink-0 items-center gap-1.5 rounded-md bg-surface-raised px-2 py-1 text-xs text-zinc-400">
+              <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-surface-raised px-2.5 py-1 text-xs text-zinc-400">
                 <LockSimple size={12} />
                 {t.dashboard.unlocks(shortDate(viewWeekStart))}
               </span>

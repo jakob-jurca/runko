@@ -557,7 +557,7 @@ export default function Onboarding() {
             >
               <div className="flex items-center gap-2">
                 <h3 className="font-semibold">{t.onboarding.thoroughTitle}</h3>
-                <span className="rounded-md bg-primary-faint px-1.5 py-0.5 text-[11px] font-semibold text-primary-light">
+                <span className="rounded-full bg-primary-faint px-2 py-0.5 text-xs font-semibold text-primary-light">
                   {t.onboarding.thoroughBadge}
                 </span>
               </div>
@@ -959,7 +959,7 @@ export default function Onboarding() {
       {step === 'safety' && (
         <div className="animate-fade-up">
           <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.safetyTitle}</h1>
-          <p className="mt-3 rounded-2xl bg-surface px-4 py-3 text-xs leading-relaxed text-zinc-400 ring-1 ring-inset ring-surface-line">
+          <p className="mt-3 rounded-xl bg-surface px-4 py-3 text-xs leading-relaxed text-zinc-400 ring-1 ring-inset ring-surface-line">
             {t.onboarding.safetyConsent}
           </p>
           <div className="mt-8 space-y-7">
@@ -1457,7 +1457,7 @@ function ClarifyStep({ preview, answers, onAnswer, onChooseGoal, onOverride, onC
           </ul>
           <p className="mt-3 text-sm leading-relaxed text-zinc-300">{t.onboarding.overrideBody}</p>
         </div>
-        <label className="mt-5 flex min-h-[44px] cursor-pointer items-start gap-3 rounded-2xl bg-surface p-4 ring-1 ring-inset ring-surface-line">
+        <label className="mt-5 flex min-h-[44px] cursor-pointer items-start gap-3 rounded-xl bg-surface p-4 ring-1 ring-inset ring-surface-line">
           <input
             type="checkbox"
             checked={confirmed}
@@ -1512,7 +1512,7 @@ function ClarifyStep({ preview, answers, onAnswer, onChooseGoal, onOverride, onC
           <button
             key={a.id}
             onClick={() => onChooseGoal(a.id)}
-            className="flex min-h-[52px] w-full items-center rounded-2xl bg-surface px-4 py-3 text-left text-sm font-medium text-zinc-100 ring-1 ring-inset ring-surface-line transition hover:ring-primary/50 active:scale-[0.99]"
+            className="flex min-h-[52px] w-full items-center rounded-xl bg-surface px-4 py-3 text-left text-sm font-medium text-zinc-100 ring-1 ring-inset ring-surface-line transition hover:ring-primary/50 active:scale-[0.99]"
           >
             {label(a)}
           </button>
@@ -1521,7 +1521,7 @@ function ClarifyStep({ preview, answers, onAnswer, onChooseGoal, onOverride, onC
         {canOverride && (
           <button
             onClick={() => setOverriding(true)}
-            className="flex min-h-[52px] w-full items-center rounded-2xl px-4 py-3 text-left text-sm font-medium text-rose-200 ring-1 ring-inset ring-rose-500/30 transition hover:bg-rose-500/10 active:scale-[0.99]"
+            className="flex min-h-[52px] w-full items-center rounded-xl px-4 py-3 text-left text-sm font-medium text-rose-200 ring-1 ring-inset ring-rose-500/30 transition hover:bg-rose-500/10 active:scale-[0.99]"
           >
             {t.onboarding.overrideButton}
           </button>

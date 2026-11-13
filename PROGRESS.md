@@ -91,7 +91,7 @@ Phase 4
 Phase 5
 - V1 todo: dominant today card (with U3).
 - V2 todo: done cards full opacity (WorkoutCard.jsx:177), only locked dimmed.
-- V3 todo: radius system: buttons pill, inputs/inner 12px, cards 20px; .btn-primary on card.
+- V3 done (rule in tailwind.config.js; tests/visual.test.mjs enforces it): radius system: buttons pill, inputs/inner 12px, cards 20px; .btn-primary on card.
 - V4 todo: min 12px text (Plan.jsx:237,250,299, Log.jsx:232).
 - V5 todo: text-zinc-600 -> zinc-400/500 for readable text.
 - V6 skipped: DECISIONS Q8 (phone-first).

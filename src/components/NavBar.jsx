@@ -15,7 +15,7 @@ function Item({ to, label, Icon }) {
       to={to}
       end={to === '/'}
       className={({ isActive }) =>
-        `group relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-medium transition duration-200
+        `group relative flex min-h-[52px] flex-1 flex-col items-center justify-center gap-0.5 rounded-xl text-xs font-medium transition duration-200
          md:flex-none md:flex-row md:justify-start md:gap-3 md:px-3.5 md:py-2.5 md:text-sm ${
            isActive ? 'text-primary md:bg-primary-faint' : 'text-zinc-500 hover:text-zinc-200 md:hover:bg-surface-raised'
          }`

@@ -55,7 +55,7 @@ export default function Paywall() {
 
   return (
     <main className="mx-auto flex min-h-[100dvh] max-w-3xl flex-col px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] animate-fade-up sm:px-6">
-      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-faint text-primary">
+      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-faint text-primary">
         <LockKey size={24} />
       </div>
       <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{title}</h1>
@@ -167,7 +167,7 @@ function ComingSoon({ ended, endedOn, hasProfile, onSignOut }) {
   const C = t.billing.comingSoon
   return (
     <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-4 py-10 animate-fade-up sm:px-6">
-      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-2xl bg-primary-faint text-primary">
+      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-faint text-primary">
         <Hourglass size={24} />
       </div>
       <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{ended ? C.titleEnded : C.title}</h1>

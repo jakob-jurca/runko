@@ -87,7 +87,7 @@ export default function Settings() {
                 key={m.id}
                 className="flex items-start gap-3 rounded-xl bg-canvas/70 p-3 animate-fade-in"
               >
-                <span className="mt-0.5 shrink-0 rounded-md bg-primary-faint px-1.5 py-0.5 text-[11px] font-semibold text-primary-light">
+                <span className="mt-0.5 shrink-0 rounded-full bg-primary-faint px-2 py-0.5 text-xs font-semibold text-primary-light">
                   {t.settings.memoryCategories[m.category] || m.category}
                 </span>
                 <p className="min-w-0 flex-1 text-sm leading-relaxed text-zinc-200">{m.content}</p>
@@ -211,7 +211,7 @@ function Subscription({ access }) {
       <div className="mb-3 flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold text-zinc-100">{B.sectionTitle}</h2>
         {plan && (
-          <span className="rounded-md bg-primary-faint px-2 py-1 text-[11px] font-semibold text-primary-light">
+          <span className="rounded-full bg-primary-faint px-2.5 py-1 text-xs font-semibold text-primary-light">
             {plan}{a.interval && !a.comped && !creator ? ` · ${B.intervals[a.interval]}` : ''}
           </span>
         )}

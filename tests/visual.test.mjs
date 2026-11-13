@@ -1,0 +1,21 @@
+// Visual rules from the audit (V2-V11) that can be read from the source.
+import fs from 'node:fs'
+import path from 'node:path'
+import { check, summary } from './harness.mjs'
+
+const files = []
+const walk = (dir) => {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, e.name)
+    if (e.isDirectory()) { if (e.name !== 'landing') walk(p) } else if (p.endsWith('.jsx')) files.push(p)
+  }
+}
+walk('src')
+const src = Object.fromEntries(files.map((f) => [f, fs.readFileSync(f, 'utf8')]))
+
+console.log('\n=== V3: one radius system ===')
+for (const [f, s] of Object.entries(src)) {
+  check(`${f}: only rounded-xl / rounded-card / rounded-full (and tails)`, !/rounded-(sm|md|lg|2xl|3xl)\b/.test(s.replace(/rounded-(tl|tr|bl|br)-md/g, '')))
+}
+
+export default summary('visual')

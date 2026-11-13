@@ -28,7 +28,8 @@ export default {
         mono: ['"Geist Mono Variable"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
       },
       borderRadius: {
-        // Radius scale: controls 12px, cards 20px, pills full.
+        // Radius rule (AUDIT V3): buttons and chips full pill; inputs, inner panels and
+        // icon tiles rounded-xl (12px); cards and chat bubbles rounded-card (20px).
         card: '1.25rem',
       },
       keyframes: {
