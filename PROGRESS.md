@@ -137,6 +137,12 @@ Phase 6
   day and on a Sunday); "Cel načrt" link in the week header; Slovenian dates on cards and Plan;
   Settings "Račun in podatki" (set VITE_SUPPORT_EMAIL on Vercel); chat textarea growth, Enter vs
   Shift+Enter on desktop, counter near 1000; clear-chat dialog Escape and Tab.
+- Phase 5 (2026-11-13) done: V1 V2 V3 V4 V5 V7 V8 V9 V10 V11; V6 skipped (Q8). npm test 2997 pass;
+  lint clean; build ok; mobile 78 pass. tests/visual.test.mjs guards radius, text size, contrast,
+  em-dash. No browser pass. Check by hand at 390 px: Danes card stands out, ring smaller; done
+  cards readable; pill buttons on the workout card; plan chart week numbers on a 20+ week plan;
+  effort labels in Log fit at 12 px; Chat and Plan skeletons; chat header "Danes še N sporočil";
+  second tab visit has no fade-up replay; share preview of the URL shows og-image.png.
 - Tooling note for the next session: the Bash tool collapses double backslashes and turns
   backslash-u escapes into real characters (heredocs, node -e). Use Edit/Write for such text.
 
