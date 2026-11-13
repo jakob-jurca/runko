@@ -106,7 +106,7 @@ Phase 6
 - F4 done (core/planning/move.js rules + plan.js moveSessionInWeek; "Prestavi na drug dan" on current-week cards, no AI call): move a session to another day in the same week (planning/days.js spacing), no AI.
 - F5 done (Settings ProfileEditor; goal and days stay behind the rebuild): Settings: name, age, weight editable in place.
 - F9 done (RaceEndCard: recovery block navada 4 weeks level 1, new race, switch goal): BlockEndCard for finished race plans.
-- F10 todo: manifest.webmanifest + icons.
+- F10 done (public/manifest.webmanifest, icons 192/512 maskable, apple-touch-icon 180, rendered from the logo with headless Chrome): manifest.webmanifest + icons.
 
 ## Phase notes
 - Phase 1 (2026-11-12) done: S1 S5 S4 S2 S3 S6 S7 S8(+P5) S9 S10 S11 S12; S13 skipped. npm test: all pass

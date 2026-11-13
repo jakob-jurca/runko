@@ -66,4 +66,15 @@ const EN = String.fromCharCode(0x2013)
 check('no em-dash in strings.js copy', !visible.some((l) => l.split('//')[0].includes(EM)))
 check('no en-dash in number ranges', !new RegExp('\\d' + EN + '\\d').test(stringsSrc))
 
+console.log('\n=== F10: installable ===')
+const manifest = JSON.parse(fs.readFileSync(path.join('public', 'manifest.webmanifest'), 'utf8'))
+check('manifest: name, start_url, standalone', manifest.name === 'Runko' && manifest.start_url === '/' && manifest.display === 'standalone')
+for (const icon of manifest.icons) {
+  const file = path.join('public', icon.src)
+  const size = Number(icon.sizes.split('x')[0])
+  const buf = fs.existsSync(file) ? fs.readFileSync(file) : null
+  check(`icon ${icon.src} exists at ${icon.sizes}`, Boolean(buf) && buf.readUInt32BE(16) === size && buf.readUInt32BE(20) === size)
+}
+check('index.html links the manifest and the apple-touch-icon', /rel="manifest" href="\/manifest\.webmanifest"/.test(html) && /rel="apple-touch-icon"/.test(html) && fs.existsSync(path.join('public', 'apple-touch-icon.png')))
+
 export default summary('visual')
