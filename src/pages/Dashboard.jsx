@@ -446,7 +446,13 @@ export default function Dashboard() {
         /* weekly plan */
         <section className="mt-8">
           <div className="flex items-center justify-between gap-3">
-            <h2 className="text-xl font-semibold">{isCurrentWeek ? t.dashboard.thisWeek : t.dashboard.trainingPlan}</h2>
+            <div className="min-w-0">
+              <h2 className="text-xl font-semibold">{isCurrentWeek ? t.dashboard.thisWeek : t.dashboard.trainingPlan}</h2>
+              {/* The full plan is always one tap away, phase or not (U7, DECISIONS Q4). */}
+              <Link to="/plan" className="text-sm font-medium text-primary-light underline-offset-4 hover:underline">
+                {t.dashboard.fullPlan} →
+              </Link>
+            </div>
             <div className="flex items-center gap-1">
               <button
                 onClick={() => setSelectedWeek(Math.max(1, viewWeek - 1))}

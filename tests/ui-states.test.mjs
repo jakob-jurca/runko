@@ -120,4 +120,9 @@ check('the Danes card comes right after the header, before the coach line', main
 check('the Danes card can log the session', /<WorkoutCard\s+day=\{todayDay\}[\s\S]{0,300}onQuickLog=\{quickLog\}/.test(dash3))
 check('copy is Slovenian', t.dashboard.todayTitle === 'Danes')
 
+console.log('\n=== U7: the full plan is reachable without a phase card ===')
+const dash4 = read('src/pages/Dashboard.jsx')
+const weekSection = dash4.slice(dash4.indexOf('/* weekly plan */'))
+check('week header links to /plan', /<Link to="\/plan"[\s\S]{0,200}t\.dashboard\.fullPlan/.test(weekSection.slice(0, 1500)))
+
 export default summary('ui-states')
