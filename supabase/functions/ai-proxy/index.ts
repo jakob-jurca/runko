@@ -22,7 +22,7 @@
  */
 
 // @ts-ignore — resolved by Deno at deploy time, not by the app's toolchain.
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.110.0'
 // @ts-ignore — plain JS, shared with the app's test suite.
 import { cappedMaxTokens, inputCharCap } from './limits.js'
 // @ts-ignore — plain JS, shared with the app and its tests.

@@ -1,6 +1,6 @@
 {
   "imports": {
     "https://esm.sh/@supabase/supabase-js@2": "./fake-supabase.ts",
-    "https://esm.sh/@supabase/supabase-js@2.45.4": "./fake-supabase.ts"
+    "https://esm.sh/@supabase/supabase-js@2.110.0": "./fake-supabase.ts"
   }
 }

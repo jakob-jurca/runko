@@ -21,7 +21,7 @@
  */
 
 // @ts-ignore — resolved by Deno at deploy time.
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.110.0'
 import { cors, serveWithCors, json, fail, BUSY, UNAVAILABLE } from '../_shared/http.ts'
 import { loadAccess, userFromRequest, paymentsEnabled } from '../_shared/access.ts'
 import { subscriptionStore } from '../_shared/subscriptions-store.ts'

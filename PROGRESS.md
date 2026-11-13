@@ -77,7 +77,7 @@ Phase 3
 - P8 done (debounce 400 ms + pagehide flush; splitting per step left for when U8 changes the flow): debounce Onboarding draft localStorage write.
 - P9 done: README rewrite from PROGRESS.md.
 - P10 done (migration_v12 APPLIED 2026-11-13: pg_cron enabled, prune_usage_logs monthly): pg_cron monthly prune ai_usage/plan_builds > 90 days (keep newest build per user).
-- P11 todo: pin @supabase/supabase-js version in every Edge Function import.
+- P11 done (esm.sh supabase-js@2.110.0, same as the app; redeploy functions): pin @supabase/supabase-js version in every Edge Function import.
 - P12 todo: Chat input in its own component / memo list.
 Phase 4
 - U1 todo: 7 onboarding "Continue" -> t.common.continue (Onboarding.jsx:561,598,756,902,1031,1170,1238).

@@ -16,7 +16,7 @@
  */
 
 // @ts-ignore — resolved by Deno at deploy time.
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.110.0'
 // @ts-ignore — plain JS, shared with the tests.
 import { dueForReminder, trialReminderEmail, WINDOW_TO_MS } from '../_shared/trial-reminder.js'
 

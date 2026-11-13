@@ -22,4 +22,11 @@ for (const f of fns) {
 }
 check('shared http.ts has no wildcard', !/'\*'/.test(fs.readFileSync('supabase/functions/_shared/http.ts', 'utf8')))
 
+console.log('\n=== P11: Edge Functions pin supabase-js ===')
+for (const f of fs.readdirSync('supabase/functions').filter((d) => fs.existsSync(`supabase/functions/${d}/index.ts`))) {
+  const src = fs.readFileSync(`supabase/functions/${f}/index.ts`, 'utf8')
+  const m = src.match(/esm\.sh\/@supabase\/supabase-js@([\w.]+)/)
+  if (m) check(`${f}: supabase-js pinned to an exact version (${m[1]})`, /^\d+\.\d+\.\d+$/.test(m[1]))
+}
+
 export default summary('cors')

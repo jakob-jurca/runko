@@ -12,7 +12,7 @@
  */
 
 // @ts-ignore — resolved by Deno at deploy time.
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.110.0'
 import { cors, serveWithCors, json, fail, UNAVAILABLE } from '../_shared/http.ts'
 import { userFromRequest } from '../_shared/access.ts'
 // @ts-ignore — plain JS, shared with the tests.

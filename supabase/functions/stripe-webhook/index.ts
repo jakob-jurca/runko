@@ -14,7 +14,7 @@
  */
 
 // @ts-ignore — resolved by Deno at deploy time.
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.110.0'
 // @ts-ignore — plain JS, shared with the tests.
 import { verifyStripeSignature, handleStripeEvent, stripeRequest } from '../_shared/stripe.js'
 import { subscriptionStore } from '../_shared/subscriptions-store.ts'
