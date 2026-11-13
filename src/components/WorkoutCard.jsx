@@ -114,6 +114,7 @@ export default function WorkoutCard({
   index,
   onQuickLog,
   quickLogging,
+  offPlanRun = null,
 }) {
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
@@ -165,6 +166,10 @@ export default function WorkoutCard({
         <div className="min-w-0 flex-1 pl-1">
           <p className="text-sm font-medium text-zinc-400">{day.title || t.workout.types.rest}</p>
           {day.purpose && <p className="text-xs leading-relaxed text-zinc-600">{day.purpose}</p>}
+          {/* A run on a rest day is shown, not lost (F3). */}
+          {offPlanRun && (
+            <p className="mt-0.5 text-xs font-medium text-emerald-300">{t.workout.offPlanRun(offPlanRun.distance)}</p>
+          )}
         </div>
       </article>
     )

@@ -64,7 +64,7 @@ Phase 2
 - U12 done (DECISIONS Q1): trial-ended (payments off) screen: what next + export/delete/sign out (App.jsx:55).
 - U15 done: rebuild screen says current plan is deleted and new starts at week 1 on <date>.
 - P4 done (db.js replacePlan: one bulk upsert with created_at reset, then trim; no RPC needed): plan save atomic (plan.js:361-378): bulk upsert / RPC.
-- F3 todo: second log same date -> block/merge; off-plan runs shown in week list.
+- F3 done (Log asks once before a second run on the same date; rest-day card shows an off-plan run): second log same date -> block/merge; off-plan runs shown in week list.
 - F8 todo: daily coach line cached per day in localStorage (Dashboard.jsx:158-183).
 Phase 3
 - P1 todo: React.lazy for Onboarding, Plan, Chat, Settings, Log, Paywall, ResetPassword (App.jsx:6-15).

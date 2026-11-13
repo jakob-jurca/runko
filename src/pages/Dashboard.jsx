@@ -478,6 +478,7 @@ export default function Dashboard() {
                   canLog={isCurrentWeek}
                   onQuickLog={quickLog}
                   quickLogging={quickLoggingDay === day.day}
+                  offPlanRun={day.type === 'rest' ? workouts.find((w) => w.date === dayDates[i] && Number(w.distance) > 0) ?? null : null}
                 />
               ))}
             </div>

@@ -37,6 +37,8 @@ export default function Log() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(null) // { reaction, adapted }
+  // A run already logged on this date (F3): shown, and a second save needs a confirm.
+  const [duplicate, setDuplicate] = useState(null)
 
   const plannedDay = params.get('day')
 
@@ -52,6 +54,17 @@ export default function Log() {
     setBusy(true)
     setError('')
     try {
+      // Quick-log then manual log used to store one session twice (F3).
+      if (!missed && !duplicate) {
+        const sameDay = (await getWorkouts(profile.id, { since: date, limit: 20 })).find(
+          (w) => w.date === date && Number(w.distance) > 0
+        )
+        if (sameDay) {
+          setDuplicate(sameDay)
+          setBusy(false)
+          return
+        }
+      }
       const workout = await addWorkout({
         user_id: profile.id,
         date,
@@ -173,7 +186,10 @@ export default function Log() {
                   className="input"
                   value={date}
                   max={todayISO()}
-                  onChange={(e) => setDate(e.target.value)}
+                  onChange={(e) => {
+                    setDate(e.target.value)
+                    setDuplicate(null)
+                  }}
                 />
               </div>
               <div>
@@ -280,6 +296,13 @@ export default function Log() {
           </p>
         )}
 
+        {duplicate && (
+          <div className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-100 ring-1 ring-inset ring-amber-500/25" role="status">
+            <p className="font-semibold">{t.log.duplicateTitle}</p>
+            <p className="mt-1 leading-relaxed">{t.log.duplicateBody(duplicate.distance)}</p>
+          </div>
+        )}
+
         <button type="submit" disabled={busy} className="btn-primary w-full">
           {busy ? (
             <>
@@ -287,6 +310,8 @@ export default function Log() {
             </>
           ) : missed ? (
             t.log.missed
+          ) : duplicate ? (
+            t.log.duplicateConfirm
           ) : (
             t.log.submit
           )}

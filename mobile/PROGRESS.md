@@ -168,3 +168,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - U12: the payments-off 'coming soon' screen needs the end date (t.billing.comingSoon.endedOn), next steps (.next), export, delete and legal links.
 - U15: rebuild flow first screen shows t.onboarding.rebuildReplaces(date of this Monday).
 - P4 (core): createInitialPlan uses replacePlan; deletePlans removed from db.js.
+- F3: Log screen must check for a run on the same date and ask once (t.log.duplicate*); rest-day rows show t.workout.offPlanRun.

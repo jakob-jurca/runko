@@ -64,4 +64,11 @@ check('replacePlan: one bulk upsert before any delete', rp.indexOf('.upsert(rows
 check('replacePlan: resets created_at so week 1 is this week', /created_at: createdAt/.test(rp))
 check('replacePlan: only weeks beyond the new plan are deleted', /\.gt\('week_number', last\)/.test(rp))
 
+console.log('\n=== F3: one session is not logged twice, off-plan runs show ===')
+const log2 = read('src/pages/Log.jsx')
+check('a run already on that date stops the save once', /if \(!missed && !duplicate\)[\s\S]{0,300}setDuplicate\(sameDay\)[\s\S]{0,60}return/.test(log2))
+check('the second save needs the explicit confirm button', /duplicate \? \(\s*t\.log\.duplicateConfirm/.test(log2))
+check('a run on a rest day is shown in the week list', /offPlanRun=\{day\.type === 'rest'/.test(dash) && /t\.workout\.offPlanRun\(/.test(read('src/components/WorkoutCard.jsx')))
+check('off-plan copy in Slovenian with a decimal comma', t.workout.offPlanRun(5.5) === 'Tek izven načrta: 5,5 km')
+
 export default summary('ui-states')

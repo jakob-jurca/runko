@@ -187,6 +187,7 @@ export const t = {
   // Workout card
   // -------------------------------------------------------------------------
   workout: {
+    offPlanRun: (km) => `Tek izven načrta: ${String(km).replace('.', ',')} km`,
     distance: 'Dolžina',
     time: 'Čas',
     pace: 'Tempo',
@@ -294,6 +295,9 @@ export const t = {
   // Logging a run
   // -------------------------------------------------------------------------
   log: {
+    duplicateTitle: 'Za ta dan je tek že vpisan.',
+    duplicateBody: (km) => `Vpisan je ${String(km).replace('.', ',')} km. Če si tekel(a) dvakrat, ga shrani še enkrat; sicer ga ne vpisuj znova.`,
+    duplicateConfirm: 'Vseeno shrani drugi tek',
     title: 'Vpiši tek',
     subtitle: 'Kako je šlo?',
     distance: 'Razdalja (km)',
