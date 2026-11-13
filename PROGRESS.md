@@ -124,6 +124,12 @@ Phase 6
   asks once; rest day with a run shows "Tek izven načrta"; rebuild first screen notice; trial-ended
   screen (payments off) shows date, next steps, export, delete; daily line one call a day.
   Redeploy ai-proxy for U6 (memory not in hourly limit).
+- Phase 3 (2026-11-13) done: P1 P2 P3 P5(in S8) P6(part) P7 P8 P9 P10 P11 P12. npm test 2862 checks
+  pass (incl. 10 Deno handler tests, rls-live live); lint clean; build ok (app-entry 787 -> 579 kB,
+  243 -> 178 kB gzip); mobile 78 pass. migration_v12 applied. Check by hand: first chat message and
+  first plan build load the knowledge chunk (network tab); Dashboard <-> Plan <-> Chat navigation
+  shows fresh data after logging a run; onboarding draft survives a reload; Plan screen offline
+  shows error + retry. Push needs the CI workflow to go green on GitHub once.
 - Tooling note for the next session: the Bash tool collapses double backslashes and turns
   backslash-u escapes into real characters (heredocs, node -e). Use Edit/Write for such text.
 
