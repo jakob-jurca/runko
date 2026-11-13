@@ -116,9 +116,10 @@ export default function WorkoutCard({
   onQuickLog,
   quickLogging,
   offPlanRun = null,
+  defaultOpen = false,
 }) {
   const navigate = useNavigate()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(defaultOpen)
   const isRest = day.type === 'rest'
   const isTrial = day.type === 'time_trial'
   const style = TYPE_STYLES[day.type] || TYPE_STYLES.easy

@@ -174,3 +174,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - P3 (core): getPlans/getWorkouts cache 30 s and accept { fresh: true }; call clearReadCache() on sign-out in mobile AuthContext.
 - P7 (core): unused params removed (describePlanSkeleton no longer takes memories; defaultWhy(day)); Plan screen load failure shows t.dashboard.loadFailed + retry.
 - U2 (core): use weekdayShortSl / dayMonthShortSl / weekdayDateSl from core/dates.js for every date label in mobile screens.
+- U3: Dashboard shows a 'Danes' card (t.dashboard.todayTitle) with today's session first.

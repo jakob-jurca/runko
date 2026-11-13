@@ -232,6 +232,11 @@ export default function Dashboard() {
     return (done / planned) * 100
   }, [plans, currentWeek, currentPlan, loggedDates])
 
+  // Today's session, shown first (U3): the one thing the runner opens the app for.
+  const currentStart = weekStartISO(plans, currentWeek)
+  const todayIndex = Array.from({ length: 7 }, (_, i) => addDaysISO(currentStart, i)).indexOf(today)
+  const todayDay = !planEnded && todayIndex >= 0 ? currentPlan?.plan_json?.days?.[todayIndex] ?? null : null
+
   if (loading) return <DashboardSkeleton />
   if (loadError) {
     return (
@@ -262,6 +267,26 @@ export default function Dashboard() {
         </div>
         <img src="/runko.svg" alt="Runko" className="mt-1 h-9 w-9 shrink-0 md:hidden" />
       </header>
+
+      {/* Danes: today's session and its log button, before everything else. */}
+      {todayDay && (
+        <section className="mt-5 animate-fade-up" aria-labelledby="today-title" style={{ animationDelay: '40ms' }}>
+          <h2 id="today-title" className="mb-2 text-sm font-semibold text-zinc-300">{t.dashboard.todayTitle}</h2>
+          <WorkoutCard
+            day={todayDay}
+            date={today}
+            index={0}
+            completed={loggedDates.has(today)}
+            isToday
+            locked={false}
+            canLog
+            onQuickLog={quickLog}
+            quickLogging={quickLoggingDay === todayDay.day}
+            offPlanRun={todayDay.type === 'rest' ? todaysRun ?? null : null}
+            defaultOpen={!loggedDates.has(today)}
+          />
+        </section>
+      )}
 
       {/* coach message + progress ring */}
       <section className="card mt-5 flex items-center gap-5 animate-fade-up" style={{ animationDelay: '60ms' }}>

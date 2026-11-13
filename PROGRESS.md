@@ -82,7 +82,7 @@ Phase 3
 Phase 4
 - U1 done: 7 onboarding "Continue" -> t.common.continue (Onboarding.jsx:561,598,756,902,1031,1170,1238).
 - U2 done (core/dates.js weekdayShortSl, dayMonthShortSl, weekdayDateSl, dayMonthLongSl): dates sl-SI via one helper (WorkoutCard.jsx:126, Dashboard.jsx:49, Plan.jsx:31).
-- U3 todo: "Danes" card under greeting on Dashboard (with V1).
+- U3 done (Danes card under the header, expanded until logged; visual weight in V1): "Danes" card under greeting on Dashboard (with V1).
 - U7 todo: week header always links to /plan (DECISIONS Q4).
 - U8 todo: weight optional (Q5), name+body one screen, step counter.
 - U11 todo: Settings "Račun" block: delete, export, privacy/terms links, contact email.

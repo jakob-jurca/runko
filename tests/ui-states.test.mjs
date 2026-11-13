@@ -113,4 +113,11 @@ for (const f of ['src/pages/Onboarding.jsx', 'src/pages/Dashboard.jsx', 'src/pag
 }
 check('t.common.continue is Slovenian', t.common.continue === 'Naprej')
 
+console.log('\n=== U3: today first on the Dashboard ===')
+const dash3 = read('src/pages/Dashboard.jsx')
+const main = dash3.slice(dash3.indexOf('return (\n    <main'))
+check('the Danes card comes right after the header, before the coach line', main.indexOf('today-title') > main.indexOf('</header>') && main.indexOf('today-title') < main.indexOf('coach message + progress ring'))
+check('the Danes card can log the session', /<WorkoutCard\s+day=\{todayDay\}[\s\S]{0,300}onQuickLog=\{quickLog\}/.test(dash3))
+check('copy is Slovenian', t.dashboard.todayTitle === 'Danes')
+
 export default summary('ui-states')
