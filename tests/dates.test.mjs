@@ -12,7 +12,8 @@
  */
 process.env.TZ = 'Europe/Ljubljana'
 
-import { todayISO, startOfWeekISO, addDaysISO, weekStartISO } from '../src/core/dates.js'
+import { todayISO, startOfWeekISO, addDaysISO, weekStartISO, weekdayShortSl, dayMonthShortSl, weekdayDateSl, dayMonthLongSl } from '../src/core/dates.js'
+import fs from 'node:fs'
 import { check, summary } from './harness.mjs'
 
 /** What the browser's own locale formatting says the local date is. */
@@ -84,5 +85,17 @@ check('crosses a year boundary', addDaysISO('2026-12-31', 1) === '2027-01-01')
 check('handles a leap day', addDaysISO('2028-02-28', 1) === '2028-02-29')
 check('unaffected by the DST jump', addDaysISO('2026-03-28', 1) === '2026-03-29')
 check('negative days work', addDaysISO('2026-03-01', -1) === '2026-02-28')
+
+console.log('\n  Slovenian labels (U2):')
+check('2026-07-13 is "pon."', weekdayShortSl('2026-07-13') === 'pon.')
+check('2026-07-19 is "ned."', weekdayShortSl('2026-07-19') === 'ned.')
+check('plan day name maps to Slovenian', weekdayShortSl('Thursday') === 'čet.')
+check('"14. jul."', dayMonthShortSl('2026-07-14') === '14. jul.')
+check('"tor., 14. jul."', weekdayDateSl('2026-07-14') === 'tor., 14. jul.')
+check('"1. maj" (no dot after maj)', dayMonthShortSl('2026-05-01') === '1. maj')
+check('"14. julij"', dayMonthLongSl('2026-07-14') === '14. julij')
+for (const f of ['src/components/WorkoutCard.jsx', 'src/pages/Dashboard.jsx', 'src/pages/Plan.jsx']) {
+  check(`${f}: no en-GB dates`, !/en-GB|en-US/.test(fs.readFileSync(f, 'utf8')))
+}
 
 export default summary('dates')

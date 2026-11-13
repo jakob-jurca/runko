@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Check, CaretDown, LockSimple, PencilSimple } from '@phosphor-icons/react'
 import { t } from '../core/strings'
 import { prefillFromPlan } from '../core/logging'
+import { weekdayShortSl, dayMonthShortSl } from '../core/dates'
 
 /**
  * Muted semantic tints per workout type: a thin rail on the card and the
@@ -122,10 +123,9 @@ export default function WorkoutCard({
   const isTrial = day.type === 'time_trial'
   const style = TYPE_STYLES[day.type] || TYPE_STYLES.easy
 
-  // "Mon" + "14 Jul" from the ISO date; falls back to the plan's weekday name.
-  const d = date ? new Date(date + 'T00:00:00') : null
-  const weekday = d ? d.toLocaleDateString('en-GB', { weekday: 'short' }) : day.day.slice(0, 3)
-  const dateLabel = d ? d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) : null
+  // "pon." + "14. jul." from the ISO date; falls back to the plan's weekday name.
+  const weekday = weekdayShortSl(date || day.day)
+  const dateLabel = date ? dayMonthShortSl(date) : null
 
   /** Open the form already filled in with what was planned for this day. */
   const openPrefilledForm = () => {

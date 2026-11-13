@@ -173,3 +173,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - P2 (core): ai.js imports ./knowledge dynamically; Metro supports import(), verify a chat on device.
 - P3 (core): getPlans/getWorkouts cache 30 s and accept { fresh: true }; call clearReadCache() on sign-out in mobile AuthContext.
 - P7 (core): unused params removed (describePlanSkeleton no longer takes memories; defaultWhy(day)); Plan screen load failure shows t.dashboard.loadFailed + retry.
+- U2 (core): use weekdayShortSl / dayMonthShortSl / weekdayDateSl from core/dates.js for every date label in mobile screens.

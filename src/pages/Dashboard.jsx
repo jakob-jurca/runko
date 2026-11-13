@@ -11,6 +11,7 @@ import {
   currentWeekNumber,
   todayISO,
 } from '../core/db'
+import { weekdayDateSl } from '../core/dates'
 import { plannedWorkoutRow } from '../core/logging'
 import { motivationalMessage } from '../core/ai'
 import { adaptCurrentWeekIfNeeded, getHydratedPlans } from '../core/plan'
@@ -44,14 +45,8 @@ function greeting() {
   return t.dashboard.greetingEvening
 }
 
-/** "Mon 14 Jul" from an ISO date. */
-function shortDate(iso) {
-  return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-  })
-}
+/** "pon., 14. jul." from an ISO date (core/dates.js). */
+const shortDate = weekdayDateSl
 
 export default function Dashboard() {
   const { profile, access } = useAuth()

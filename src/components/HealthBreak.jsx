@@ -4,12 +4,12 @@ import { useAuth } from '../context/AuthContext'
 import { reportHealthBreak, undoHealthBreak } from '../core/plan'
 import { doctorAdvised, BREAK_KINDS, MIN_BREAK_DAYS, MAX_BREAK_DAYS } from '../core/health-break'
 import { friendlyError } from '../core/errors'
-import { todayISO } from '../core/dates'
+import { todayISO, dayMonthLongSl } from '../core/dates'
 import { t } from '../core/strings'
 
 /** "8. oktober" from an ISO date. */
 const dayMonth = (iso) =>
-  new Date(iso + 'T00:00:00').toLocaleDateString('sl-SI', { day: 'numeric', month: 'long' })
+  dayMonthLongSl(iso)
 
 /**
  * "Poškodba / bolezen": the runner says what and for how long, the plan

@@ -69,3 +69,43 @@ export function currentWeekNumber(plans, now = new Date()) {
   const elapsed = Math.round((thisWeek - start) / (7 * 86_400_000))
   return Math.min(Math.max(first.week_number + elapsed, 1), lastWeek)
 }
+
+// ---------------------------------------------------------------------------
+// Slovenian date labels (AUDIT U2). One place, no browser locale involved, so
+// every screen shows "pon." / "14. jul." whatever the device language is.
+// ---------------------------------------------------------------------------
+
+const WEEKDAYS_SL = ['pon.', 'tor.', 'sre.', 'čet.', 'pet.', 'sob.', 'ned.']
+const MONTHS_SL_SHORT = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'avg.', 'sep.', 'okt.', 'nov.', 'dec.']
+const MONTHS_SL = ['januar', 'februar', 'marec', 'april', 'maj', 'junij', 'julij', 'avgust', 'september', 'oktober', 'november', 'december']
+const EN_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
+
+const parts = (iso) => {
+  const [y, m, d] = String(iso).slice(0, 10).split('-').map(Number)
+  const weekday = (new Date(Date.UTC(y, m - 1, d)).getUTCDay() + 6) % 7 // Monday = 0
+  return { y, m, d, weekday }
+}
+
+/** "pon." for an ISO date, or for a plan day name ("Monday"). */
+export function weekdayShortSl(isoOrDayName) {
+  const i = EN_DAYS.indexOf(isoOrDayName)
+  if (i >= 0) return WEEKDAYS_SL[i]
+  return WEEKDAYS_SL[parts(isoOrDayName).weekday]
+}
+
+/** "14. jul." */
+export function dayMonthShortSl(iso) {
+  const { m, d } = parts(iso)
+  return `${d}. ${MONTHS_SL_SHORT[m - 1]}`
+}
+
+/** "pon., 14. jul." */
+export function weekdayDateSl(iso) {
+  return `${weekdayShortSl(iso)}, ${dayMonthShortSl(iso)}`
+}
+
+/** "14. julij" */
+export function dayMonthLongSl(iso) {
+  const { m, d } = parts(iso)
+  return `${d}. ${MONTHS_SL[m - 1]}`
+}

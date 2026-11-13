@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { currentWeekNumber, weekStartISO, getActiveBreak } from '../core/db'
+import { dayMonthShortSl } from '../core/dates'
 import { PHASE_INTENT, goalLabel } from '../core/periodization'
 import { getHydratedPlans } from '../core/plan'
 import { FullScreenSpinner } from '../components/Spinner'
@@ -27,9 +28,8 @@ const VERDICT_STYLES = { feasible: 'text-emerald-400', stretch: 'text-amber-400'
 
 export const phaseStyle = (phase) => PHASE_STYLES[phase] || PHASE_STYLES.base
 
-function shortDate(iso) {
-  return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-}
+/** "14. jul." (core/dates.js). */
+const shortDate = dayMonthShortSl
 
 /**
  * Plan overview — the whole training block on one screen: every week with its
