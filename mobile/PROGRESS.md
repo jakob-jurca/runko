@@ -166,3 +166,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - F6: chat error bubble needs a retry (web: Chat.jsx retry/answer); core askCoach now merges consecutive runner turns (modelTurns) and drops error bubbles (mark them error: true). Strings t.chat.retry.
 - U10 (web only): ErrorBoundary around routes; mobile should add one around the Stack (t.errors.renderFailed).
 - U12: the payments-off 'coming soon' screen needs the end date (t.billing.comingSoon.endedOn), next steps (.next), export, delete and legal links.
+- U15: rebuild flow first screen shows t.onboarding.rebuildReplaces(date of this Monday).

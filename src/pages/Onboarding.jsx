@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { saveProfile, addWorkout, getWorkouts, addDaysISO, todayISO } from '../core/db'
+import { saveProfile, addWorkout, getWorkouts, addDaysISO, todayISO, startOfWeekISO } from '../core/db'
 import { isUnderAge } from '../core/legal'
 import { DeleteAccount } from '../components/AccountActions'
 import { GOALS, BLOCK_WEEKS, goalsOffered } from '../core/planning/goals'
 import { OVERRIDE_GOAL } from '../core/planning/feasibility'
 import { recentVolume } from '../core/goal-progress'
 import { createInitialPlan, previewPlan, ClarificationNeededError, PlanBlockedError, PlanLimitError } from '../core/plan'
-import { planBuildNote } from '../core/subscription'
+import { planBuildNote, formatDateSl } from '../core/subscription'
 import {
   parseDuration, targetTimeFromParts, targetTimeToParts, targetTimeHasSeconds, targetPaceCheck,
 } from '../core/periodization'
@@ -498,6 +498,12 @@ export default function Onboarding() {
         <div className="animate-fade-up">
           <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.goals.aimTitle}</h1>
           <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">{t.goals.aimSubtitle}</p>
+          {/* A rebuild replaces the plan: say so before anything is asked (U15). */}
+          {rebuilding && (
+            <p className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-sm leading-relaxed text-amber-100">
+              {t.onboarding.rebuildReplaces(formatDateSl(startOfWeekISO()))}
+            </p>
+          )}
           <div className="mt-8 space-y-3">
             {[
               { id: 'race', title: t.goals.aimRace, desc: t.goals.aimRaceDesc },

@@ -50,4 +50,9 @@ check('says when it ended and what happens next', /C\.endedOn\(/.test(soon) && /
 check('offers export and delete account', /<ExportData/.test(soon) && /<DeleteAccount/.test(soon))
 check('links privacy and terms', /\/zasebnost/.test(soon) && /\/pogoji/.test(soon))
 
+console.log('\n=== U15: a rebuild says the plan is replaced and from when ===')
+const onb = read('src/pages/Onboarding.jsx')
+check('first rebuild screen shows the replacement notice', /rebuilding && \([\s\S]{0,300}rebuildReplaces\(formatDateSl\(startOfWeekISO\(\)\)\)/.test(onb))
+check('copy says the plan is deleted and week 1 starts this week', /izbriše/.test(t.onboarding.rebuildReplaces('9. november 2026')) && /1\. tednom/.test(t.onboarding.rebuildReplaces('x')))
+
 export default summary('ui-states')

@@ -328,6 +328,8 @@ export const t = {
   // Onboarding
   // -------------------------------------------------------------------------
   onboarding: {
+    rebuildReplaces: (date) =>
+      `Nov načrt zamenja trenutnega: trenutni načrt se izbriše, novi pa začne s 1. tednom v tem tednu (od ponedeljka, ${date}). Tvoji teki in pogovori s trenerjem ostanejo.`,
     welcome: 'Dobrodošel v Runko 👋',
     pathQuestion: 'Koliko časa imaš zdaj?',
     thoroughTitle: 'Temeljita priprava',
