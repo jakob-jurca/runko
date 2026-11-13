@@ -35,7 +35,8 @@ Resume with "Resume from PROGRESS.md": this section is enough on its own.
 ## Migrations
 - supabase/migration_v11.sql (phase 1): APPLIED 2026-11-13 with the CLI, verified (constraints present,
   authenticated has no DELETE on users, rls-live S5 checks pass).
-- Next migration file: supabase/migration_v12.sql (phase 3, P10), apply with
+- supabase/migration_v12.sql (phase 3, P10): APPLIED 2026-11-13, cron job prune-usage-logs verified.
+- Next migration file (if any): supabase/migration_v13.sql, apply with
   `npx supabase@latest db query --remote --yes -f <file>`.
 
 ## Finding log (status: todo / done / skipped: reason)
@@ -75,7 +76,7 @@ Phase 3
 - P7 done (eslint.config.js: recommended + react-hooks, `npm run lint` clean; .github/workflows/ci.yml lint+test+build; lint fixes removed dead code: TYPE_SL, unused params/imports; Plan.jsx failed load now shows error + retry like U4): ESLint + react-hooks plugin, GitHub Action (npm test + build).
 - P8 done (debounce 400 ms + pagehide flush; splitting per step left for when U8 changes the flow): debounce Onboarding draft localStorage write.
 - P9 done: README rewrite from PROGRESS.md.
-- P10 todo: pg_cron monthly prune ai_usage/plan_builds > 90 days (keep newest build per user).
+- P10 done (migration_v12 APPLIED 2026-11-13: pg_cron enabled, prune_usage_logs monthly): pg_cron monthly prune ai_usage/plan_builds > 90 days (keep newest build per user).
 - P11 todo: pin @supabase/supabase-js version in every Edge Function import.
 - P12 todo: Chat input in its own component / memo list.
 Phase 4

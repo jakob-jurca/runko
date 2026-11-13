@@ -29,4 +29,11 @@ for (const [table, rule] of [
 ]) check(`DB check on ${table}: ${rule}`, v11.includes(rule))
 check('DB limits match the app limits', LIMITS.name === 80 && LIMITS.notes === 2000 && LIMITS.chatReply === 8000)
 
+console.log('\n=== P10: usage logs are pruned ===')
+const v12 = fs.readFileSync('supabase/migration_v12.sql', 'utf8')
+check('ai_usage older than 90 days is deleted', /delete from public\.ai_usage where created_at < now\(\) - interval '90 days'/.test(v12))
+check('plan_builds older than 90 days go, the newest per runner stays', /delete from public\.plan_builds b[\s\S]*interval '90 days'[\s\S]*order by b2\.created_at desc[\s\S]*limit 1/.test(v12))
+check('scheduled monthly with pg_cron', /cron\.schedule\('prune-usage-logs', '30 3 1 \* \*'/.test(v12))
+check('clients cannot call the prune function', /revoke all on function public\.prune_usage_logs\(\) from public, anon, authenticated/.test(v12))
+
 export default summary('validation')
