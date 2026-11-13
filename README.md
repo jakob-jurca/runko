@@ -5,39 +5,28 @@ React + Tailwind, Supabase (auth + database) and Groq (Llama / GPT-OSS).
 
 ## Features
 
-- **Auth & onboarding** — email/password via Supabase, then a two-path
-  onboarding (quick or thorough). Every step is skippable: skipping saves what
-  you entered and drops you into the app with no plan.
-- **Dashboard** — the current training phase and what it is building toward,
-  this week's plan with per-day quick-log buttons, an animated weekly progress
-  ring, and a daily coach message.
-- **Plan overview** (`/plan`) — the coach's plan intro, every week with phase
-  markers, the volume curve, your training paces, and an expandable
-  day-by-day breakdown.
-- **AI Coach Chat** — one ongoing conversation. The coach gets the full
-  picture on every message: profile, what it remembers about you, your last 20
-  messages, your last 10 runs with paces, today's session and how many weeks
-  are left. The view opens already at the bottom, holds the most recent 50
-  messages with "Load earlier messages" above them, and can be cleared without
-  touching coach memory. *(Premium)*
-- **Coach memory** — durable facts are extracted from conversations ("knee
-  flares up on back-to-back days", "only runs mornings") and injected into
-  every later prompt. Viewable and deletable in Settings.
-- **Training Plan Engine** — structure from code, personality from AI. See
-  below.
-- **Knowledge base** — plain Markdown in [`knowledge/`](knowledge/) that gets
-  injected into prompts by situation. Edit a file, change how the coach thinks.
-- **Workout logging** — distance / duration / effort (1–5) / notes, plus a
-  "missed workout" toggle. The coach reacts, and adapts next week if needed.
-- **Integrations (skeleton)** — Strava OAuth stub, Garmin & Apple Watch
-  "coming soon". See `src/lib/integrations/`.
-- **Subscription (skeleton)** — 1-month free trial, paywall after expiry,
-  Stripe-ready `startCheckout()`. All gating goes through `hasPremium()`.
-  *(Bypassed in dev builds — see `src/core/subscription.js`.)*
-- **Plan rebuilds are unlimited** right now. The once-a-month limit is still
-  implemented behind `PLAN_LIMIT_ENABLED` in `src/core/plan.js` and
-  `last_plan_created_at` is still written, so it can be switched back on
-  without a migration.
+The app speaks Slovenian (all copy in `src/core/strings.js`). Runners must be 15 or older.
+
+- **Auth** — email and password via Supabase. Signup records acceptance of the terms and the
+  privacy policy (`src/core/legal.js`, drafts at `/pogoji` and `/zasebnost`).
+- **Onboarding** — quick or thorough path, safety questions, then a plan. An under-15 age stops at
+  the age step and nothing is stored.
+- **Dashboard** — today's session, the week, the current phase, a weekly review (Pro, trial), goal
+  progress and one coach line a day.
+- **Plan overview** (`/plan`) — every week with phase, volume curve, paces and day details.
+- **Coach chat** — one conversation with full runner context (no weight, see Privacy), coach memory
+  extracted only from messages that likely hold a lasting fact, retry on a failed reply.
+- **Plan engine** — structure from code (`src/core/planning`, `periodization.js`), words from one
+  AI call per plan. Health data never reaches the plan call.
+- **Logging** — distance, time, effort, notes, missed; the coach reacts and the plan adapts.
+- **Injury or illness** — reported breaks reshape the plan in code (`health-break.js`).
+- **Paid plans** — Start and Pro with Stripe, behind the `PAYMENTS_ENABLED` switch (off: a free
+  no-card month, then a "coming soon" screen). Server-side entitlements in
+  `supabase/functions/_shared/entitlements.js`.
+- **Account** — data export (JSON) and account deletion (`delete-account` Edge Function).
+- **Privacy** — every AI call goes through the `ai-proxy` Edge Function (auth, entitlement,
+  per-kind input and output caps, hourly and daily limits). The coach gets age and reported injuries,
+  never weight; safety answers and the health profile stay in the database.
 
 ## How the training plan is built
 
@@ -90,15 +79,10 @@ is generic.
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. **SQL Editor** → run [`supabase/schema.sql`](supabase/schema.sql) for a new
-   database. For an existing one run the migrations you have not applied yet,
-   in order: [`migration_v3.sql`](supabase/migration_v3.sql),
-   [`migration_v4.sql`](supabase/migration_v4.sql), then
-   [`migration_v5.sql`](supabase/migration_v5.sql), which adds the `ai_usage`
-   table the AI proxy rate-limits against, then
-   [`migration_v6.sql`](supabase/migration_v6.sql), which makes the two
-   subscription columns read-only to clients so the paywall cannot be
-   self-granted. All contain new statements only and will not re-issue
-   policies.
+   database. For an existing one apply the migrations you have not applied yet, in order
+   (`migration_v3.sql` ... `migration_v11.sql`), with the SQL Editor or
+   `npx supabase@latest db query --remote --yes -f supabase/migration_vN.sql`.
+   Do not run `migration_v10_cutover.sql` until payments are switched on (PROGRESS.md).
 3. (For fast local testing) **Authentication → Providers → Email**: disable
    "Confirm email" so signups get a session immediately.
 4. Copy the **Project URL** and **anon key** from **Settings → API**.
@@ -143,8 +127,9 @@ cp .env.example .env
 
 ```bash
 npm install
-npm run dev     # paywall is bypassed in dev
-npm test        # plan maths, plus the RLS audit if .env is present
+npm run dev
+npm run lint
+npm test        # plan maths, prompts, limits; RLS audit if .env is present; Edge Function handlers if deno is installed
 npm run build   # refuses to emit a bundle containing a secret or the dev bypass
 ```
 
@@ -161,7 +146,6 @@ src/
 ├── context/AuthContext.jsx  # Supabase session + profile
 ├── pages/                   # Auth, Onboarding, Dashboard, Plan, Chat, Log, Settings
 ├── components/              # NavBar, ProgressRing, WorkoutCard, Paywall, Spinner
-├── lib/integrations/        # Strava / Garmin / HealthKit (uses localStorage — UI layer)
 └── core/                    # PLATFORM-AGNOSTIC LOGIC — no React, no DOM
     ├── README.md            # the rule, and what a React Native port must change
     ├── env.js               # the only bundler-config touchpoint
@@ -173,7 +157,8 @@ src/
     ├── knowledge.js         # loads knowledge/*.md into prompts
     ├── periodization.js     # the training-plan maths (VDOT, phases, volume)
     ├── plan.js              # plan engine: skeleton → AI description → save
-    └── subscription.js      # trial/premium gating + Stripe placeholder
+    ├── legal.js account.js  # terms, 15+, export, deletion
+    └── subscription.js      # access as the server reports it, Stripe checkout and portal
 
 tests/                       # zero-dependency, no API calls: `npm test`
 ```
@@ -181,16 +166,10 @@ tests/                       # zero-dependency, no API calls: `npm test`
 `src/core` is deliberately free of React and DOM code so a future React Native
 app can import it unchanged — see [`src/core/README.md`](src/core/README.md).
 
-## Notes & next steps
+## Notes
 
-- The Groq key is used client-side — fine for an MVP, but move AI calls into a
-  Supabase Edge Function before launch (`src/core/ai.js` is the single place to
-  change).
-- `llama-3.3-70b-versatile` currently 404s on Groq (retired slug); `MODELS` in
-  `src/core/ai.js` falls through to `openai/gpt-oss-120b`.
-- The knowledge base ships empty. Empty files cost nothing — the loader skips
-  them — so fill them in as the coaching content firms up.
-- Stripe: implement a Checkout Session endpoint and webhook that sets
-  `users.subscription_status = 'active'` — the UI is already wired.
-- Strava: add a server-side token exchange, store tokens in a
-  `user_integrations` table, and implement `syncActivities()`.
+- Progress, decisions and launch steps: [PROGRESS.md](PROGRESS.md) and [DECISIONS.md](DECISIONS.md).
+- Edge Functions: `ai-proxy`, `entitlement`, `billing`, `stripe-webhook`, `trial-reminder`,
+  `delete-account`. Deploy the ones a change touches together, then push the app.
+- Allowed web origins for the functions: `APP_ORIGINS` secret (defaults in `_shared/cors.js`).
+- The mobile app (`mobile/`) shares `src/core`; its catch-up list is `mobile/PROGRESS.md`.
