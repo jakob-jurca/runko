@@ -251,25 +251,19 @@ export default function Plan() {
                 className="group flex h-full min-w-0 flex-1 flex-col justify-end"
                 title={t.plan.weekTooltip(w.number, w.volume, w.isRecovery, unit)}
               >
-                <span
-                  className={`mb-1 text-center text-[9px] font-medium ${
-                    isNow ? 'text-primary' : 'text-zinc-600'
-                  } opacity-0 group-hover:opacity-100`}
-                >
-                  {w.volume}
-                </span>
                 <div
                   className={`w-full rounded-t transition-all ${s.bar} ${
                     w.isRecovery ? 'opacity-40' : 'opacity-85'
                   } ${isNow ? 'ring-2 ring-white/70' : ''} group-hover:opacity-100`}
                   style={{ height: `${Math.max(4, (w.volume / peak) * 100)}%` }}
                 />
+                {/* 12px minimum (V4): on long plans only some week numbers fit. */}
                 <span
-                  className={`mt-1 text-center text-[9px] ${
-                    isNow ? 'font-bold text-primary' : 'text-zinc-600'
+                  className={`mt-1 h-4 text-center text-xs tabular ${
+                    isNow ? 'font-bold text-primary' : 'text-zinc-400'
                   }`}
                 >
-                  {w.number}
+                  {weeks.length <= 12 || isNow || w.number === 1 || w.number % 4 === 0 ? w.number : ''}
                 </span>
               </button>
             )
@@ -278,12 +272,12 @@ export default function Plan() {
 
         <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
           {Object.entries(PHASE_STYLES).filter(([phase]) => blocks.some((b) => b.phase === phase)).map(([phase, s]) => (
-            <span key={phase} className="flex items-center gap-1.5 text-[10px] text-zinc-500">
+            <span key={phase} className="flex items-center gap-1.5 text-xs text-zinc-400">
               <span className={`h-2 w-2 rounded-full ${s.bar}`} />
               {s.label}
             </span>
           ))}
-          <span className="flex items-center gap-1.5 text-[10px] text-zinc-500">
+          <span className="flex items-center gap-1.5 text-xs text-zinc-400">
             <span className="h-2 w-2 rounded-full bg-zinc-500 opacity-40" />
             {t.plan.recoveryWeekLegend}
           </span>
@@ -314,7 +308,7 @@ export default function Plan() {
                     <div className={`text-lg font-extrabold ${isNow ? 'text-primary' : ''}`}>
                       {w.number}
                     </div>
-                    <div className="text-[9px] uppercase text-zinc-600">{t.common.week}</div>
+                    <div className="text-xs text-zinc-400">{t.common.week}</div>
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -322,11 +316,11 @@ export default function Plan() {
                         {s.label}
                       </span>
                       {w.isRecovery && (
-                        <span className="rounded-full bg-zinc-700/40 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-zinc-400">
+                        <span className="rounded-full bg-zinc-700/40 px-2 py-0.5 text-xs font-semibold text-zinc-300">
                           {t.plan.recoveryShort}
                         </span>
                       )}
-                      {isNow && <span className="text-[10px] font-bold uppercase text-primary">{t.common.current}</span>}
+                      {isNow && <span className="text-xs font-semibold text-primary">{t.common.current}</span>}
                     </div>
                     <p className="mt-1 truncate text-sm text-zinc-300">{w.focus || s.label}</p>
                     <p className="mt-0.5 text-xs text-zinc-600">
@@ -358,7 +352,7 @@ export default function Plan() {
                               </span>
                             )}
                             {d.purpose && (
-                              <span className="block text-[11px] italic text-zinc-600">{d.purpose}</span>
+                              <span className="block text-xs italic text-zinc-400">{d.purpose}</span>
                             )}
                           </span>
                         </li>

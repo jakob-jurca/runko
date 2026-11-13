@@ -464,7 +464,7 @@ export default function Dashboard() {
               </button>
               <span className="min-w-[6.5rem] text-center text-xs text-zinc-400">
                 {t.dashboard.weekOf(viewWeek, lastWeek)}
-                {isCurrentWeek && <span className="block text-[11px] text-primary-light">{t.common.current}</span>}
+                {isCurrentWeek && <span className="block text-xs text-primary-light">{t.common.current}</span>}
               </span>
               <button
                 onClick={() => setSelectedWeek(Math.min(lastWeek, viewWeek + 1))}

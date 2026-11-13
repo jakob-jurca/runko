@@ -86,7 +86,7 @@ function DateBlock({ weekday, dateLabel, isToday }) {
     <div className="w-11 shrink-0">
       <div className={`text-sm font-semibold ${isToday ? 'text-primary' : 'text-zinc-300'}`}>{weekday}</div>
       {dateLabel && (
-        <div className={`font-mono text-[11px] ${isToday ? 'text-primary/80' : 'text-zinc-600'}`}>{dateLabel}</div>
+        <div className={`font-mono text-xs ${isToday ? 'text-primary/80' : 'text-zinc-400'}`}>{dateLabel}</div>
       )}
     </div>
   )

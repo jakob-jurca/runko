@@ -92,7 +92,7 @@ Phase 5
 - V1 todo: dominant today card (with U3).
 - V2 done: done cards full opacity (WorkoutCard.jsx:177), only locked dimmed.
 - V3 done (rule in tailwind.config.js; tests/visual.test.mjs enforces it): radius system: buttons pill, inputs/inner 12px, cards 20px; .btn-primary on card.
-- V4 todo: min 12px text (Plan.jsx:237,250,299, Log.jsx:232).
+- V4 done (plan chart: hover volume label dropped, long plans label every 4th week; ring label was English "this week", now t.dashboard.ringLabel): min 12px text (Plan.jsx:237,250,299, Log.jsx:232).
 - V5 todo: text-zinc-600 -> zinc-400/500 for readable text.
 - V6 skipped: DECISIONS Q8 (phone-first).
 - V7 todo: skeletons for Chat and Plan.

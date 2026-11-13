@@ -1,3 +1,4 @@
+import { t } from '../core/strings'
 /**
  * Animated circular progress ring (weekly completion %).
  * Pure SVG — the stroke-dashoffset transition gives the fill animation.
@@ -34,7 +35,7 @@ export default function ProgressRing({ percent = 0, size = 120, stroke = 10 }) {
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="font-mono text-xl font-semibold tracking-tight">{Math.round(clamped)}%</span>
-        <span className="text-[11px] text-zinc-500">this week</span>
+        <span className="text-xs text-zinc-400">{t.dashboard.ringLabel}</span>
       </div>
     </div>
   )

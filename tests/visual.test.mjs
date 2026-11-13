@@ -23,4 +23,8 @@ const card = src[path.join('src', 'components', 'WorkoutCard.jsx')]
 check('only locked cards are dimmed', /\$\{locked \? 'opacity-60' : ''\}/.test(card) && !/completed \|\| locked \? 'opacity-60'/.test(card))
 check('a done card gets a muted rail instead', /completed \? 'bg-emerald-500\/50' : style\.rail/.test(card))
 
+console.log('\n=== V4: no text under 12px ===')
+for (const [f, s] of Object.entries(src)) check(`${f}: no 9/10/11px text`, !/text-\[(8|9|10|11)px\]/.test(s))
+check('progress ring label is Slovenian', !/this week/.test(src[path.join('src', 'components', 'ProgressRing.jsx')]))
+
 export default summary('visual')

@@ -262,7 +262,7 @@ export default function Log() {
                   >
                     <span className="text-lg leading-none">{ef.emoji}</span>
                     <span
-                      className={`text-center text-[10px] font-medium leading-tight ${
+                      className={`text-center text-xs font-medium leading-tight ${
                         effort === ef.v ? 'text-primary-light' : 'text-zinc-400'
                       }`}
                     >
