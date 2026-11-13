@@ -98,7 +98,7 @@ Phase 5
 - V7 done (components/Skeletons.jsx): skeletons for Chat and Plan.
 - V8 done (header shows t.chat.leftHeader; t.chat.online kept for mobile): remove fake "online" status in Chat header (or show messages left).
 - V9 done (html.motion-seen after 1.5 s of the first screen per session): fade-up only on first load per session.
-- V10 todo: og:image /og-image.png add the image (public/).
+- V10 done (public/og-image.png rendered from an HTML card with headless Chrome; og:image absolute on runko-omega.vercel.app, change with the domain): og:image /og-image.png add the image (public/).
 - V11 todo: em-dashes in strings.js -> commas/full stops (app strings only).
 Phase 6
 - F1 todo: edit/delete logged run (db.js updateWorkout/deleteWorkout + UI).

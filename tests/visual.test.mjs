@@ -50,4 +50,12 @@ const css = fs.readFileSync('src/index.css', 'utf8')
 check('fade-up is switched off after the first screen', /html\.motion-seen \.animate-fade-up \{\s*animation: none;/.test(css))
 check('the flag is per session', /sessionStorage\.getItem\(SEEN_KEY\)/.test(fs.readFileSync('src/app-entry.jsx', 'utf8')))
 
+console.log('\n=== V10: the share image exists ===')
+const html = fs.readFileSync('index.html', 'utf8')
+const og = html.match(/property="og:image" content="([^"]+)"/)?.[1] || ''
+check('og:image is an absolute URL', /^https:\/\//.test(og))
+check('the file it names is in public/', fs.existsSync(path.join('public', og.split('/').pop())))
+const png = fs.readFileSync(path.join('public', 'og-image.png'))
+check('og-image.png is 1200x630', png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630)
+
 export default summary('visual')
