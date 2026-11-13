@@ -166,7 +166,7 @@ export default function WorkoutCard({
         <DateBlock weekday={weekday} dateLabel={dateLabel} isToday={isToday} />
         <div className="min-w-0 flex-1 pl-1">
           <p className="text-sm font-medium text-zinc-400">{day.title || t.workout.types.rest}</p>
-          {day.purpose && <p className="text-xs leading-relaxed text-zinc-600">{day.purpose}</p>}
+          {day.purpose && <p className="text-xs leading-relaxed text-zinc-400">{day.purpose}</p>}
           {/* A run on a rest day is shown, not lost (F3). */}
           {offPlanRun && (
             <p className="mt-0.5 text-xs font-medium text-emerald-300">{t.workout.offPlanRun(offPlanRun.distance)}</p>
@@ -197,7 +197,7 @@ export default function WorkoutCard({
           </div>
 
           {locked ? (
-            <span className="mt-0.5 shrink-0 text-zinc-600" title={t.workout.lockedHint} aria-label={t.workout.lockedHint}>
+            <span className="mt-0.5 shrink-0 text-zinc-400" title={t.workout.lockedHint} aria-label={t.workout.lockedHint}>
               <LockSimple size={20} />
             </span>
           ) : completed ? (

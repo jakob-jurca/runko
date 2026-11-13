@@ -323,11 +323,11 @@ export default function Plan() {
                       {isNow && <span className="text-xs font-semibold text-primary">{t.common.current}</span>}
                     </div>
                     <p className="mt-1 truncate text-sm text-zinc-300">{w.focus || s.label}</p>
-                    <p className="mt-0.5 text-xs text-zinc-600">
+                    <p className="mt-0.5 text-xs text-zinc-400">
                       {shortDate(w.start)} · {w.ownVolume} {w.ownUnit}
                     </p>
                   </div>
-                  <span className={`shrink-0 text-zinc-600 transition-transform ${open ? 'rotate-90' : ''}`}>
+                  <span className={`shrink-0 text-zinc-400 transition-transform ${open ? 'rotate-90' : ''}`}>
                     ›
                   </span>
                 </button>
@@ -338,9 +338,9 @@ export default function Plan() {
                     <ul className="space-y-1.5">
                       {w.days.map((d) => (
                         <li key={d.day} className="flex items-baseline gap-2 text-xs">
-                          <span className="w-9 shrink-0 text-zinc-600">{d.day.slice(0, 3)}</span>
+                          <span className="w-9 shrink-0 text-zinc-400">{d.day.slice(0, 3)}</span>
                           <span className="min-w-0 flex-1">
-                            <span className={d.type === 'rest' ? 'text-zinc-600' : 'text-zinc-200'}>
+                            <span className={d.type === 'rest' ? 'text-zinc-400' : 'text-zinc-200'}>
                               {d.title || d.type}
                             </span>
                             {d.time_based && d.type !== 'race' && d.duration_min > 0 ? (

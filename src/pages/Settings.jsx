@@ -161,7 +161,7 @@ export default function Settings() {
         {t.settings.signOut}
       </button>
 
-      <p className="mt-8 text-center font-mono text-xs text-zinc-600">{t.settings.version}</p>
+      <p className="mt-8 text-center font-mono text-xs text-zinc-400">{t.settings.version}</p>
     </main>
   )
 }

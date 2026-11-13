@@ -950,7 +950,7 @@ export default function Onboarding() {
           <button className="btn-primary mt-8 w-full" onClick={() => go(1)}>
             {t.common.continue}
           </button>
-          <p className="mt-3 text-center text-xs text-zinc-600">
+          <p className="mt-3 text-center text-xs text-zinc-400">
             {t.onboarding.experienceHint}
           </p>
         </div>
@@ -1067,7 +1067,7 @@ export default function Onboarding() {
                 )
               })}
             </div>
-            <p className="mt-2 text-xs text-zinc-600">
+            <p className="mt-2 text-xs text-zinc-400">
               {availableDays.length === 0
                 ? t.onboarding.noDaysPicked
                 : availableDays.length < Number(daysPerWeek || 0)
@@ -1347,7 +1347,7 @@ export default function Onboarding() {
         )}
         <button
           onClick={skip}
-          className="text-xs text-zinc-600 underline underline-offset-4 transition hover:text-zinc-400"
+          className="text-xs text-zinc-400 underline underline-offset-4 transition hover:text-zinc-400"
         >
           {rebuilding ? t.onboarding.notNow : t.onboarding.skipForNow}
         </button>

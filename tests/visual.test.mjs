@@ -27,4 +27,7 @@ console.log('\n=== V4: no text under 12px ===')
 for (const [f, s] of Object.entries(src)) check(`${f}: no 9/10/11px text`, !/text-\[(8|9|10|11)px\]/.test(s))
 check('progress ring label is Slovenian', !/this week/.test(src[path.join('src', 'components', 'ProgressRing.jsx')]))
 
+console.log('\n=== V5: readable grey text ===')
+for (const [f, s] of Object.entries(src)) check(`${f}: no text-zinc-600/700 for text (disabled states excepted)`, !/(^|[^:])text-zinc-(600|700)\b/m.test(s))
+
 export default summary('visual')

@@ -242,7 +242,7 @@ export default function ResetPassword() {
               type="button"
               onClick={cancel}
               disabled={busy}
-              className="block w-full pt-1 text-center text-xs text-zinc-600 underline underline-offset-4 hover:text-zinc-400"
+              className="block w-full pt-1 text-center text-xs text-zinc-400 underline underline-offset-4 hover:text-zinc-400"
             >
               {t.reset.cancel}
             </button>

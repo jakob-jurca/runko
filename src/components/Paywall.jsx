@@ -117,7 +117,7 @@ export default function Paywall() {
                     {FEATURES.map((f) => {
                       const v = f[plan.tier]
                       return (
-                        <li key={f.key} className={`flex items-start gap-2.5 text-sm leading-relaxed ${v ? 'text-zinc-200' : 'text-zinc-600'}`}>
+                        <li key={f.key} className={`flex items-start gap-2.5 text-sm leading-relaxed ${v ? 'text-zinc-200' : 'text-zinc-400'}`}>
                           {v ? (
                             <Check size={16} weight="bold" className="mt-0.5 shrink-0 text-primary" />
                           ) : (
