@@ -130,6 +130,13 @@ Phase 6
   first plan build load the knowledge chunk (network tab); Dashboard <-> Plan <-> Chat navigation
   shows fresh data after logging a run; onboarding draft survives a reload; Plan screen offline
   shows error + retry. Push needs the CI workflow to go green on GitHub once.
+- Phase 4 (2026-11-13) done: U1 U2 U3 U7 U8 U11 U13 U14 (U4 U5 U6 U9 U10 U12 U15 in phase 2).
+  npm test 2898 pass; lint clean; build ok; mobile 78 pass (SUPPORT_EMAIL kept out of core/env.js,
+  the mobile platform test requires the same exports). No browser pass. Check by hand at 390 px:
+  onboarding name+age+weight screen and "Korak N od M"; Danes card on Dashboard (also on a rest
+  day and on a Sunday); "Cel načrt" link in the week header; Slovenian dates on cards and Plan;
+  Settings "Račun in podatki" (set VITE_SUPPORT_EMAIL on Vercel); chat textarea growth, Enter vs
+  Shift+Enter on desktop, counter near 1000; clear-chat dialog Escape and Tab.
 - Tooling note for the next session: the Bash tool collapses double backslashes and turns
   backslash-u escapes into real characters (heredocs, node -e). Use Edit/Write for such text.
 

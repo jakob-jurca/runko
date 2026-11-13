@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { SUPPORT_EMAIL } from '../core/env'
 import { useAuth } from '../context/AuthContext'
 import { openPortal, formatDateSl, planBuildNote } from '../core/subscription'
 import { getMemories, deleteMemory } from '../core/memory'
@@ -13,6 +12,10 @@ import HealthProfile from '../components/HealthProfile'
 import { ExportData, DeleteAccount } from '../components/AccountActions'
 import { supabase } from '../core/supabase'
 import { changePassword, signOutEverywhere, MIN_PASSWORD_LENGTH } from '../core/auth-flows'
+
+// Support contact (web build setting, hidden while empty). Not in core/env.js:
+// the mobile app has its own config.
+const SUPPORT_EMAIL = String(import.meta.env.VITE_SUPPORT_EMAIL || '').trim()
 
 export default function Settings() {
   const { session, profile, access, signOut, refreshProfile } = useAuth()
