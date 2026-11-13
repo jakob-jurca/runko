@@ -904,6 +904,12 @@ export const t = {
       ready: (km) => `Osnova je dovolj za začetek priprav na ${String(km).replace('.', ',')} km.`,
       notReady: 'Osnova še raste: nov blok osnove je pameten korak.',
     },
+    raceEnd: {
+      title: 'Načrt za tekmo je končan',
+      summary: (runs, km) => `V tem načrtu si vpisal(a) ${runs} ${runs === 1 ? 'tek' : runs === 2 ? 'teka' : runs <= 4 ? 'teke' : 'tekov'}, skupaj ${String(km).replace('.', ',')} km.`,
+      recover: 'Lahki tedni po tekmi',
+      recoverHint: '4 tedni lahkega teka brez pritiska, potem nov cilj.',
+    },
     next: {
       title: 'Kako naprej?',
       repeat: 'Ponovi cilj s težjim blokom',

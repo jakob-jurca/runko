@@ -105,7 +105,7 @@ Phase 6
 - F2 done (/teki, src/pages/History.jsx + core/run-history.js; linked from the Dashboard, nav stays 4 items per Q4): run history list with weekly totals, reachable from nav/Dashboard.
 - F4 done (core/planning/move.js rules + plan.js moveSessionInWeek; "Prestavi na drug dan" on current-week cards, no AI call): move a session to another day in the same week (planning/days.js spacing), no AI.
 - F5 done (Settings ProfileEditor; goal and days stay behind the rebuild): Settings: name, age, weight editable in place.
-- F9 todo: BlockEndCard for finished race plans.
+- F9 done (RaceEndCard: recovery block navada 4 weeks level 1, new race, switch goal): BlockEndCard for finished race plans.
 - F10 todo: manifest.webmanifest + icons.
 
 ## Phase notes

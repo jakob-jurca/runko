@@ -159,4 +159,10 @@ check('profile editor saves name, age and weight with updateProfile', /function 
 check('the editor does not touch goal or training days', !/target_distance_km|available_days|days_per_week/.test(set2.slice(set2.indexOf('function ProfileEditor'), set2.indexOf('function SignOutEverywhere'))))
 check('under-15 is refused by db.js, not just the input', /ageGuard\(patch\)/.test(read('src/core/db.js')))
 
+console.log('\n=== F9: a finished race plan offers what next ===')
+const dash5 = read('src/pages/Dashboard.jsx')
+check('RaceEndCard shows when a race plan has ended', /planEnded && !progress && <RaceEndCard/.test(dash5))
+check('recovery weeks are a 4-week easy habit block', /next=switch&main=navada&weeks=4&level=1/.test(dash5))
+check('summary copy in Slovenian', /skupaj 42,2 km/.test(t.goals.raceEnd.summary(12, 42.2)))
+
 export default summary('ui-states')

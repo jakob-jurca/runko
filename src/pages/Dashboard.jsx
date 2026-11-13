@@ -23,7 +23,7 @@ import ProgressRing from '../components/ProgressRing'
 import { HealthBreakButton, HealthBreakNotice } from '../components/HealthBreak'
 import WeeklyReview from '../components/WeeklyReview'
 import WorkoutCard from '../components/WorkoutCard'
-import { GoalProgressCard, BlockEndCard } from '../components/GoalProgress'
+import { GoalProgressCard, BlockEndCard, RaceEndCard } from '../components/GoalProgress'
 import { goalProgress, repeatParams } from '../core/goal-progress'
 import {
   ArrowsClockwise, CaretLeft, CaretRight, CheckCircle, Info, LockSimple, MapTrifold, Plus, WarningCircle,
@@ -219,6 +219,15 @@ export default function Dashboard() {
   // A goal block (no race) is measured on its own metric; null for a race plan.
   const progress = useMemo(() => (plans.length ? goalProgress({ plans, workouts }) : null), [plans, workouts])
   const showBlockEnd = progress && (progress.inLastWeek || progress.ended)
+  // Runs logged while the plan ran, for the race-plan end card (F9).
+  const planStart = plans.length ? weekStartISO(plans, plans[0].week_number) : null
+  const planRuns = planStart ? workouts.filter((w) => w.date >= planStart && Number(w.distance) > 0) : []
+  const planKm = Math.round(planRuns.reduce((n, w) => n + Number(w.distance), 0) * 10) / 10
+  const nextAfterRace = (choice) => {
+    // Easy recovery: a 4-week habit block at the lowest level.
+    const extra = choice === 'recover' ? 'next=switch&main=navada&weeks=4&level=1' : `next=${choice}`
+    navigate(`/onboarding?rebuild=1&${extra}`)
+  }
   const nextBlock = (choice) => {
     const extra = choice === 'repeat' ? repeatParams(progress.goal) : `next=${choice}`
     navigate(`/onboarding?rebuild=1&${extra}`)
@@ -379,6 +388,8 @@ export default function Dashboard() {
       )}
 
       {showBlockEnd && <BlockEndCard progress={progress} onNext={nextBlock} />}
+      {/* A finished race plan gets the same "what next" (F9). */}
+      {planEnded && !progress && <RaceEndCard runs={planRuns.length} km={planKm} onNext={nextAfterRace} />}
 
       {/* Which phase the runner is in, and what it is for */}
       {currentPlan?.plan_json?.phase && (

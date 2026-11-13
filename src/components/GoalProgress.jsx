@@ -127,6 +127,42 @@ export function GoalProgressCard({ progress }) {
   )
 }
 
+/**
+ * A race plan that has ended (AUDIT F9): the same "what next" as a goal
+ * block, with easy recovery weeks first. Counts come from the logged runs.
+ */
+export function RaceEndCard({ runs, km, onNext }) {
+  const N = G.next
+  const R = G.raceEnd
+  const options = [
+    { id: 'recover', label: R.recover, hint: R.recoverHint },
+    { id: 'race', label: N.race, hint: N.raceHint },
+    { id: 'switch', label: N.switch, hint: N.switchHint },
+  ]
+  return (
+    <section className="card mt-3 animate-fade-up" style={{ animationDelay: '90ms' }}>
+      <h2 className="text-lg font-semibold">{R.title}</h2>
+      <p className="mt-2 text-sm leading-relaxed text-zinc-300">{R.summary(runs, km)}</p>
+      <p className="mt-5 text-sm font-semibold">{N.title}</p>
+      <div className="mt-2 space-y-2">
+        {options.map((o) => (
+          <button
+            key={o.id}
+            onClick={() => onNext(o.id)}
+            className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3 text-left ring-1 ring-inset ring-surface-line transition hover:ring-primary/50 active:scale-[0.99]"
+          >
+            <span className="min-w-0">
+              <span className="block text-sm font-medium text-zinc-100">{o.label}</span>
+              <span className="block text-xs text-zinc-400">{o.hint}</span>
+            </span>
+            <CaretRight size={16} className="shrink-0 text-zinc-400" />
+          </button>
+        ))}
+      </div>
+    </section>
+  )
+}
+
 /** The last week of the block: how it went, and where to go next. */
 export function BlockEndCard({ progress, onNext }) {
   const N = G.next
