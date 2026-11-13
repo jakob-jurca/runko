@@ -333,6 +333,7 @@ export const t = {
   // Onboarding
   // -------------------------------------------------------------------------
   onboarding: {
+    stepOf: (n, total) => `Korak ${n} od ${total}`,
     rebuildReplaces: (date) =>
       `Nov načrt zamenja trenutnega: trenutni načrt se izbriše, novi pa začne s 1. tednom v tem tednu (od ponedeljka, ${date}). Tvoji teki in pogovori s trenerjem ostanejo.`,
     welcome: 'Dobrodošel v Runko 👋',
@@ -349,7 +350,7 @@ export const t = {
     namePlaceholder: 'Tvoje ime',
 
     bodyTitle: (name) => `O tebi, ${name}`,
-    bodySubtitle: 'Pomaga trenerju oceniti obremenitev.',
+    bodySubtitle: 'Starost potrebujemo za varen načrt in srčni utrip. Teža ni obvezna in je AI trener ne prejme.',
     age: 'Starost',
     weight: 'Teža (kg)',
 

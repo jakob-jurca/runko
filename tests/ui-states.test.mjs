@@ -125,4 +125,11 @@ const dash4 = read('src/pages/Dashboard.jsx')
 const weekSection = dash4.slice(dash4.indexOf('/* weekly plan */'))
 check('week header links to /plan', /<Link to="\/plan"[\s\S]{0,200}t\.dashboard\.fullPlan/.test(weekSection.slice(0, 1500)))
 
+console.log('\n=== U8: shorter onboarding ===')
+const onb3 = read('src/pages/Onboarding.jsx')
+check('weight is optional (Continue needs name and age only)', /disabled=\{!name\.trim\(\) \|\| !age\}/.test(onb3) && !/!age \|\| !weight/.test(onb3))
+check('name and body are one step', !/'body'/.test(onb3.replace("saved.step === 'body'", '')) && /const s = \['aim', 'path', 'name', 'level'/.test(onb3))
+check('a draft saved on the old body step resumes on the name step', /saved\.step === 'body' \? 'name'/.test(onb3))
+check('step counter shown', /t\.onboarding\.stepOf\(stepIdx \+ 1, stepOrder\.length\)/.test(onb3) && t.onboarding.stepOf(2, 9) === 'Korak 2 od 9')
+
 export default summary('ui-states')

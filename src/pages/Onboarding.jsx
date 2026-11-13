@@ -136,7 +136,7 @@ export default function Onboarding() {
   const [searchParams] = useSearchParams()
   const seed = useRef(readSeed(searchParams)).current
 
-  const [step, setStep] = useState(seed ? { repeat: 'experience', switch: 'goals', race: 'goal' }[seed.next] : saved.step || 'aim')
+  const [step, setStep] = useState(seed ? { repeat: 'experience', switch: 'goals', race: 'goal' }[seed.next] : (saved.step === 'body' ? 'name' : saved.step) || 'aim')
   const [building, setBuilding] = useState(false)
   const [skipping, setSkipping] = useState(false)
   const [error, setError] = useState('')
@@ -248,7 +248,7 @@ export default function Onboarding() {
   }, [])
 
   const stepOrder = useMemo(() => {
-    const s = ['aim', 'path', 'name', 'body', 'level', ...(aim === 'goal' ? ['goals', 'block'] : ['goal']), 'experience', 'safety', 'days']
+    const s = ['aim', 'path', 'name', 'level', ...(aim === 'goal' ? ['goals', 'block'] : ['goal']), 'experience', 'safety', 'days']
     if (path === 'thorough') {
       s.push('runbefore')
       if (hasRun === true) s.push('runs')
@@ -495,7 +495,8 @@ export default function Onboarding() {
 
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6">
-      {/* progress dots */}
+      {/* step counter + progress dots (U8) */}
+      <p className="mb-2 text-xs font-medium text-zinc-400" aria-live="polite">{t.onboarding.stepOf(stepIdx + 1, stepOrder.length)}</p>
       <div className="mb-8 flex gap-1.5" aria-hidden>
         {stepOrder.map((_, i) => (
           <div
@@ -582,33 +583,27 @@ export default function Onboarding() {
         </div>
       )}
 
+      {/* Name, age and (optional) weight on one screen (U8). */}
       {step === 'name' && (
         <div className="animate-fade-up">
           <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.nameTitle}</h1>
           <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">{t.onboarding.nameQuestion}</p>
+          <label className="label mt-8" htmlFor="onb-name">{t.onboarding.namePlaceholder}</label>
           <input
-            className="input mt-8"
+            id="onb-name"
+            className="input"
             placeholder={t.onboarding.namePlaceholder}
             value={name}
             autoFocus
             onChange={(e) => setName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && name.trim() && go(1)}
           />
-          <button className="btn-primary mt-6 w-full" disabled={!name.trim()} onClick={() => go(1)}>
-            {t.common.continue}
-          </button>
-        </div>
-      )}
-
-      {step === 'body' && (
-        <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.bodyTitle(name.split(' ')[0])}</h1>
-          <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">{t.onboarding.bodySubtitle}</p>
-          <div className="mt-8 grid grid-cols-2 gap-4">
+          <div className="mt-4 grid grid-cols-2 gap-4">
             <div>
-              <label className="label">{t.onboarding.age}</label>
+              <label className="label" htmlFor="onb-age">{t.onboarding.age}</label>
               <input
+                id="onb-age"
                 type="number"
+                inputMode="numeric"
                 min="15"
                 max="100"
                 className="input"
@@ -618,9 +613,13 @@ export default function Onboarding() {
               />
             </div>
             <div>
-              <label className="label">{t.onboarding.weight}</label>
+              <label className="label" htmlFor="onb-weight">
+                {t.onboarding.weight} <span className="font-normal text-zinc-400">({t.common.optional})</span>
+              </label>
               <input
+                id="onb-weight"
                 type="number"
+                inputMode="decimal"
                 min="30"
                 max="250"
                 step="0.5"
@@ -631,9 +630,10 @@ export default function Onboarding() {
               />
             </div>
           </div>
+          <p className="mt-2 text-xs leading-relaxed text-zinc-400">{t.onboarding.bodySubtitle}</p>
           <button
             className="btn-primary mt-6 w-full"
-            disabled={!age || !weight}
+            disabled={!name.trim() || !age}
             onClick={() => {
               // Under 15: nothing is saved, the draft is wiped (S4).
               if (isUnderAge(age)) {

@@ -175,3 +175,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - P7 (core): unused params removed (describePlanSkeleton no longer takes memories; defaultWhy(day)); Plan screen load failure shows t.dashboard.loadFailed + retry.
 - U2 (core): use weekdayShortSl / dayMonthShortSl / weekdayDateSl from core/dates.js for every date label in mobile screens.
 - U3: Dashboard shows a 'Danes' card (t.dashboard.todayTitle) with today's session first.
+- U8: onboarding name+age+weight on one screen, weight optional, 'Korak N od M' (t.onboarding.stepOf).

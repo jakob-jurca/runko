@@ -84,7 +84,7 @@ Phase 4
 - U2 done (core/dates.js weekdayShortSl, dayMonthShortSl, weekdayDateSl, dayMonthLongSl): dates sl-SI via one helper (WorkoutCard.jsx:126, Dashboard.jsx:49, Plan.jsx:31).
 - U3 done (Danes card under the header, expanded until logged; visual weight in V1): "Danes" card under greeting on Dashboard (with V1).
 - U7 done: week header always links to /plan (DECISIONS Q4).
-- U8 todo: weight optional (Q5), name+body one screen, step counter.
+- U8 done (DECISIONS Q5): weight optional (Q5), name+body one screen, step counter.
 - U11 todo: Settings "Račun" block: delete, export, privacy/terms links, contact email.
 - U13 todo: chat textarea auto-grow, max ~1000 chars.
 - U14 todo: clear-chat dialog Escape + focus trap.
