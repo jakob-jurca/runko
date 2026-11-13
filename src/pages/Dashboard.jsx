@@ -128,16 +128,15 @@ export default function Dashboard() {
   useEffect(() => {
     const refresh = () => {
       if (document.visibilityState !== 'visible') return
-      getWorkouts(profile.id, { limit: 100 })
+      // Fresh: another tab or device may have logged a run meanwhile.
+      getWorkouts(profile.id, { limit: 100, fresh: true })
         .then(setWorkouts)
         .catch(() => {})
     }
+    // One listener (P3): focus and visibilitychange fired together and
+    // fetched 100 runs twice.
     document.addEventListener('visibilitychange', refresh)
-    window.addEventListener('focus', refresh)
-    return () => {
-      document.removeEventListener('visibilitychange', refresh)
-      window.removeEventListener('focus', refresh)
-    }
+    return () => document.removeEventListener('visibilitychange', refresh)
   }, [profile.id])
 
   /**

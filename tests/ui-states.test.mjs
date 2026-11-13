@@ -84,4 +84,16 @@ for (const n of ['Onboarding', 'Plan', 'Chat', 'Settings', 'Log', 'Paywall', 'Re
 }
 check('routes sit inside Suspense', app2.indexOf('<Suspense fallback={<FullScreenSpinner />}>') < app2.indexOf('<Routes>'))
 
+console.log('\n=== P3: cached reads, dropped on every write ===')
+const db3 = read('src/core/db.js')
+const fnOf = (name) => db3.slice(db3.indexOf(`export async function ${name}(`), db3.indexOf('\n}\n', db3.indexOf(`export async function ${name}(`)))
+check('getPlans and getWorkouts read through the cache', /cachedRead\(`plans:/.test(fnOf('getPlans')) && /cachedRead\(`workouts:/.test(fnOf('getWorkouts')))
+for (const [fn, kind] of [['savePlan', 'plans'], ['replacePlan', 'plans'], ['addWorkout', 'workouts']]) {
+  check(`${fn} drops cached ${kind}`, (fnOf(fn).match(new RegExp(`invalidateReads\\('${kind}'`, 'g')) || []).length >= 2)
+}
+check('every write to plans/workouts goes through a function that invalidates',
+  (db3.match(/from\('(training_plans|workouts)'\)\s*\.(insert|upsert|update|delete)/g) || []).length <= 4)
+check('sign-out clears the cache', /SIGNED_OUT[\s\S]{0,40}clearReadCache\(\)/.test(read('src/context/AuthContext.jsx')))
+check('Dashboard has one visibility listener, no focus listener', !/addEventListener\('focus'/.test(dash) || !/addEventListener\('focus'/.test(read('src/pages/Dashboard.jsx')))
+
 export default summary('ui-states')

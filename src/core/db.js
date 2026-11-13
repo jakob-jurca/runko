@@ -11,6 +11,35 @@ import { currentWeekNumber, todayISO as todayLocalISO } from './dates.js'
 import { assertAgeAllowed } from './legal.js'
 import { sanitizeText, LIMITS } from './validate.js'
 
+// ---------- read cache (AUDIT P3) ----------
+// Every visit to Dashboard, Plan, Chat and Log used to refetch all plan weeks
+// (with full plan_json) and the latest runs. Reads of plans and workouts are
+// now kept for a short while per runner, and EVERY write below drops them,
+// so a screen never shows data older than its own last write.
+
+const CACHE_MS = 30_000
+const readCache = new Map() // key -> { at, promise }
+
+function cachedRead(key, load, { fresh = false } = {}) {
+  const hit = readCache.get(key)
+  if (!fresh && hit && Date.now() - hit.at < CACHE_MS) return hit.promise.then((rows) => structuredClone(rows))
+  const promise = load()
+  readCache.set(key, { at: Date.now(), promise })
+  // A failed read is not kept.
+  promise.catch(() => readCache.get(key)?.promise === promise && readCache.delete(key))
+  return promise.then((rows) => structuredClone(rows))
+}
+
+/** Drop cached reads of one kind ('plans' or 'workouts') for a runner. */
+export function invalidateReads(kind, userId) {
+  for (const key of readCache.keys()) if (key.startsWith(`${kind}:${userId}`)) readCache.delete(key)
+}
+
+/** Forget everything (sign-out, account switch). */
+export function clearReadCache() {
+  readCache.clear()
+}
+
 // ---------- users (profile) ----------
 
 export async function getProfile(userId) {
@@ -166,14 +195,16 @@ export async function deleteHealthProfile(userId) {
 // ---------- training_plans ----------
 
 /** All plan weeks, ascending. The full plan is one row per week. */
-export async function getPlans(userId) {
-  const { data, error } = await supabase
-    .from('training_plans')
-    .select('*')
-    .eq('user_id', userId)
-    .order('week_number', { ascending: true })
-  if (error) throw error
-  return data ?? []
+export async function getPlans(userId, { fresh = false } = {}) {
+  return cachedRead(`plans:${userId}`, async () => {
+    const { data, error } = await supabase
+      .from('training_plans')
+      .select('*')
+      .eq('user_id', userId)
+      .order('week_number', { ascending: true })
+    if (error) throw error
+    return data ?? []
+  }, { fresh })
 }
 
 /** The plan row for the week the runner is currently in. */
@@ -197,6 +228,7 @@ export async function getCurrentPlan(userId) {
  * @returns {Promise<Array>} the saved rows, by week
  */
 export async function replacePlan(userId, weeks) {
+  invalidateReads('plans', userId)
   const createdAt = new Date().toISOString()
   const rows = weeks.map((w) => ({ user_id: userId, week_number: w.week_number, plan_json: w.plan_json, created_at: createdAt }))
   const { data, error } = await supabase
@@ -209,10 +241,12 @@ export async function replacePlan(userId, weeks) {
   let { error: trimError } = await trim()
   if (trimError) ({ error: trimError } = await trim())
   if (trimError) throw trimError
+  invalidateReads('plans', userId) // a read that raced the write
   return (data ?? []).sort((a, b) => a.week_number - b.week_number)
 }
 
 export async function savePlan(userId, weekNumber, planJson) {
+  invalidateReads('plans', userId)
   const { data, error } = await supabase
     .from('training_plans')
     .upsert(
@@ -222,6 +256,7 @@ export async function savePlan(userId, weekNumber, planJson) {
     .select()
     .single()
   if (error) throw error
+  invalidateReads('plans', userId)
   return data
 }
 
@@ -278,23 +313,27 @@ export async function getWeeklyReview(userId, weekStart) {
 
 // ---------- workouts ----------
 
-export async function getWorkouts(userId, { since, limit = 50 } = {}) {
-  let q = supabase
-    .from('workouts')
-    .select('*')
-    .eq('user_id', userId)
-    .order('date', { ascending: false })
-    .limit(limit)
-  if (since) q = q.gte('date', since)
-  const { data, error } = await q
-  if (error) throw error
-  return data ?? []
+export async function getWorkouts(userId, { since, limit = 50, fresh = false } = {}) {
+  return cachedRead(`workouts:${userId}:${since ?? ''}:${limit}`, async () => {
+    let q = supabase
+      .from('workouts')
+      .select('*')
+      .eq('user_id', userId)
+      .order('date', { ascending: false })
+      .limit(limit)
+    if (since) q = q.gte('date', since)
+    const { data, error } = await q
+    if (error) throw error
+    return data ?? []
+  }, { fresh })
 }
 
 export async function addWorkout(workout) {
+  invalidateReads('workouts', workout.user_id)
   const row = 'notes' in workout ? { ...workout, notes: sanitizeText(workout.notes, LIMITS.notes) } : workout
   const { data, error } = await supabase.from('workouts').insert(row).select().single()
   if (error) throw error
+  invalidateReads('workouts', workout.user_id)
   return data
 }
 

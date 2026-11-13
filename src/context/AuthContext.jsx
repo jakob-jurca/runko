@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react'
 import { supabase } from '../core/supabase'
-import { getProfile } from '../core/db'
+import { getProfile, clearReadCache } from '../core/db'
 import { parseAuthUrl, failedLinkTarget, recoveryClaimHolds } from '../core/auth-url'
 import { isDeadSessionError, signOutHere } from '../core/auth-flows'
 import { fetchAccess, finishCheckout } from '../core/subscription'
@@ -256,6 +256,7 @@ export function AuthProvider({ children }) {
         writeRecoveryFlag(true)
         setRecovery(true)
       } else if (event === 'SIGNED_OUT') {
+        clearReadCache()
         writeRecoveryFlag(false)
         setRecovery(false)
         if (!askedToSignOut.current && hadSession.current) setSessionEnded(true)
