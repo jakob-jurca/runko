@@ -45,4 +45,9 @@ const chatV = src[path.join('src', 'pages', 'Chat.jsx')]
 check('Chat header does not claim "online"', !/t\.chat\.online/.test(chatV))
 check('header shows messages left when there is a limit', /left !== null && <p[^>]*>\{t\.chat\.leftHeader\(left\)\}/.test(chatV))
 
+console.log('\n=== V9: entry animation once per session ===')
+const css = fs.readFileSync('src/index.css', 'utf8')
+check('fade-up is switched off after the first screen', /html\.motion-seen \.animate-fade-up \{\s*animation: none;/.test(css))
+check('the flag is per session', /sessionStorage\.getItem\(SEEN_KEY\)/.test(fs.readFileSync('src/app-entry.jsx', 'utf8')))
+
 export default summary('visual')

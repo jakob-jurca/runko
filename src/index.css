@@ -64,6 +64,12 @@
   }
 }
 
+/* V9: after the first screen of a session, sections appear without the
+   staggered fade-up. New content still uses animate-fade-in. */
+html.motion-seen .animate-fade-up {
+  animation: none;
+}
+
 /* Slim dark scrollbars */
 ::-webkit-scrollbar {
   width: 8px;
