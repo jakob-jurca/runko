@@ -60,8 +60,8 @@ Phase 2
 - U5 done: Log.jsx:55-90 confirm right after insert; reaction/adaptation load after; no duplicate on resubmit.
 - F6 done (coach-prompt modelTurns; retry button on the error bubble): Chat failed reply: retry button, never two user turns in a row to the model (Chat.jsx:175-197).
 - U10 done: ErrorBoundary around routes, "Poskusi znova".
-- U9 todo: (with S4) age step stops <15.
-- U12 todo: trial-ended (payments off) screen: what next + export/delete/sign out (App.jsx:55).
+- U9 done in S4 (age step stops under-15 before any write, commit 622587e).
+- U12 done (DECISIONS Q1): trial-ended (payments off) screen: what next + export/delete/sign out (App.jsx:55).
 - U15 todo: rebuild screen says current plan is deleted and new starts at week 1 on <date>.
 - P4 todo: plan save atomic (plan.js:361-378): bulk upsert / RPC.
 - F3 todo: second log same date -> block/merge; off-plan runs shown in week list.

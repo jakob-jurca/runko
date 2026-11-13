@@ -1117,6 +1117,8 @@ export const t = {
       title: 'Plačljiva paketa prihajata kmalu',
       body: 'Paketa Start in Pro bosta na voljo kmalu. Do takrat se nič ne zaračuna in ti ni treba narediti ničesar.',
       data: 'Tvoji podatki so shranjeni: načrt, treningi in pogovori s trenerjem. Ko bo naročnina na voljo, je vse spet tukaj.',
+      endedOn: (date) => `Preizkus se je končal ${date}.`,
+      next: 'Kaj sledi: ko bosta paketa na voljo, boš ob prijavi lahko izbral(a) enega in nadaljeval(a), kjer si končal(a). Do takrat ni treba storiti ničesar. Lahko pa izvoziš svoje podatke ali izbrišeš račun.',
     },
     paywall: {
       titleNew: 'Izberi svoj paket',

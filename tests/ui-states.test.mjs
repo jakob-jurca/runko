@@ -43,4 +43,11 @@ check('ErrorBoundary wraps the routes', app.indexOf('<ErrorBoundary>') > 0 && ap
 const eb = read('src/components/ErrorBoundary.jsx')
 check('boundary catches and offers "Poskusi znova"', /getDerivedStateFromError/.test(eb) && /t\.auth\.retry/.test(eb) && t.auth.retry === 'Poskusi znova')
 
+console.log('\n=== U12: trial ended while payments are off ===')
+const pw = read('src/components/Paywall.jsx')
+const soon = pw.slice(pw.indexOf('function ComingSoon'))
+check('says when it ended and what happens next', /C\.endedOn\(/.test(soon) && /C\.next/.test(soon) && typeof t.billing.comingSoon.endedOn === 'function')
+check('offers export and delete account', /<ExportData/.test(soon) && /<DeleteAccount/.test(soon))
+check('links privacy and terms', /\/zasebnost/.test(soon) && /\/pogoji/.test(soon))
+
 export default summary('ui-states')

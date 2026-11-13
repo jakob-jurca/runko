@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Check, Hourglass, LockKey, Minus } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
-import { startCheckout, openPortal } from '../core/subscription'
+import { startCheckout, openPortal, formatDateSl } from '../core/subscription'
 import { PLANS, FEATURES, displayPrice, trialCopy } from '../core/pricing'
 import { t } from '../core/strings'
+import { ExportData, DeleteAccount } from './AccountActions'
 
 /**
  * The paywall: the ONLY screen a runner without access sees (tier `none`),
@@ -30,7 +31,9 @@ export default function Paywall() {
 
   // Payments switched off (PAYMENTS_ENABLED): no plans to buy yet, so no
   // Checkout buttons. A calm word that paid plans are coming, data kept.
-  if (!a.paymentsEnabled) return <ComingSoon ended={a.tier === 'none'} onSignOut={signOut} />
+  if (!a.paymentsEnabled) {
+    return <ComingSoon ended={a.tier === 'none'} endedOn={a.trialEndsAt} hasProfile={Boolean(profile)} onSignOut={signOut} />
+  }
 
   const fixPayment = a.paymentFailed && a.hasCustomer
   // Someone who had access before (old trial, a cancelled plan): their data waits for them.
@@ -160,7 +163,7 @@ export default function Paywall() {
  * While payments are off: the trial has ended (or someone opened /paket),
  * paid plans are not on sale yet. Nothing to click but sign out.
  */
-function ComingSoon({ ended, onSignOut }) {
+function ComingSoon({ ended, endedOn, hasProfile, onSignOut }) {
   const C = t.billing.comingSoon
   return (
     <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-4 py-10 animate-fade-up sm:px-6">
@@ -169,8 +172,19 @@ function ComingSoon({ ended, onSignOut }) {
       </div>
       <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{ended ? C.titleEnded : C.title}</h1>
       <p className="mt-3 leading-relaxed text-zinc-400">{C.body}</p>
+      {ended && endedOn && <p className="mt-3 text-sm text-zinc-400">{C.endedOn(formatDateSl(endedOn))}</p>}
       {ended && <p className="mt-3 leading-relaxed text-zinc-400">{C.data}</p>}
-      <button onClick={onSignOut} className="mt-10 self-start text-xs text-zinc-500 underline underline-offset-4 hover:text-zinc-300">
+      {ended && <p className="mt-3 leading-relaxed text-zinc-400">{C.next}</p>}
+      {/* Account matters stay reachable without access (U12). */}
+      <section className="mt-8 space-y-3">
+        <ExportData />
+        <DeleteAccount needsPassword={hasProfile} />
+      </section>
+      <p className="mt-6 flex gap-4 text-xs text-zinc-400">
+        <Link to="/zasebnost" className="underline underline-offset-4 hover:text-zinc-200">{t.legal.privacy}</Link>
+        <Link to="/pogoji" className="underline underline-offset-4 hover:text-zinc-200">{t.legal.terms}</Link>
+      </p>
+      <button onClick={onSignOut} className="mt-8 self-start text-xs text-zinc-400 underline underline-offset-4 hover:text-zinc-200">
         {t.settings.signOut}
       </button>
     </main>
