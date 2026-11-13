@@ -77,4 +77,11 @@ check('daily line is cached in localStorage, not per tab', /localStorage\.getIte
 check('cache key holds the runner and the day', /runko_motd_\$\{profile\.id\}_\$\{todayISO\(\)\}/.test(dash2))
 check('old days are cleaned up', /startsWith\('runko_motd_'\) && k !== cacheKey/.test(dash2))
 
+console.log('\n=== P1: routes load on first use ===')
+const app2 = read('src/App.jsx')
+for (const n of ['Onboarding', 'Plan', 'Chat', 'Settings', 'Log', 'Paywall', 'ResetPassword', 'Legal']) {
+  check(`${n} is React.lazy`, app2.includes(`const ${n} = lazy(() => import(`) && !app2.includes(`import ${n} from`))
+}
+check('routes sit inside Suspense', app2.indexOf('<Suspense fallback={<FullScreenSpinner />}>') < app2.indexOf('<Routes>'))
+
 export default summary('ui-states')

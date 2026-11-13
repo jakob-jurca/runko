@@ -67,7 +67,7 @@ Phase 2
 - F3 done (Log asks once before a second run on the same date; rest-day card shows an off-plan run): second log same date -> block/merge; off-plan runs shown in week list.
 - F8 done: daily coach line cached per day in localStorage (Dashboard.jsx:158-183).
 Phase 3
-- P1 todo: React.lazy for Onboarding, Plan, Chat, Settings, Log, Paywall, ResetPassword (App.jsx:6-15).
+- P1 done (app-entry 787 kB -> 719 kB; pages in their own chunks): React.lazy for Onboarding, Plan, Chat, Settings, Log, Paywall, ResetPassword (App.jsx:6-15).
 - P2 todo: knowledge-files.js eager glob -> dynamic import inside ai.js.
 - P3 todo: small plan+workout context store, invalidated on write; one visibility listener.
 - P5 done with S8 (control-char regex escaped, sanitizeText wired into db.js writes, age clamp 15): validate.js: escape raw control chars as \u escapes, wire into db.js (if not done in S8).

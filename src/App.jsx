@@ -4,19 +4,11 @@ import { AuthProvider, useAuth } from './context/AuthContext'
 import { isSupabaseConfigured } from './core/supabase'
 import { t } from './core/strings'
 import Auth from './pages/Auth'
-import ResetPassword from './pages/ResetPassword'
-import Onboarding from './pages/Onboarding'
 import Dashboard from './pages/Dashboard'
-import Plan from './pages/Plan'
-import Chat from './pages/Chat'
-import Log from './pages/Log'
-import Settings from './pages/Settings'
-import Legal from './pages/Legal'
 import LegalGate from './components/LegalGate'
 import ErrorBoundary from './components/ErrorBoundary'
 import { hasAcceptedLegal } from './core/legal'
 import NavBar from './components/NavBar'
-import Paywall from './components/Paywall'
 import { canUseApp } from './core/subscription'
 import { FullScreenSpinner } from './components/Spinner'
 
@@ -24,6 +16,17 @@ import { FullScreenSpinner } from './components/Spinner'
 // or a stray URL redirected home). Normally main.jsx serves the landing page
 // without the app at all.
 const Landing = lazy(() => import('./landing/Landing'))
+
+// Every screen but the Dashboard and the login loads on first use (AUDIT P1):
+// the first paint no longer carries the 1,500-line onboarding or the paywall.
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
+const Onboarding = lazy(() => import('./pages/Onboarding'))
+const Plan = lazy(() => import('./pages/Plan'))
+const Chat = lazy(() => import('./pages/Chat'))
+const Log = lazy(() => import('./pages/Log'))
+const Settings = lazy(() => import('./pages/Settings'))
+const Legal = lazy(() => import('./pages/Legal'))
+const Paywall = lazy(() => import('./components/Paywall'))
 
 /**
  * The profile could not be read (offline, server error). NOT the same as "no
@@ -157,6 +160,7 @@ export default function App() {
       <BrowserRouter>
         <ConfigBanner />
         <ErrorBoundary>
+        <Suspense fallback={<FullScreenSpinner />}>
         <Routes>
           <Route path="/auth" element={<AuthGate />} />
           <Route path="/reset-password" element={<ResetPassword />} />
@@ -207,6 +211,7 @@ export default function App() {
           <Route path="/pogoji" element={<Legal doc="terms" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
         </ErrorBoundary>
       </BrowserRouter>
     </AuthProvider>
