@@ -30,18 +30,18 @@ Resume with "Resume from PROGRESS.md": this section is enough on its own.
 (Every ID appears once; IDs moved between phases where the finding is a bug, not a feature.)
 
 ## Blockers
-- 2026-11-12: Supabase project "runko" (asfaoghjgqwvjgaoxzaf) is INACTIVE (paused): CLI is logged in
-  and linked, but every query answers "Database is possibly not accessible". Migrations are written
-  but NOT applied. Restore the project in the dashboard, then apply the files listed under
-  "Migrations to apply" in order.
+- None. (2026-11-12 the project was paused; reachable again 2026-11-13.)
 
-## Migrations to apply (in order, none applied yet)
-- supabase/migration_v11.sql (phase 1). After applying, run `npm run audit:rls`.
+## Migrations
+- supabase/migration_v11.sql (phase 1): APPLIED 2026-11-13 with the CLI, verified (constraints present,
+  authenticated has no DELETE on users, rls-live S5 checks pass).
+- Next migration file: supabase/migration_v12.sql (phase 3, P10), apply with
+  `npx supabase@latest db query --remote --yes -f <file>`.
 
 ## Finding log (status: todo / done / skipped: reason)
 Phase 1
 - S1 done: injury memories (category injury, health words) out of plan call constraints.notes (periodization.js ~796, ai.js ~1065, plan.js ~359); test.
-- S5 done (migration_v11 written, NOT applied; live check in rls-live): revoke delete on public.users from authenticated; rls-live cleans test users with service role; test.
+- S5 done (migration_v11 applied; live check in rls-live passes): revoke delete on public.users from authenticated; rls-live cleans test users with service role; test.
 - S4 done (signup metadata legal_version/legal_accepted_at/age_15_plus; /zasebnost, /pogoji drafts; age guard in db.js; DB check in v11): signup checkbox (15+, terms, privacy) storing accepted version+timestamp; age step blocks <15 before first write; DB age check 15..100.
 - S2 done (functions/delete-account NOT deployed: `npx supabase@latest functions deploy delete-account`; export client-side in core/account.js): delete-account Edge Function (auth user + every row; password unless no users row); JSON export in Settings; test.
 - S3 done (LegalGate on every protected screen; health consent re-accept by consent_at < 2026-11-12, no migration; notices in Chat and injury dialog): remove weight from everything sent to AI (chat + plan); keep age + injuries for coach; new consent text (AI provider processes answers, not sold/ads); re-accept on version change; draft SL privacy (/zasebnost) + terms (/pogoji) routes marked draft; notice in Chat + injury dialog.
@@ -110,12 +110,19 @@ Phase 6
 ## Phase notes
 - Phase 1 (2026-11-12) done: S1 S5 S4 S2 S3 S6 S7 S8(+P5) S9 S10 S11 S12; S13 skipped. npm test: all pass
   except rls-live SKIPPED (DB unreachable); build ok; mobile tests 78 pass. Chrome extension not
-  connected: no browser pass. migration_v11 NOT applied (project paused).
+  connected: no browser pass. migration_v11 applied on 2026-11-13.
   Check by hand: signup checkbox + links (/pogoji, /zasebnost); LegalGate shows once for an existing
   account; under-15 age stops onboarding and delete works; Settings export downloads JSON; delete
   account with wrong/right password; health profile asks consent again; CSP has no console errors on
   a Vercel preview; deploy ai-proxy, entitlement, billing, delete-account together; Supabase min
   password 8 + leaked-password protection; Turnstile CAPTCHA if wanted (DECISIONS Q2).
+- Phase 2 (2026-11-13) done: U4 U6(+F7) U5 F6 U10 U9 U12 U15 P4 F3 F8. npm test: 2820 checks, all pass
+  after v11 was applied (rls-live ran live); build ok; mobile 78 pass. No browser pass (extension not
+  connected). Check by hand: Dashboard offline shows the error + retry; log a run with the network
+  cut after Shrani (one row only); chat with the proxy failing -> retry bubble; Log twice on one date
+  asks once; rest day with a run shows "Tek izven načrta"; rebuild first screen notice; trial-ended
+  screen (payments off) shows date, next steps, export, delete; daily line one call a day.
+  Redeploy ai-proxy for U6 (memory not in hourly limit).
 - Tooling note for the next session: the Bash tool collapses double backslashes and turns
   backslash-u escapes into real characters (heredocs, node -e). Use Edit/Write for such text.
 
