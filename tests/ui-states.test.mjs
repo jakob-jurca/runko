@@ -71,4 +71,10 @@ check('the second save needs the explicit confirm button', /duplicate \? \(\s*t\
 check('a run on a rest day is shown in the week list', /offPlanRun=\{day\.type === 'rest'/.test(dash) && /t\.workout\.offPlanRun\(/.test(read('src/components/WorkoutCard.jsx')))
 check('off-plan copy in Slovenian with a decimal comma', t.workout.offPlanRun(5.5) === 'Tek izven načrta: 5,5 km')
 
+console.log('\n=== F8: one daily coach line per runner per day ===')
+const dash2 = read('src/pages/Dashboard.jsx')
+check('daily line is cached in localStorage, not per tab', /localStorage\.getItem\(cacheKey\)/.test(dash2) && !/sessionStorage/.test(dash2))
+check('cache key holds the runner and the day', /runko_motd_\$\{profile\.id\}_\$\{todayISO\(\)\}/.test(dash2))
+check('old days are cleaned up', /startsWith\('runko_motd_'\) && k !== cacheKey/.test(dash2))
+
 export default summary('ui-states')

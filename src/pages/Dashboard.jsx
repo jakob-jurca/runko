@@ -163,15 +163,20 @@ export default function Dashboard() {
   }
 
   // AI INTEGRATION POINT — daily motivational message.
-  // Cached in sessionStorage per day so we call the AI at most once a day
-  // per session; static quotes cover API failures and runners who skipped
+  // Cached in localStorage per runner per day (F8): one AI call a day per
+  // browser, not one per tab or session; static quotes cover API failures and runners who skipped
   // onboarding and have no plan to talk about yet.
   useEffect(() => {
     if (loading) return
     // Keyed by runner: the tab's storage outlives a sign-out, and the next
     // account on this browser must not be greeted with the last one's message.
     const cacheKey = `runko_motd_${profile.id}_${todayISO()}`
-    const cached = sessionStorage.getItem(cacheKey)
+    // Yesterday's lines are dropped so the cache never grows.
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i)
+      if (k?.startsWith('runko_motd_') && k !== cacheKey) localStorage.removeItem(k)
+    }
+    const cached = localStorage.getItem(cacheKey)
     if (cached) {
       setMessage(cached)
       return
@@ -184,7 +189,7 @@ export default function Dashboard() {
     motivationalMessage(profile, currentPlan, workouts.filter((w) => w.date >= startOfWeekISO()))
       .then((m) => {
         setMessage(m.trim())
-        sessionStorage.setItem(cacheKey, m.trim())
+        localStorage.setItem(cacheKey, m.trim())
       })
       .catch(() => setMessage(fallback))
     // eslint-disable-next-line react-hooks/exhaustive-deps
