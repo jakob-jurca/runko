@@ -145,4 +145,11 @@ check('a textarea, not a single-line input', /<textarea/.test(comp) && !/<input/
 check('max 1000 characters', /CHAT_MAX_CHARS = 1000/.test(comp) && /maxLength=\{CHAT_MAX_CHARS\}/.test(comp))
 check('grows with the text up to a cap', /el\.style\.height = `\$\{Math\.min\(el\.scrollHeight, 160\)\}px`/.test(comp))
 
+console.log('\n=== U14: the clear-chat dialog is keyboard-safe ===')
+const dlg = read('src/components/Dialog.jsx')
+check('Escape closes it', /e\.key === 'Escape'/.test(dlg))
+check('focus moves inside on open and Tab is trapped', /first\?\.focus\(\)/.test(dlg) && /e\.key !== 'Tab'/.test(dlg))
+check('focus returns to the opener', /opener\?\.focus\?\.\(\)/.test(dlg))
+check('Chat uses it', /<Dialog labelledBy="clear-chat-title"/.test(read('src/pages/Chat.jsx')))
+
 export default summary('ui-states')

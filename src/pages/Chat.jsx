@@ -14,6 +14,7 @@ import {
 import { askCoach, extractMemories, friendlyAiMessage } from '../core/ai'
 import { getMemories, saveExtractedMemories } from '../core/memory'
 import ChatComposer from '../components/ChatComposer'
+import Dialog from '../components/Dialog'
 import { FullScreenSpinner } from '../components/Spinner'
 import { Trash } from '@phosphor-icons/react'
 import { t } from '../core/strings'
@@ -129,6 +130,8 @@ export default function Chat() {
       setLoadingEarlier(false)
     }
   }
+
+  const closeClear = () => setConfirmClear(false)
 
   const clearConversation = async () => {
     setClearing(true)
@@ -353,17 +356,7 @@ export default function Chat() {
           window.confirm so the promise about coach memory is actually
           readable and styled. A bottom sheet on phones. */}
       {confirmClear && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 animate-fade-in sm:items-center sm:p-6"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="clear-chat-title"
-          onClick={() => !clearing && setConfirmClear(false)}
-        >
-          <div
-            className="w-full max-w-sm rounded-card bg-surface-raised p-6 ring-1 ring-inset ring-white/10 animate-fade-up"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <Dialog labelledBy="clear-chat-title" onClose={closeClear} busy={clearing}>
             <h2 id="clear-chat-title" className="text-lg font-semibold">
               {t.chat.clearTitle}
             </h2>
@@ -384,8 +377,7 @@ export default function Chat() {
                 {clearing ? t.chat.clearing : t.chat.clearConfirm}
               </button>
             </div>
-          </div>
-        </div>
+        </Dialog>
       )}
     </div>
   )

@@ -87,7 +87,7 @@ Phase 4
 - U8 done (DECISIONS Q5): weight optional (Q5), name+body one screen, step counter.
 - U11 done (Račun in podatki: export, delete, sign out everywhere, legal links, VITE_SUPPORT_EMAIL contact; email change still not offered): Settings "Račun" block: delete, export, privacy/terms links, contact email.
 - U13 done: chat textarea auto-grow, max ~1000 chars.
-- U14 todo: clear-chat dialog Escape + focus trap.
+- U14 done (components/Dialog.jsx): clear-chat dialog Escape + focus trap.
 Phase 5
 - V1 todo: dominant today card (with U3).
 - V2 todo: done cards full opacity (WorkoutCard.jsx:177), only locked dimmed.
