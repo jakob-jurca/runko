@@ -60,7 +60,7 @@ check('ai-proxy: calm 402 wording while off', /ent\.paymentsEnabled\s*\?[\s\S]{0
 
 console.log('\nNo payment buttons in the app while off:')
 const paywall = fs.readFileSync('src/components/Paywall.jsx', 'utf8')
-check('the paywall becomes "coming soon" (no Checkout, no portal)', /if \(!a\.paymentsEnabled\) return <ComingSoon/.test(paywall) && paywall.indexOf('return <ComingSoon') < paywall.indexOf('startCheckout(plan.tier'))
+check('the paywall becomes "coming soon" (no Checkout, no portal)', /if \(!a\.paymentsEnabled\) \{\s*return <ComingSoon/.test(paywall) && paywall.indexOf('return <ComingSoon') < paywall.indexOf('startCheckout(plan.tier'))
 check('Settings hides Naročnina', /\{access\?\.paymentsEnabled && <Subscription access=\{access\} \/>\}/.test(fs.readFileSync('src/pages/Settings.jsx', 'utf8')))
 check('no upgrade teaser or link while off', /if \(!access\?\.paymentsEnabled\) return null/.test(fs.readFileSync('src/components/WeeklyReview.jsx', 'utf8')) && /access\?\.paymentsEnabled && \(/.test(fs.readFileSync('src/pages/Chat.jsx', 'utf8')))
 const sql = fs.readFileSync('supabase/migration_v9.sql', 'utf8').replace(/--[^\n]*/g, '')
