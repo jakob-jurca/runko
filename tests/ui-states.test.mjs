@@ -102,4 +102,9 @@ check('draft write is debounced', /setTimeout\(\(\) => \{\s*if \(pendingDraft\.c
 check('a pending draft is flushed on pagehide', /addEventListener\('pagehide', flush\)/.test(onb2))
 check('no localStorage write on every render any more', (onb2.match(/localStorage\.setItem\(/g) || []).length === 2)
 
+console.log('\n=== P12: typing does not re-render the message list ===')
+const chat2 = read('src/pages/Chat.jsx')
+check('Chat holds no input state', !/useState\(''\)/.test(chat2.slice(0, chat2.indexOf('const [thinking'))) && !/setInput\(/.test(chat2))
+check('the input lives in ChatComposer', /<ChatComposer onSend=\{send\}/.test(chat2) && /const \[text, setText\] = useState\(''\)/.test(read('src/components/ChatComposer.jsx')))
+
 export default summary('ui-states')

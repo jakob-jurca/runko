@@ -78,7 +78,7 @@ Phase 3
 - P9 done: README rewrite from PROGRESS.md.
 - P10 done (migration_v12 APPLIED 2026-11-13: pg_cron enabled, prune_usage_logs monthly): pg_cron monthly prune ai_usage/plan_builds > 90 days (keep newest build per user).
 - P11 done (esm.sh supabase-js@2.110.0, same as the app; redeploy functions): pin @supabase/supabase-js version in every Edge Function import.
-- P12 todo: Chat input in its own component / memo list.
+- P12 done (components/ChatComposer.jsx): Chat input in its own component / memo list.
 Phase 4
 - U1 todo: 7 onboarding "Continue" -> t.common.continue (Onboarding.jsx:561,598,756,902,1031,1170,1238).
 - U2 todo: dates sl-SI via one helper (WorkoutCard.jsx:126, Dashboard.jsx:49, Plan.jsx:31).

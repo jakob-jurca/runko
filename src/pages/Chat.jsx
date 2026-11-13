@@ -13,8 +13,9 @@ import {
 } from '../core/db'
 import { askCoach, extractMemories, friendlyAiMessage } from '../core/ai'
 import { getMemories, saveExtractedMemories } from '../core/memory'
+import ChatComposer from '../components/ChatComposer'
 import { FullScreenSpinner } from '../components/Spinner'
-import { PaperPlaneRight, Trash } from '@phosphor-icons/react'
+import { Trash } from '@phosphor-icons/react'
 import { t } from '../core/strings'
 import { friendlyError } from '../core/errors'
 
@@ -42,7 +43,6 @@ const PAGE_SIZE = 50
 export default function Chat() {
   const { profile, access, refreshAccess } = useAuth()
   const [messages, setMessages] = useState([])
-  const [input, setInput] = useState('')
   const [thinking, setThinking] = useState(false)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -160,9 +160,8 @@ export default function Chat() {
   }
 
   const send = async (text) => {
-    const content = (text ?? input).trim()
+    const content = (text ?? '').trim()
     if (!content || thinking) return
-    setInput('')
     setError('')
 
     // Optimistic render, then persist. A failed reply's error bubble goes:
@@ -347,34 +346,7 @@ export default function Chat() {
         </p>
       )}
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault()
-          send()
-        }}
-        className="flex items-center gap-2 border-t border-surface-line bg-canvas px-4 py-3 sm:px-6"
-      >
-        <label htmlFor="chat-input" className="sr-only">
-          {t.chat.placeholder}
-        </label>
-        <input
-          id="chat-input"
-          className="input min-h-[48px] flex-1 rounded-full px-5"
-          placeholder={t.chat.placeholder}
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          enterKeyHint="send"
-          disabled={limitReached}
-        />
-        <button
-          type="submit"
-          disabled={!input.trim() || thinking || limitReached}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-white transition hover:bg-primary-dark active:scale-95 disabled:bg-surface-raised disabled:text-zinc-600"
-          aria-label={t.chat.send}
-        >
-          <PaperPlaneRight size={20} weight="fill" />
-        </button>
-      </form>
+      <ChatComposer onSend={send} busy={thinking} closed={limitReached} />
       <p className="bg-canvas px-4 pb-2 text-center text-xs text-zinc-500 sm:px-6">{t.legal.aiNotice}</p>
 
       {/* Clear-conversation confirmation. An in-app dialog rather than
