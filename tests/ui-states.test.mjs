@@ -55,4 +55,13 @@ const onb = read('src/pages/Onboarding.jsx')
 check('first rebuild screen shows the replacement notice', /rebuilding && \([\s\S]{0,300}rebuildReplaces\(formatDateSl\(startOfWeekISO\(\)\)\)/.test(onb))
 check('copy says the plan is deleted and week 1 starts this week', /izbriše/.test(t.onboarding.rebuildReplaces('9. november 2026')) && /1\. tednom/.test(t.onboarding.rebuildReplaces('x')))
 
+console.log('\n=== P4: a new plan replaces the old one in one write ===')
+const plan = read('src/core/plan.js')
+const db = read('src/core/db.js')
+check('createInitialPlan writes all weeks with one replacePlan call', /const saved = await replacePlan\(profile\.id, rows\)/.test(plan) && !/await deletePlans/.test(plan))
+const rp = db.slice(db.indexOf('export async function replacePlan'), db.indexOf('export async function savePlan'))
+check('replacePlan: one bulk upsert before any delete', rp.indexOf('.upsert(rows') > 0 && rp.indexOf('.upsert(rows') < rp.indexOf('.delete()'))
+check('replacePlan: resets created_at so week 1 is this week', /created_at: createdAt/.test(rp))
+check('replacePlan: only weeks beyond the new plan are deleted', /\.gt\('week_number', last\)/.test(rp))
+
 export default summary('ui-states')

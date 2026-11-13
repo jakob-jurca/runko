@@ -41,7 +41,7 @@ import {
   saveTrainingBreak,
   markBreakUndone,
   getWeeklyReview,
-  deletePlans,
+  replacePlan,
   startOfWeekISO,
   currentWeekNumber,
   getWorkouts,
@@ -360,17 +360,13 @@ export async function createInitialPlan(profile, intake = null, answers = {}) {
   const aiDescribed = described.described !== false
 
   // --- 3. Persist -----------------------------------------------------------
-  // Clear the old plan before writing the new one. Upserting alone would
-  // leave any weeks beyond the new plan's length behind (a 20-week plan
-  // rebuilt as 10 weeks left weeks 11-20 in place) and would keep the
-  // original created_at, which the week counter reads.
-  await deletePlans(profile.id)
-
-  const saved = []
-  for (const week of described.weeks) {
+  // One bulk write replaces the old plan (db.js replacePlan, AUDIT P4): a
+  // failure leaves the old plan whole instead of half a new one.
+  const rows = described.weeks.map((week) => {
     const { week_number, ...planJson } = week
-    saved.push(
-      await savePlan(profile.id, week_number, {
+    return {
+      week_number,
+      plan_json: {
         ...planJson,
         // Plan-wide facts repeated on each row so any single week can be
         // rendered (and sent to the coach) without loading all of them —
@@ -383,9 +379,10 @@ export async function createInitialPlan(profile, intake = null, answers = {}) {
         ai_described: aiDescribed,
         // The intro belongs to the plan, not a week — stored on week 1 only.
         ...(week_number === 1 ? { intro: withNotices(described.intro, result.notices) } : {}),
-      })
-    )
-  }
+      },
+    }
+  })
+  const saved = await replacePlan(profile.id, rows)
 
   // When the current plan was built (the plan_builds row is what the server counts).
   await markPlanCreated(profile.id)

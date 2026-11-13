@@ -167,3 +167,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - U10 (web only): ErrorBoundary around routes; mobile should add one around the Stack (t.errors.renderFailed).
 - U12: the payments-off 'coming soon' screen needs the end date (t.billing.comingSoon.endedOn), next steps (.next), export, delete and legal links.
 - U15: rebuild flow first screen shows t.onboarding.rebuildReplaces(date of this Monday).
+- P4 (core): createInitialPlan uses replacePlan; deletePlans removed from db.js.

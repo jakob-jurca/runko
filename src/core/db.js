@@ -185,18 +185,31 @@ export async function getCurrentPlan(userId) {
 }
 
 /**
- * Remove every training_plans row for a user.
+ * Replace the runner's whole plan (AUDIT P4). Was: delete everything, then
+ * one upsert per week, so a failure midway left a partial plan with the old
+ * one gone. Now ONE bulk upsert writes every week (a single statement: all
+ * or nothing, the old plan stays if it fails), with created_at reset so the
+ * week counter starts again; only then are old weeks beyond the new length
+ * removed (retried once; a second failure is reported, the new weeks stand).
  *
- * Creating a plan must do this FIRST. savePlan upserts on
- * (user_id, week_number), so rebuilding a 20-week plan as a 10-week one used
- * to overwrite weeks 1-10 and leave weeks 11-20 of the old plan behind — the
- * dashboard and plan overview then read a chimera of both. Deleting also
- * resets created_at, which is what currentWeekNumber() counts from; without
- * it a fresh plan would think the runner was already mid-block.
+ * @param {string} userId
+ * @param {Array<{week_number: number, plan_json: object}>} weeks
+ * @returns {Promise<Array>} the saved rows, by week
  */
-export async function deletePlans(userId) {
-  const { error } = await supabase.from('training_plans').delete().eq('user_id', userId)
+export async function replacePlan(userId, weeks) {
+  const createdAt = new Date().toISOString()
+  const rows = weeks.map((w) => ({ user_id: userId, week_number: w.week_number, plan_json: w.plan_json, created_at: createdAt }))
+  const { data, error } = await supabase
+    .from('training_plans')
+    .upsert(rows, { onConflict: 'user_id,week_number' })
+    .select()
   if (error) throw error
+  const last = Math.max(...weeks.map((w) => w.week_number))
+  const trim = () => supabase.from('training_plans').delete().eq('user_id', userId).gt('week_number', last)
+  let { error: trimError } = await trim()
+  if (trimError) ({ error: trimError } = await trim())
+  if (trimError) throw trimError
+  return (data ?? []).sort((a, b) => a.week_number - b.week_number)
 }
 
 export async function savePlan(userId, weekNumber, planJson) {

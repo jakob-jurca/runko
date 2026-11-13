@@ -63,7 +63,7 @@ Phase 2
 - U9 done in S4 (age step stops under-15 before any write, commit 622587e).
 - U12 done (DECISIONS Q1): trial-ended (payments off) screen: what next + export/delete/sign out (App.jsx:55).
 - U15 done: rebuild screen says current plan is deleted and new starts at week 1 on <date>.
-- P4 todo: plan save atomic (plan.js:361-378): bulk upsert / RPC.
+- P4 done (db.js replacePlan: one bulk upsert with created_at reset, then trim; no RPC needed): plan save atomic (plan.js:361-378): bulk upsert / RPC.
 - F3 todo: second log same date -> block/merge; off-plan runs shown in week list.
 - F8 todo: daily coach line cached per day in localStorage (Dashboard.jsx:158-183).
 Phase 3
