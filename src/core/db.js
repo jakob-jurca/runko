@@ -9,7 +9,7 @@ import { t } from './strings'
 // it did is what left currentWeekNumber calling an undefined startOfWeekISO.
 import { currentWeekNumber, todayISO as todayLocalISO } from './dates.js'
 import { assertAgeAllowed } from './legal.js'
-import { sanitizeText, LIMITS } from './validate.js'
+import { sanitizeText, LIMITS, validateWorkout, userError } from './validate.js'
 
 // ---------- read cache (AUDIT P3) ----------
 // Every visit to Dashboard, Plan, Chat and Log used to refetch all plan weeks
@@ -335,6 +335,30 @@ export async function addWorkout(workout) {
   if (error) throw error
   invalidateReads('workouts', workout.user_id)
   return data
+}
+
+/**
+ * Correct a logged run (AUDIT F1): a typo or the wrong date no longer stays
+ * forever in VDOT, adaptation and the weekly review. Same checks as a new
+ * run (validate.js validateWorkout).
+ */
+export async function updateWorkout(userId, id, fields) {
+  const checked = validateWorkout({ ...fields, user_id: userId })
+  if (!checked.ok) throw userError(checked.message)
+  const { user_id: _u, source: _s, ...patch } = checked.row
+  invalidateReads('workouts', userId)
+  const { data, error } = await supabase.from('workouts').update(patch).eq('id', id).eq('user_id', userId).select().single()
+  if (error) throw error
+  invalidateReads('workouts', userId)
+  return data
+}
+
+/** Remove a logged run, e.g. a double log (AUDIT F1). */
+export async function deleteWorkout(userId, id) {
+  invalidateReads('workouts', userId)
+  const { error } = await supabase.from('workouts').delete().eq('id', id).eq('user_id', userId)
+  if (error) throw error
+  invalidateReads('workouts', userId)
 }
 
 // ---------- chat_messages ----------

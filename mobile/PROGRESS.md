@@ -180,3 +180,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - U13: chat input multi-line, max 1000 characters.
 - V8: chat header should show t.chat.leftHeader(left) instead of the static t.chat.online.
 - V11 (strings only): copy in strings.js has no em-dashes now; mobile picks it up automatically.
+- F1/F2: core db.js updateWorkout(userId, id, fields) / deleteWorkout(userId, id) and core/run-history.js groupByWeek; mobile needs a run history screen with edit/delete (web: src/pages/History.jsx, strings t.history).

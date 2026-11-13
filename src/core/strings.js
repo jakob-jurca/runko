@@ -1238,6 +1238,29 @@ export const t = {
   },
 
   // -------------------------------------------------------------------------
+  // Run history (/teki), edit and delete a logged run (AUDIT F1, F2)
+  // -------------------------------------------------------------------------
+  history: {
+    title: 'Moji teki',
+    link: 'Vsi teki',
+    empty: 'Še ni vpisanih tekov. Vpiši prvega, pa se bo pokazal tukaj.',
+    weekOf: (date) => `Teden od ${date}`,
+    weekTotals: (km, runs) => `${String(km).replace('.', ',')} km, ${runs} ${runs === 1 ? 'tek' : runs === 2 ? 'teka' : runs <= 4 ? 'teki' : 'tekov'}`,
+    missed: 'Izpuščen trening',
+    pace: (p) => `${p}/km`,
+    edit: 'Uredi',
+    save: 'Shrani spremembe',
+    saving: 'Shranjujem…',
+    delete: 'Izbriši tek',
+    deleteTitle: 'Izbrišem ta tek?',
+    deleteBody: 'Tek bo izbrisan iz zgodovine in iz izračunov napredka. Tega ni mogoče razveljaviti.',
+    deleteConfirm: 'Izbriši',
+    deleted: 'Tek je izbrisan.',
+    saved: 'Spremembe so shranjene.',
+    loadMore: 'Pokaži starejše',
+  },
+
+  // -------------------------------------------------------------------------
   // Errors and system messages
   // -------------------------------------------------------------------------
   errors: {

@@ -441,6 +441,9 @@ export default function Dashboard() {
                   </li>
                 ))}
               </ul>
+              <Link to="/teki" className="mt-3 flex min-h-[44px] items-center justify-center text-sm font-medium text-primary-light underline-offset-4 hover:underline">
+                {t.history.link} →
+              </Link>
             </div>
           )}
         </section>
@@ -527,6 +530,10 @@ export default function Dashboard() {
             <Plus size={16} weight="bold" />
             {t.dashboard.logSomethingElse}
           </button>
+          {/* Every run, by week, editable (F1, F2). */}
+          <Link to="/teki" className="mt-3 flex min-h-[44px] items-center justify-center text-sm font-medium text-primary-light underline-offset-4 hover:underline">
+            {t.history.link} →
+          </Link>
 
           {/* Rebuilding is a first-class action, not something buried in
               Settings — goals and circumstances change often. */}

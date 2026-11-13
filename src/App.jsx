@@ -26,6 +26,7 @@ const Chat = lazy(() => import('./pages/Chat'))
 const Log = lazy(() => import('./pages/Log'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Legal = lazy(() => import('./pages/Legal'))
+const History = lazy(() => import('./pages/History'))
 const Paywall = lazy(() => import('./components/Paywall'))
 
 /**
@@ -195,6 +196,14 @@ export default function App() {
             element={
               <Protected>
                 <Log />
+              </Protected>
+            }
+          />
+          <Route
+            path="/teki"
+            element={
+              <Protected>
+                <History />
               </Protected>
             }
           />
