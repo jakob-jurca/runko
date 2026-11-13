@@ -71,7 +71,7 @@ Phase 3
 - P2 done (knowledge in its own 143 kB chunk loaded on the first chat/plan prompt; app-entry 719 -> 578 kB, 178 kB gzip): knowledge-files.js eager glob -> dynamic import inside ai.js.
 - P3 done (30 s read cache in db.js for getPlans/getWorkouts, dropped on every write and on sign-out; one visibility listener; no context store needed): small plan+workout context store, invalidated on write; one visibility listener.
 - P5 done with S8 (control-char regex escaped, sanitizeText wired into db.js writes, age clamp 15): validate.js: escape raw control chars as \u escapes, wire into db.js (if not done in S8).
-- P6 todo: ai-proxy handler tests with fake Supabase (auth, 402, limits, plan build, review claim); callAi ladder; db.js.
+- P6 done in part (tests/deno: 10 ai-proxy handler tests on a fake Supabase via import map, run by npm test when deno exists, `npm run test:functions`). Not done: callAi ladder, createInitialPlan, db.js tests, they need a module mock for supabase.js (larger than S): ai-proxy handler tests with fake Supabase (auth, 402, limits, plan build, review claim); callAi ladder; db.js.
 - P7 todo: ESLint + react-hooks plugin, GitHub Action (npm test + build).
 - P8 todo: debounce Onboarding draft localStorage write.
 - P9 todo: README rewrite from PROGRESS.md.

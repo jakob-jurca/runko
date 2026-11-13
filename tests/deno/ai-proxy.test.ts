@@ -1,0 +1,137 @@
+/**
+ * ai-proxy handler tests (AUDIT P6): the real index.ts against an in-memory
+ * Supabase (fake-supabase.ts, via import_map.json) and a stubbed Groq.
+ *
+ *   deno test --allow-env --import-map=tests/deno/import_map.json tests/deno/
+ *   (npm run test:functions)
+ */
+// deno-lint-ignore-file no-explicit-any
+import { reset, state } from './fake-supabase.ts'
+
+Deno.env.set('GROQ_API_KEY', 'test-key')
+Deno.env.set('SUPABASE_URL', 'https://example.supabase.co')
+Deno.env.set('SUPABASE_SERVICE_ROLE_KEY', 'service')
+Deno.env.set('SUPABASE_ANON_KEY', 'anon')
+
+let handler: (req: Request) => Promise<Response> = () => Promise.reject(new Error('not served'))
+;(Deno as any).serve = (h: any) => {
+  handler = h
+  return { finished: Promise.resolve() }
+}
+await import('../../supabase/functions/ai-proxy/index.ts')
+
+let upstreamCalls = 0
+const realFetch = globalThis.fetch
+globalThis.fetch = ((url: string | URL | Request, init?: RequestInit) => {
+  if (String(url).includes('api.groq.com')) {
+    upstreamCalls++
+    const body = { choices: [{ message: { content: '{"summary":"ok"}' } }] }
+    return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
+  }
+  return realFetch(url as any, init)
+}) as typeof fetch
+
+const USER = { id: 'u1', email: 'a@b.si', created_at: '2026-01-01T00:00:00Z' }
+const future = new Date(Date.now() + 10 * 86_400_000).toISOString()
+const past = new Date(Date.now() - 10 * 86_400_000).toISOString()
+
+function seed({ trialEnd = future, usage = [] as any[], extra = {} as Record<string, any[]> } = {}) {
+  reset({ users: [{ id: 'u1', trial_end: trialEnd }], subscriptions: [], ai_usage: usage, plan_builds: [], weekly_reviews: [], ...extra }, { tok: USER })
+  upstreamCalls = 0
+}
+
+function call(body: Record<string, unknown>, token: string | null = 'tok') {
+  return handler(new Request('https://x/functions/v1/ai-proxy', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Origin: 'https://runko-omega.vercel.app', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    body: JSON.stringify(body),
+  }))
+}
+
+const chat = (content = 'Kako hitro naj tečem?') => ({
+  kind: 'chat', model: 'llama-3.3-70b-versatile', max_tokens: 500,
+  messages: [{ role: 'system', content: 'You are Runko.' }, { role: 'user', content }],
+})
+const recent = (kind: string, n: number) =>
+  Array.from({ length: n }, (_, i) => ({ id: `old-${kind}-${i}`, user_id: 'u1', kind, billable: true, created_at: new Date(Date.now() - 60_000).toISOString() }))
+
+function assert(cond: unknown, msg: string) {
+  if (!cond) throw new Error(msg)
+}
+
+Deno.test('no token: 401, nothing spent', async () => {
+  seed()
+  const res = await call(chat(), null)
+  assert(res.status === 401, `status ${res.status}`)
+  assert(upstreamCalls === 0, 'upstream called')
+})
+
+Deno.test('expired no-card trial: 402', async () => {
+  seed({ trialEnd: past })
+  const res = await call(chat())
+  assert(res.status === 402, `status ${res.status}`)
+  assert(upstreamCalls === 0, 'upstream called')
+})
+
+Deno.test('unknown kind: 400', async () => {
+  seed()
+  const res = await call({ ...chat(), kind: 'essay' })
+  assert(res.status === 400, `status ${res.status}`)
+})
+
+Deno.test('a normal chat call: 200, one usage row, one upstream call, CORS for the app only', async () => {
+  seed()
+  const res = await call(chat())
+  assert(res.status === 200, `status ${res.status}`)
+  assert(upstreamCalls === 1, 'upstream not called once')
+  assert(state.tables.ai_usage.length === 1, 'usage not recorded')
+  assert(res.headers.get('Access-Control-Allow-Origin') === 'https://runko-omega.vercel.app', 'cors')
+})
+
+Deno.test('S6: chat input over 30,000 characters: 413', async () => {
+  seed()
+  const res = await call(chat('x'.repeat(30_001)))
+  assert(res.status === 413, `status ${res.status}`)
+  assert(upstreamCalls === 0, 'upstream called')
+})
+
+Deno.test('S7: over the hourly limit: 429 and the refused call leaves no row', async () => {
+  seed({ usage: recent('chat', 30) })
+  const res = await call(chat())
+  assert(res.status === 429, `status ${res.status}`)
+  assert(state.tables.ai_usage.length === 30, `rows ${state.tables.ai_usage.length}`)
+  assert(upstreamCalls === 0, 'upstream called')
+})
+
+Deno.test('S7: a burst cannot pass the limit together', async () => {
+  seed({ usage: recent('chat', 29) })
+  const results = await Promise.all([call(chat()), call(chat()), call(chat())])
+  const ok = results.filter((r) => r.status === 200).length
+  assert(ok <= 1, `${ok} calls passed a limit with room for one`)
+})
+
+Deno.test('U6: memory calls do not count against the hourly limit', async () => {
+  seed({ usage: recent('memory', 40) })
+  const res = await call(chat())
+  assert(res.status === 200, `chat refused after memory calls: ${res.status}`)
+  seed({ usage: recent('chat', 30) })
+  const mem = await call({ ...chat('Tečem samo zjutraj.'), kind: 'memory', response_format: { type: 'json_object' } })
+  assert(mem.status === 200, `memory refused by the hourly limit: ${mem.status}`)
+})
+
+Deno.test('plan without a reserved build: 403, usage row removed', async () => {
+  seed()
+  const res = await call({ ...chat(), kind: 'plan', response_format: { type: 'json_object' } })
+  assert(res.status === 403, `status ${res.status}`)
+  assert(state.tables.ai_usage.length === 0, 'refused plan call kept its usage row')
+})
+
+Deno.test('weekly review: the second claim for a week is refused (409)', async () => {
+  seed()
+  const body = { ...chat('pregled'), kind: 'review', response_format: { type: 'json_object' } }
+  const first = await call(body)
+  assert(first.status === 200, `first ${first.status}`)
+  const second = await call(body)
+  assert(second.status === 409, `second ${second.status}`)
+  assert(upstreamCalls === 1, 'review generated twice')
+})
