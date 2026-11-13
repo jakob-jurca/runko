@@ -178,3 +178,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - U8: onboarding name+age+weight on one screen, weight optional, 'Korak N od M' (t.onboarding.stepOf).
 - U11: settings 'Račun in podatki' block; core/auth-flows.js signOutEverywhere(client); support e-mail from config.
 - U13: chat input multi-line, max 1000 characters.
+- V8: chat header should show t.chat.leftHeader(left) instead of the static t.chat.online.

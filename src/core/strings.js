@@ -266,7 +266,8 @@ export const t = {
   chat: {
     retry: 'Poskusi znova',
     title: 'Trener Runko',
-    online: '● na voljo',
+    online: '● na voljo', // mobile only; the web header shows leftHeader (AUDIT V8)
+    leftHeader: (n) => `Danes še ${n} ${slPlural(n, ['sporočilo', 'sporočili', 'sporočila', 'sporočil'])}`,
     placeholder: 'Vprašaj trenerja…',
     send: 'Pošlji',
     loadEarlier: 'Naloži starejša sporočila',

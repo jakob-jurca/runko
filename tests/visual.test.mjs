@@ -40,4 +40,9 @@ console.log('\n=== V7: skeletons, not spinners, while screens load ===')
 check('Chat loads with a skeleton', /if \(loading\) return <ChatSkeleton \/>/.test(src[path.join('src', 'pages', 'Chat.jsx')]))
 check('Plan loads with a skeleton', /if \(loading\) return <PlanSkeleton \/>/.test(src[path.join('src', 'pages', 'Plan.jsx')]))
 
+console.log('\n=== V8: no fake online status ===')
+const chatV = src[path.join('src', 'pages', 'Chat.jsx')]
+check('Chat header does not claim "online"', !/t\.chat\.online/.test(chatV))
+check('header shows messages left when there is a limit', /left !== null && <p[^>]*>\{t\.chat\.leftHeader\(left\)\}/.test(chatV))
+
 export default summary('visual')

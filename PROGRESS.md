@@ -96,7 +96,7 @@ Phase 5
 - V5 done: text-zinc-600 -> zinc-400/500 for readable text.
 - V6 skipped: DECISIONS Q8 (phone-first, desktop as fallback).
 - V7 done (components/Skeletons.jsx): skeletons for Chat and Plan.
-- V8 todo: remove fake "online" status in Chat header (or show messages left).
+- V8 done (header shows t.chat.leftHeader; t.chat.online kept for mobile): remove fake "online" status in Chat header (or show messages left).
 - V9 todo: fade-up only on first load per session.
 - V10 todo: og:image /og-image.png add the image (public/).
 - V11 todo: em-dashes in strings.js -> commas/full stops (app strings only).

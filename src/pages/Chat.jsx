@@ -249,7 +249,8 @@ export default function Chat() {
         <img src="/runko.svg" alt="" className="h-10 w-10 rounded-xl" />
         <div className="min-w-0 flex-1">
           <h1 className="text-base font-semibold leading-tight">{t.chat.title}</h1>
-          <p className="text-xs text-emerald-300/90">{t.chat.online}</p>
+          {/* No fake "online" status (V8): what is real is today's message count. */}
+          {left !== null && <p className="text-xs text-zinc-400">{t.chat.leftHeader(left)}</p>}
         </div>
         {messages.length > 0 && (
           <button
