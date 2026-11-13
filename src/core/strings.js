@@ -189,6 +189,10 @@ export const t = {
   // Workout card
   // -------------------------------------------------------------------------
   workout: {
+    move: 'Prestavi na drug dan',
+    moveTo: 'Na kateri prost dan tega tedna?',
+    moveNotAllowed: 'Tega treninga ni mogoče prestaviti na ta dan.',
+    moved: (day) => `Trening je prestavljen na ${day}.`,
     offPlanRun: (km) => `Tek izven načrta: ${String(km).replace('.', ',')} km`,
     distance: 'Dolžina',
     time: 'Čas',

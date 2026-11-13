@@ -14,7 +14,8 @@ import {
 import { weekdayDateSl } from '../core/dates'
 import { plannedWorkoutRow } from '../core/logging'
 import { motivationalMessage } from '../core/ai'
-import { adaptCurrentWeekIfNeeded, getHydratedPlans } from '../core/plan'
+import { adaptCurrentWeekIfNeeded, getHydratedPlans, moveSessionInWeek } from '../core/plan'
+import { moveTargets } from '../core/planning/move.js'
 import { PHASE_INTENT } from '../core/periodization'
 import { phaseStyle } from './Plan'
 import { trialDaysLeft, isTrial, planBuildNote } from '../core/subscription'
@@ -237,6 +238,23 @@ export default function Dashboard() {
   const todayIndex = Array.from({ length: 7 }, (_, i) => addDaysISO(currentStart, i)).indexOf(today)
   const todayDay = !planEnded && todayIndex >= 0 ? currentPlan?.plan_json?.days?.[todayIndex] ?? null : null
 
+  // Move a session within the current week (F4): which free days it may go to.
+  const currentDates = Array.from({ length: 7 }, (_, i) => addDaysISO(currentStart, i))
+  const moveCtx = { dates: currentDates, today, logged: loggedDates }
+  const moveOptionsFor = (i) =>
+    currentPlan?.plan_json?.days && !planEnded
+      ? moveTargets(currentPlan.plan_json.days, i, moveCtx).map((to) => ({ index: to, label: weekdayDateSl(currentDates[to]) }))
+      : []
+  const moveTo = async (from, to) => {
+    setLogError('')
+    try {
+      const saved = await moveSessionInWeek(profile, currentWeek, from, to, moveCtx)
+      setPlans((prev) => prev.map((row) => (row.week_number === saved.week_number ? saved : row)))
+    } catch (err) {
+      setLogError(err.userFacing ? err.message : friendlyError(err))
+    }
+  }
+
   if (loading) return <DashboardSkeleton />
   if (loadError) {
     return (
@@ -285,6 +303,8 @@ export default function Dashboard() {
             offPlanRun={todayDay.type === 'rest' ? todaysRun ?? null : null}
             defaultOpen={!loggedDates.has(today)}
             featured
+            moveOptions={moveOptionsFor(todayIndex)}
+            onMove={(to) => moveTo(todayIndex, to)}
           />
         </section>
       )}
@@ -514,6 +534,8 @@ export default function Dashboard() {
                   onQuickLog={quickLog}
                   quickLogging={quickLoggingDay === day.day}
                   offPlanRun={day.type === 'rest' ? workouts.find((w) => w.date === dayDates[i] && Number(w.distance) > 0) ?? null : null}
+                  moveOptions={isCurrentWeek ? moveOptionsFor(i) : []}
+                  onMove={isCurrentWeek ? (to) => moveTo(i, to) : undefined}
                 />
               ))}
             </div>

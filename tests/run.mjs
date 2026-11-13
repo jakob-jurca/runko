@@ -54,6 +54,7 @@ const SUITES = [
   './ui-states.test.mjs',
   './visual.test.mjs',
   './run-history.test.mjs',
+  './move.test.mjs',
   './memory-signals.test.mjs',
   './functions.test.mjs',
   './rls-schema.test.mjs',

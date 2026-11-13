@@ -118,7 +118,11 @@ export default function WorkoutCard({
   offPlanRun = null,
   defaultOpen = false,
   featured = false,
+  moveOptions = [],
+  onMove,
 }) {
+  const [moving, setMoving] = useState(false)
+  const [moveBusy, setMoveBusy] = useState(false)
   const navigate = useNavigate()
   const [open, setOpen] = useState(defaultOpen)
   const isRest = day.type === 'rest'
@@ -311,6 +315,47 @@ export default function WorkoutCard({
               </div>
             )}
           </>
+        )}
+
+        {/* Move to a free day this week (F4): code only, no AI adaptation. */}
+        {onMove && moveOptions.length > 0 && !completed && !locked && (
+          <div className="mt-2">
+            {!moving ? (
+              <button
+                onClick={() => setMoving(true)}
+                className="flex min-h-[40px] w-full items-center justify-center rounded-full text-sm font-medium text-zinc-400 transition hover:text-zinc-200"
+              >
+                {t.workout.move}
+              </button>
+            ) : (
+              <div className="rounded-xl bg-canvas/70 p-4">
+                <p className="text-sm text-zinc-300">{t.workout.moveTo}</p>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {moveOptions.map((o) => (
+                    <button
+                      key={o.index}
+                      disabled={moveBusy}
+                      onClick={async () => {
+                        setMoveBusy(true)
+                        try {
+                          await onMove(o.index)
+                        } finally {
+                          setMoveBusy(false)
+                          setMoving(false)
+                        }
+                      }}
+                      className="min-h-[40px] rounded-full bg-surface-raised px-4 text-sm font-medium text-zinc-200 ring-1 ring-inset ring-white/10 transition hover:ring-primary/50 disabled:opacity-50"
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                  <button onClick={() => setMoving(false)} className="min-h-[40px] px-3 text-sm text-zinc-400 hover:text-zinc-200">
+                    {t.common.cancel}
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
         )}
       </div>
     </article>

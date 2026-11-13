@@ -103,7 +103,7 @@ Phase 5
 Phase 6
 - F1 done (db.js updateWorkout/deleteWorkout; editor on /teki): edit/delete logged run (db.js updateWorkout/deleteWorkout + UI).
 - F2 done (/teki, src/pages/History.jsx + core/run-history.js; linked from the Dashboard, nav stays 4 items per Q4): run history list with weekly totals, reachable from nav/Dashboard.
-- F4 todo: move a session to another day in the same week (planning/days.js spacing), no AI.
+- F4 done (core/planning/move.js rules + plan.js moveSessionInWeek; "Prestavi na drug dan" on current-week cards, no AI call): move a session to another day in the same week (planning/days.js spacing), no AI.
 - F5 todo: Settings: name, age, weight editable in place.
 - F9 todo: BlockEndCard for finished race plans.
 - F10 todo: manifest.webmanifest + icons.

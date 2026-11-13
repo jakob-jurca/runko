@@ -26,6 +26,8 @@ import { describePlanSkeleton, adaptWeeklyPlan, writeWeeklyReview } from './ai'
 import { runPlanningPipeline } from './planning/index.js'
 import { withNotices } from './planning/explain.js'
 import { enforceWeekRules, isAdaptable } from './planning/guard.js'
+import { moveSession, moveTargets } from './planning/move.js'
+import { t } from './strings.js'
 import {
   enrichDays,
   pacesFromVdot,
@@ -572,6 +574,26 @@ export async function undoHealthBreak(profile, plans, breakRow) {
 // ---------------------------------------------------------------------------
 // Weekly progress review (Pro and trial) — core/weekly-review.js
 // ---------------------------------------------------------------------------
+
+/**
+ * Move one session to another day of the same week (AUDIT F4). Pure code,
+ * no AI call: works on the stored week (not the hydrated copy) so nothing
+ * derived is written back, and refuses a move moveTargets() does not allow.
+ *
+ * @returns {Promise<object>} the saved week, hydrated for rendering
+ */
+export async function moveSessionInWeek(profile, weekNumber, from, to, ctx) {
+  const rows = await getPlans(profile.id, { fresh: true })
+  const row = rows.find((r) => r.week_number === weekNumber)
+  const days = row?.plan_json?.days
+  if (!days || !moveTargets(days, from, ctx).includes(to)) {
+    const err = new Error(t.workout.moveNotAllowed)
+    err.userFacing = true
+    throw err
+  }
+  const saved = await savePlan(profile.id, weekNumber, { ...row.plan_json, days: moveSession(days, from, to) })
+  return hydratePlans([saved], profile)[0]
+}
 
 /**
  * Last week's review, read or (once) written. See core/weekly-review.js
