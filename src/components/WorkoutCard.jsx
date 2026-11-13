@@ -180,10 +180,11 @@ export default function WorkoutCard({
     <article
       className={`relative overflow-hidden rounded-card bg-surface ring-1 ring-inset transition animate-fade-up ${
         isToday ? 'ring-primary/50' : 'ring-surface-line'
-      } ${completed || locked ? 'opacity-60' : ''}`}
+      } ${locked ? 'opacity-60' : ''}`}
       style={{ animationDelay: `${index * 40}ms` }}
     >
-      <span className={`absolute inset-y-0 left-0 w-1 ${style.rail}`} aria-hidden />
+      {/* Done work stays readable (V2): only the rail goes quiet; locked weeks are dimmed. */}
+      <span className={`absolute inset-y-0 left-0 w-1 ${completed ? 'bg-emerald-500/50' : style.rail}`} aria-hidden />
 
       <div className="p-5 pl-6">
         {/* header: date, type, title, state */}

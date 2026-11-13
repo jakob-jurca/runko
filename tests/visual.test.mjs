@@ -18,4 +18,9 @@ for (const [f, s] of Object.entries(src)) {
   check(`${f}: only rounded-xl / rounded-card / rounded-full (and tails)`, !/rounded-(sm|md|lg|2xl|3xl)\b/.test(s.replace(/rounded-(tl|tr|bl|br)-md/g, '')))
 }
 
+console.log('\n=== V2: done is not disabled ===')
+const card = src[path.join('src', 'components', 'WorkoutCard.jsx')]
+check('only locked cards are dimmed', /\$\{locked \? 'opacity-60' : ''\}/.test(card) && !/completed \|\| locked \? 'opacity-60'/.test(card))
+check('a done card gets a muted rail instead', /completed \? 'bg-emerald-500\/50' : style\.rail/.test(card))
+
 export default summary('visual')
