@@ -312,7 +312,7 @@ function beginnerToRace(ctx, { runPace, ladder }) {
   }
 }
 
-function deadlineBeginner(ctx, assessment, feasibility) {
+function deadlineBeginner(ctx, assessment) {
   const total = ctx.goal.weeksToEvent ?? 12
   const walkBreaks = Boolean(ctx.adopted.walk_breaks) || (ctx.goal.distanceKm ?? 0) <= 10
   if (assessment.band === 'none') {
@@ -657,7 +657,7 @@ export function buildPlan(scenario, inputs, assessment, feasibility, restriction
     built = { unit: 'time', weeks: ctx.blockWeeks ? walking.slice(0, ctx.blockWeeks) : walking }
   } else switch (scenario) {
     case 'complete_beginner': built = completeBeginner(ctx); break
-    case 'beginner_with_deadline': built = deadlineBeginner(ctx, assessment, feasibility); break
+    case 'beginner_with_deadline': built = deadlineBeginner(ctx, assessment); break
     case 'recreational': built = recreational(ctx); break
     case 'maintenance': built = maintenance(ctx, assessment); break
     case 'short_race':

@@ -10,6 +10,7 @@ if (probe.status !== 0) {
   result = { name: 'functions', passes: 0, failures: [], skipped: 'deno is not installed' }
 } else {
   const run = spawnSync('deno', args, { encoding: 'utf8', shell: process.platform === 'win32' })
+  // eslint-disable-next-line no-control-regex -- ANSI colour codes
   const out = `${run.stdout}${run.stderr}`.replace(/\x1b\[[0-9;]*m/g, '')
   console.log('\nEdge Function handlers (Deno)')
   const lines = out.split('\n').filter((l) => / \.\.\. (ok|FAILED)/.test(l))

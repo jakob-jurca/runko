@@ -3,7 +3,7 @@
 import {
   parseDuration, formatDuration, raceTimeForVdot,
   targetTimeFromParts, targetTimeToParts, targetTimeHasSeconds, targetPaceCheck, assessGoal, peakLongRunKm,
-  buildPlanSkeleton, mergeProfileConstraints, currentWeeklyVolume, DAYS,
+  buildPlanSkeleton, mergeProfileConstraints, currentWeeklyVolume,
 } from '../src/core/periodization.js'
 import { check, near, summary } from './harness.mjs'
 

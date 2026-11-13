@@ -22,7 +22,7 @@
  * that a population rule rules out (a teenager's longest race, a marathon on
  * two days a week) cannot be overridden.
  */
-import { assessGoal, raceTimeForVdot, predictRaceTime, DAYS } from '../periodization.js'
+import { assessGoal, predictRaceTime, DAYS } from '../periodization.js'
 import { SCENARIO_RULES, GENTLE_START_AGE } from './rules.js'
 import { weeksNeeded } from './progression.js'
 import { effectiveRunDays, isFirstMarathon } from './classify.js'

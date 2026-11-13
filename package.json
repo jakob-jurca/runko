@@ -10,7 +10,8 @@
     "test": "node tests/run.mjs",
     "verify:bundle": "node scripts/verify-bundle.mjs",
     "audit:rls": "node tests/rls-live.test.mjs",
-    "test:functions": "deno test --no-check --allow-env --allow-net --no-lock --import-map=tests/deno/import_map.json tests/deno/"
+    "test:functions": "deno test --no-check --allow-env --allow-net --no-lock --import-map=tests/deno/import_map.json tests/deno/",
+    "lint": "eslint src tests scripts"
   },
   "dependencies": {
     "@fontsource-variable/geist": "^5.3.0",
@@ -22,8 +23,13 @@
     "react-router-dom": "^6.26.2"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.20",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "globals": "^17.14.0",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.13",
     "vite": "^5.4.8"

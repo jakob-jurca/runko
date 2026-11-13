@@ -41,6 +41,7 @@ export function sanitizeText(value, max = LIMITS.notes) {
   if (value === null || value === undefined) return null
   const cleaned = String(value)
     // C0/C1 controls and zero-width characters, keeping \n and \t
+    // eslint-disable-next-line no-control-regex -- stripping control characters is the point
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u200B-\u200F\u2028\u2029\uFEFF]/g, '')
     .replace(/[ \t]+/g, ' ')
     .replace(/\n{3,}/g, '\n\n')

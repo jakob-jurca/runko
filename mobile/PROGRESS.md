@@ -172,3 +172,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - F8: cache the daily coach line per runner per day in persistent storage (AsyncStorage), not per session.
 - P2 (core): ai.js imports ./knowledge dynamically; Metro supports import(), verify a chat on device.
 - P3 (core): getPlans/getWorkouts cache 30 s and accept { fresh: true }; call clearReadCache() on sign-out in mobile AuthContext.
+- P7 (core): unused params removed (describePlanSkeleton no longer takes memories; defaultWhy(day)); Plan screen load failure shows t.dashboard.loadFailed + retry.

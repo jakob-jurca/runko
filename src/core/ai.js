@@ -773,7 +773,7 @@ export function mergeDescriptions(skeleton, ai = {}) {
       // The race-day guidance of a plan built against advice is the app's
       // own, never the model's: run-walk and a conservative pace.
       if (day.type === 'race' && day.against_advice) {
-        return { ...day, purpose: defaultPurpose(day), how: defaultHow(day), why: defaultWhy(day, week) }
+        return { ...day, purpose: defaultPurpose(day), how: defaultHow(day), why: defaultWhy(day) }
       }
 
       return {
@@ -782,7 +782,7 @@ export function mergeDescriptions(skeleton, ai = {}) {
         purpose: clean(shape?.purpose, 90) || defaultPurpose(day),
         // "Kako izvesti" and "Zakaj ta trening" on the card.
         how: clean(shape?.how, 300) || defaultHow(day),
-        why: withRecoveryNote(clean(shape?.why, 300) || defaultWhy(day, week), week),
+        why: withRecoveryNote(clean(shape?.why, 300) || defaultWhy(day), week),
       }
     })
 
@@ -813,20 +813,6 @@ function cleanText(s, max = 300) {
 // Fallbacks — a complete, readable plan even with no AI at all
 // ---------------------------------------------------------------------------
 
-const TYPE_SL = {
-  easy: 'lahkoten tek',
-  long: 'dolgi tek',
-  tempo: 'tempo tek',
-  interval: 'intervali',
-  repetition: 'ponovitve',
-  cross: 'nadomestna vadba',
-  race: 'tekma',
-  rest: 'počitek',
-  walk_run: 'hoja-tek',
-  walk: 'hitra hoja',
-  time_trial: 'preizkus na 5 km',
-}
-
 function defaultHow(day) {
   if (day.type === 'rest') return 'Počitek. Danes brez teka — telo dela svoje.'
   if (day.type === 'race' && day.against_advice) {
@@ -856,7 +842,7 @@ function defaultHow(day) {
   return `${parts.join('; ')}.`
 }
 
-function defaultWhy(day, week) {
+function defaultWhy(day) {
   if (day.type === 'race' && day.against_advice) {
     return 'Priprava je bila krajša, kot bi bilo varno za tek v celoti. Izmenjava teka in hoje ter zadržan tempo sta način, da prideš do cilja brez poškodbe.'
   }
@@ -1045,7 +1031,7 @@ function paceLabel(minPerKm) {
  *
  * @returns {Promise<{weeks: Array, warnings: string[], intro: string, described: boolean}>}
  */
-export async function describePlanSkeleton(skeleton, { profile = {}, memories = [], language = 'sl', buildId = null } = {}) {
+export async function describePlanSkeleton(skeleton, { profile = {}, language = 'sl', buildId = null } = {}) {
   const constraints = skeleton.constraints || {}
   const languageName = language === 'sl' ? 'Slovenian' : 'English'
   const shapes = planShapes(skeleton)

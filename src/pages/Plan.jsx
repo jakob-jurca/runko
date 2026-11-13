@@ -41,20 +41,28 @@ export default function Plan() {
   const [loading, setLoading] = useState(true)
   const [openWeek, setOpenWeek] = useState(null)
   const [healthBreak, setHealthBreak] = useState(null)
+  // A failed load is not "no plan" (same bug as the Dashboard, U4).
+  const [loadError, setLoadError] = useState(false)
+  const [reloadKey, setReloadKey] = useState(0)
 
   useEffect(() => {
     let cancelled = false
+    setLoading(true)
+    setLoadError(false)
     getActiveBreak(profile.id)
       .then((b) => !cancelled && setHealthBreak(b))
       .catch(() => {})
     getHydratedPlans(profile)
       .then((rows) => !cancelled && setPlans(rows))
-      .catch((err) => console.error(err))
+      .catch((err) => {
+        console.error(err)
+        if (!cancelled) setLoadError(true)
+      })
       .finally(() => !cancelled && setLoading(false))
     return () => {
       cancelled = true
     }
-  }, [profile.id])
+  }, [profile, reloadKey])
 
   const currentWeek = useMemo(() => currentWeekNumber(plans), [plans])
 
@@ -98,6 +106,16 @@ export default function Plan() {
   // Paces and VDOT mean nothing to someone still learning to run.
   const hasWalkRun = plans.some((row) => row.plan_json?.unit === 'time')
   if (loading) return <FullScreenSpinner />
+  if (loadError) {
+    return (
+      <main className="mx-auto flex min-h-[70dvh] max-w-md flex-col items-center justify-center px-6 text-center">
+        <p className="text-sm leading-relaxed text-zinc-300">{t.dashboard.loadFailed}</p>
+        <button onClick={() => setReloadKey((k) => k + 1)} className="btn-primary mt-6">
+          {t.auth.retry}
+        </button>
+      </main>
+    )
+  }
 
   if (!weeks.length) {
     return (

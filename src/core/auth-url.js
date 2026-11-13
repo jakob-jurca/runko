@@ -78,7 +78,7 @@ export function sessionAuthMethods(session) {
     const payload = String(session?.access_token || '').split('.')[1]
     if (!payload) return []
     const b64 = payload.replace(/-/g, '+').replace(/_/g, '/')
-    const json = typeof atob === 'function' ? atob(b64) : Buffer.from(b64, 'base64').toString('binary')
+    const json = typeof atob === 'function' ? atob(b64) : globalThis.Buffer.from(b64, 'base64').toString('binary')
     const amr = JSON.parse(json).amr
     if (!Array.isArray(amr)) return []
     return amr.map((m) => (typeof m === 'string' ? m : m?.method)).filter(Boolean)

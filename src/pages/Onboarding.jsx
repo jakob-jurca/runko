@@ -151,7 +151,7 @@ export default function Onboarding() {
   const [goalMain, setGoalMain] = useState(seed ? seed.main : saved.goalMain || '')
   const [goalSecondary, setGoalSecondary] = useState(seed ? seed.secondary : saved.goalSecondary || '')
   const [blockWeeks, setBlockWeeks] = useState(seed?.weeks || saved.blockWeeks || 8)
-  const [blockLevel, setBlockLevel] = useState(seed?.next === 'repeat' ? seed.level : saved.blockLevel || 1)
+  const [blockLevel] = useState(seed?.next === 'repeat' ? seed.level : saved.blockLevel || 1)
   const [name, setName] = useState(prefill(saved.name, prof.name))
   const [age, setAge] = useState(prefill(saved.age, prof.age))
   const [weight, setWeight] = useState(prefill(saved.weight, prof.weight))

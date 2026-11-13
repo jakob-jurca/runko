@@ -7,7 +7,7 @@
  */
 import {
   pacesFromVdot, estimateVdot, formatPace, buildPlanSkeleton,
-  assignPhases, assignRecoveryWeeks, buildVolumeCurve, buildLongRunCurve,
+  assignPhases, assignRecoveryWeeks, buildLongRunCurve,
   peakVolumeCap, peakLongRunKm, MIN_PLAUSIBLE_PACE, MAX_PLAUSIBLE_PACE,
   PACE_INTENSITIES, VDOT_MAX,
 } from '../src/core/periodization.js'

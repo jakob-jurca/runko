@@ -72,7 +72,7 @@ Phase 3
 - P3 done (30 s read cache in db.js for getPlans/getWorkouts, dropped on every write and on sign-out; one visibility listener; no context store needed): small plan+workout context store, invalidated on write; one visibility listener.
 - P5 done with S8 (control-char regex escaped, sanitizeText wired into db.js writes, age clamp 15): validate.js: escape raw control chars as \u escapes, wire into db.js (if not done in S8).
 - P6 done in part (tests/deno: 10 ai-proxy handler tests on a fake Supabase via import map, run by npm test when deno exists, `npm run test:functions`). Not done: callAi ladder, createInitialPlan, db.js tests, they need a module mock for supabase.js (larger than S): ai-proxy handler tests with fake Supabase (auth, 402, limits, plan build, review claim); callAi ladder; db.js.
-- P7 todo: ESLint + react-hooks plugin, GitHub Action (npm test + build).
+- P7 done (eslint.config.js: recommended + react-hooks, `npm run lint` clean; .github/workflows/ci.yml lint+test+build; lint fixes removed dead code: TYPE_SL, unused params/imports; Plan.jsx failed load now shows error + retry like U4): ESLint + react-hooks plugin, GitHub Action (npm test + build).
 - P8 todo: debounce Onboarding draft localStorage write.
 - P9 todo: README rewrite from PROGRESS.md.
 - P10 todo: pg_cron monthly prune ai_usage/plan_builds > 90 days (keep newest build per user).
