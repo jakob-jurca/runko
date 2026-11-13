@@ -179,3 +179,4 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - U11: settings 'Račun in podatki' block; core/auth-flows.js signOutEverywhere(client); support e-mail from config.
 - U13: chat input multi-line, max 1000 characters.
 - V8: chat header should show t.chat.leftHeader(left) instead of the static t.chat.online.
+- V11 (strings only): copy in strings.js has no em-dashes now; mobile picks it up automatically.

@@ -55,7 +55,7 @@ export const t = {
     today: 'danes',
     current: 'trenutni',
     optional: 'neobvezno',
-    notSet: '—',
+    notSet: '-',
   },
 
   // -------------------------------------------------------------------------
@@ -154,7 +154,7 @@ export const t = {
     greetingEvening: 'Dober večer',
     runnerFallback: 'tekač',
     coachSays: 'Trener Runko pravi',
-    trialLeft: (n) => `Premium preizkus — še ${n} dni`,
+    trialLeft: (n) => `Premium preizkus: še ${n} dni`,
     thisWeek: 'Ta teden',
     trainingPlan: 'Načrt treninga',
     weekOf: (a, b) => `Teden ${a} od ${b}`,
@@ -166,12 +166,12 @@ export const t = {
     targetThisWeek: (km) => `Cilj ta teden: ${km} km`,
     targetThisWeekTime: (min) => `Cilj ta teden: ${min} min teka in hoje`,
     fullPlan: 'Cel načrt',
-    emptyWeek: 'Ta teden nima treningov — izberi drug teden ali vpiši tek.',
+    emptyWeek: 'Ta teden nima treningov, izberi drug teden ali vpiši tek.',
     noPlanTitle: 'Načrta še ni',
     noPlanBody:
       'Povej trenerju nekaj o svojem teku in sestavil ti bo načrt okoli tvojega cilja, tempa in tedna.',
     createPlan: 'Sestavi mi načrt',
-    orLogRun: 'Ali pa samo vpiši tek — to deluje že zdaj',
+    orLogRun: 'Ali pa samo vpiši tek, to deluje že zdaj',
     recentRuns: 'Zadnji teki',
     missedWorkout: 'Izpuščen trening',
     logSomethingElse: 'Vpiši drug tek',
@@ -225,7 +225,7 @@ export const t = {
     summary: (weeks, km) => `${weeks} tednov · ${km} km skupaj`,
     summaryTime: (weeks, hours) => `${weeks} tednov · približno ${hours} ur teka in hoje`,
     rangeNote:
-      'Številke so okvirne. Tempo in utrip sta razpona, ne točni cilji — manjša odstopanja so povsem v redu. Teren, veter in počutje vsak dan malo premaknejo.',
+      'Številke so okvirne. Tempo in utrip sta razpona, ne točni cilji, manjša odstopanja so povsem v redu. Teren, veter in počutje vsak dan malo premaknejo.',
     rangeNoteStrong: 'okvirne',
     yourPaces: 'Tvoji trenažni tempi',
     weeklyVolume: 'Tedenski obseg',
@@ -277,7 +277,7 @@ export const t = {
       `Živjo${name ? ', ' + name : ''}! Sem tvoj trener. Vprašaj me karkoli o treningu, tempu, regeneraciji ali pripravi na tekmo. 🔥`,
     suggestions: [
       'Kako naj razporedim tempo na dolgem teku?',
-      'Noge so težke — naj vseeno tečem?',
+      'Noge so težke, naj vseeno tečem?',
       'Kaj naj pojem pred jutranjim tekom?',
     ],
     // The coach's answer to anything that is not about running (coach-prompt.js).
@@ -289,7 +289,7 @@ export const t = {
     clearBody: 'To izbriše vsa sporočila med tabo in trenerjem. Dejanja ni mogoče razveljaviti.',
     clearKeepsMemoryStrong: 'Kar si trener zapomni o tebi, ostane.',
     clearKeepsMemory:
-      'Tvoje poškodbe, urnik in preference ostanejo nespremenjeni — lahko jih kadarkoli pregledaš ali izbrišeš v nastavitvah.',
+      'Tvoje poškodbe, urnik in preference ostanejo nespremenjeni, lahko jih kadarkoli pregledaš ali izbrišeš v nastavitvah.',
     clearConfirm: 'Počisti pogovor',
     clearing: 'Čistim…',
   },
@@ -321,7 +321,7 @@ export const t = {
     adapted: '📋 Trener je to opazil in prilagodil naslednji teden.',
     backToDashboard: 'Nazaj na pregled',
     fallbackReaction: 'Tek shranjen. Kar tako naprej! 💪',
-    fallbackMissed: 'Zabeleženo. En izpuščen tek še nikogar ni ustavil — prilagodimo in gremo naprej.',
+    fallbackMissed: 'Zabeleženo. En izpuščen tek še nikogar ni ustavil, prilagodimo in gremo naprej.',
     efforts: [
       { v: 1, label: 'Zelo lahko', emoji: '😌' },
       { v: 2, label: 'Lahko', emoji: '🙂' },
@@ -343,9 +343,9 @@ export const t = {
     thoroughTitle: 'Temeljita priprava',
     thoroughBadge: 'Priporočeno',
     thoroughDesc:
-      '~5 min. Deli svoje zadnje teke — načrt ti ustreza od prvega dne.',
+      '~5 min. Deli svoje zadnje teke, načrt ti ustreza od prvega dne.',
     quickTitle: 'Hitra priprava',
-    quickDesc: '~1 min. Samo osnove — trenerju lahko poveš več kasneje.',
+    quickDesc: '~1 min. Samo osnove, trenerju lahko poveš več kasneje.',
 
     nameTitle: 'Najprej osnovno',
     nameQuestion: 'Kako naj te trener kliče?',
@@ -365,7 +365,7 @@ export const t = {
     ],
 
     goalTitle: 'Za kaj treniraš?',
-    goalSubtitle: 'Izberi razdaljo — katerokoli. Gumbi so samo bližnjice.',
+    goalSubtitle: 'Izberi razdaljo, katerokoli. Gumbi so samo bližnjice.',
     targetDistance: 'Ciljna razdalja',
     distancePlaceholder: 'ali vpiši poljubno razdaljo, npr. 15',
     when: 'Kdaj?',
@@ -380,7 +380,7 @@ export const t = {
     paceTooFast: (pace) =>
       `Hm, ${pace}/km je hitreje od svetovnih rekorderjev. Preveri, prosim, ali so ure in minute v pravih poljih.`,
     paceTooSlow: (pace) =>
-      `${pace}/km je bolj hoja kot tek. Preveri, prosim, ali si čas vpisal/a prav — če je, je čisto v redu.`,
+      `${pace}/km je bolj hoja kot tek. Preveri, prosim, ali si čas vpisal/a prav, če je, je čisto v redu.`,
     pickDistanceFirst: 'Najprej izberi ciljno razdaljo.',
 
     experienceTitle: 'Od kod začenjaš?',
@@ -389,7 +389,7 @@ export const t = {
     select: 'Izberi…',
     weeklyVolume: 'Običajen tedenski obseg',
     longestRun: 'Najdaljši nedavni tek',
-    experienceHint: 'Nisi prepričan? Pusti prazno — trener bo ocenil iz tvojih tekov.',
+    experienceHint: 'Nisi prepričan? Pusti prazno, trener bo ocenil iz tvojih tekov.',
     experienceOptions: [
       { months: 0, label: 'Še nikoli nisem tekel/a' },
       { months: 2, label: 'Šele začenjam (manj kot 3 mesece)' },
@@ -406,19 +406,19 @@ export const t = {
     noDaysPicked: 'Pusti vse izklopljene in trener izbere dneve.',
     daysAvailable: (n) => `${n} dni na voljo.`,
     daysConflict: (picked, wanted) =>
-      `Izbral si ${picked} ${picked === 1 ? 'dan' : 'dni'}, želiš pa ${wanted} tekov na teden — trener bo uporabil ${picked}.`,
+      `Izbral si ${picked} ${picked === 1 ? 'dan' : 'dni'}, želiš pa ${wanted} tekov na teden, trener bo uporabil ${picked}.`,
     weekdays: ['Pon', 'Tor', 'Sre', 'Čet', 'Pet', 'Sob', 'Ned'],
 
     runBeforeTitle: 'Si že tekel?',
     runBeforeSubtitle:
-      'Pravi teki povedo več kot katerikoli vprašalnik — pokažejo, kaj zmoreš danes.',
+      'Pravi teki povedo več kot katerikoli vprašalnik, pokažejo, kaj zmoreš danes.',
     yesRegularly: 'Da, redno ali občasno',
     yesDesc: 'Vpisal boš 3 nedavne teke.',
     noBrandNew: 'Ne, čisto na začetku sem',
     noDesc: 'Trener ti bo dal preprost testni tek.',
 
     runsTitle: 'Tvoji 3 zadnji teki',
-    runsSubtitle: 'Približne številke so povsem v redu — trener po njih umeri načrt.',
+    runsSubtitle: 'Približne številke so povsem v redu, trener po njih umeri načrt.',
     runLabel: (i) => `Tek ${i}`,
     remove: 'Odstrani',
     distanceKm: 'Razdalja (km)',
@@ -431,14 +431,14 @@ export const t = {
     testRunTitle: 'Tvoja prva naloga 🏃',
     coachSays: 'Trener Runko pravi',
     testRunBody:
-      'Preteci 3 km v pogovornem tempu — ves čas bi moral biti sposoben govoriti v celih stavkih. Hoja vmes je popolnoma v redu. Nato se vrni in ga vpiši spodaj.',
+      'Preteci 3 km v pogovornem tempu, ves čas bi moral biti sposoben govoriti v celih stavkih. Hoja vmes je popolnoma v redu. Nato se vrni in ga vpiši spodaj.',
     logTestRun: 'Vpiši testni tek',
     howHard: 'Kako naporno je bilo?',
-    skipTestRun: 'Testni tek naredim kasneje — preskoči za zdaj',
+    skipTestRun: 'Testni tek naredim kasneje, preskoči za zdaj',
 
     notesTitle: 'Še kaj?',
     notesSubtitle:
-      'Povej trenerju karkoli pomembnega — poškodbe, urnik, pretekle tekme, kako rad treniraš.',
+      'Povej trenerju karkoli pomembnega: poškodbe, urnik, pretekle tekme, kako rad treniraš.',
     notesPlaceholder:
       'npr. Koleno nagaja, če tečem dva dneva zapored. Tečem lahko samo zjutraj. Lani 5 km v 25:30…',
     buildMyPlan: 'Sestavi mi načrt',
@@ -463,8 +463,8 @@ export const t = {
     breakOptions: [
       { value: '0', label: 'Tečem redno' },
       { value: '5', label: 'Pred manj kot tednom' },
-      { value: '28', label: 'Pred 1–4 tedni' },
-      { value: '56', label: 'Pred 1–2 mesecema' },
+      { value: '28', label: 'Pred 1-4 tedni' },
+      { value: '56', label: 'Pred 1-2 mesecema' },
       { value: '90', label: 'Pred več kot 2 mesecema' },
       { value: 'never', label: 'Še nikoli nisem tekel(a)' },
     ],
@@ -473,7 +473,7 @@ export const t = {
     blockedBack: 'Popravi odgovore',
     blockedToApp: 'V aplikacijo',
     clarifyTitle: 'Še nekaj vprašanj',
-    clarifySubtitle: 'Brez teh odgovorov bi moral trener ugibati — in ugibanje tu pomeni napačen načrt.',
+    clarifySubtitle: 'Brez teh odgovorov bi moral trener ugibati, in ugibanje tu pomeni napačen načrt.',
     clarifyContinue: 'Naprej',
     changeGoal: 'Spremeni cilj',
     verdictTitle: 'Trenerjeva ocena tvojega cilja',
@@ -491,7 +491,7 @@ export const t = {
     building: 'Runko sestavlja tvoj načrt…',
     saving: 'Shranjujem, kar si povedal…',
     skipForNow: 'Preskoči za zdaj',
-    notNow: 'Ne zdaj — nazaj v aplikacijo',
+    notNow: 'Ne zdaj, nazaj v aplikacijo',
   },
 
   // -------------------------------------------------------------------------
@@ -517,7 +517,7 @@ export const t = {
       },
       current_volume: {
         text: 'Koliko trenutno pretečeš na teden?',
-        why: 'Od tega je odvisno, kje načrt začne — prehiter začetek je najpogostejši vzrok poškodb.',
+        why: 'Od tega je odvisno, kje načrt začne, prehiter začetek je najpogostejši vzrok poškodb.',
         options: [
           { value: '0', label: 'Trenutno ne tečem' },
           { value: '5', label: 'Do 5 km' },
@@ -573,7 +573,7 @@ export const t = {
         'dan počitka med vsakim tekom',
       ],
       beginner_with_deadline: [
-        'varno priti do cilja — tempo ni pomemben',
+        'varno priti do cilja, tempo ni pomemben',
         'hoja med tekmo je dovoljena in pametna',
         'brez hitrostnih treningov',
         'previden, postopen porast',
@@ -625,12 +625,12 @@ export const t = {
 
     // Built-in intro, used whenever the AI does not write one.
     intro: {
-      opening: (scenario, weeks) => `${scenario} — ${weeks}-tedenski načrt.`,
+      opening: (scenario, weeks) => `${scenario}: ${weeks}-tedenski načrt.`,
       feasible: 'Cilj je v razpoložljivem času dosegljiv brez bližnjic.',
       stretch: (fallback) =>
         `Cilj je izziv: dosegljiv je, a brez rezerve. Če bo šlo težje, je povsem dober rezervni cilj ${fallback}.`,
       unsafe: (original, adopted) =>
-        `Tvoj prvotni cilj (${original}) v tem času ni varen — srce in pljuča bi zmogla, kite in kosti pa potrebujejo več časa. ` +
+        `Tvoj prvotni cilj (${original}) v tem času ni varen, srce in pljuča bi zmogla, kite in kosti pa potrebujejo več časa. ` +
         `Zato je načrt zgrajen za ${adopted}.`,
       otherOption: (option) => `Druga varna možnost: ${option}.`,
       // A plan built against advice (the runner confirmed the risk).
@@ -645,8 +645,8 @@ export const t = {
         'Na dan tekme od prvega kilometra izmenjuj tek in hojo, drži pogovorni tempo in se ne oziraj na čas. ' +
         'Če se pojavi bolečina, odstopi: tekem bo še veliko.',
       priorities: (list) => `Načrt daje prednost temu: ${list.join(', ')}.`,
-      noGoal: 'Brez tekme in brez ciljne razdalje — gradiva rednost in veselje do teka.',
-      walkOnly: 'To je načrt hitre hoje brez teka: hodiš 3–5-krat na teden, dolžina sprehodov pa se počasi povečuje do 45–60 minut.',
+      noGoal: 'Brez tekme in brez ciljne razdalje, gradiva rednost in veselje do teka.',
+      walkOnly: 'To je načrt hitre hoje brez teka: hodiš 3-5-krat na teden, dolžina sprehodov pa se počasi povečuje do 45-60 minut.',
       walkBase: (weeks) => `Pred prvimi tekaškimi koraki ${weeksSl(weeks)} hitro hodiš (pogovorni tempo), da se kite in sklepi navadijo obremenitve.`,
       timeThenDistance: (week) =>
         `Začneš s hojo-tekom po minutah. Ko zmoreš približno 30 minut teka brez premora (predvidoma v ${week - 1}. tednu), načrt preide na kilometre in te postopno pripelje do tekme.`,
@@ -681,19 +681,19 @@ export const t = {
       pregnant:
         'Iskrene čestitke! V nosečnosti Runko ne sestavlja tekaških načrtov: kaj je varno, je odvisno od tvojega zdravja ' +
         'in poteka nosečnosti, tega pa aplikacija ne more zanesljivo oceniti. O gibanju se posvetuj s svojim ginekologom, ' +
-        'osebnim zdravnikom ali babico — povedali ti bodo, kaj je zate primerno. Ko boš po porodu pripravljena, ti Runko ' +
+        'osebnim zdravnikom ali babico, povedali ti bodo, kaj je zate primerno. Ko boš po porodu pripravljena, ti Runko ' +
         'pomaga pri postopni vrnitvi k teku.',
       postpartumEarly:
         'V prvih šestih tednih po porodu je tek še prezgoden: telo, zlasti medenično dno, potrebuje čas, da se zaceli. ' +
-        'Zdaj so pravi izbor sprehodi in vaje za medenično dno. Po poporodnem pregledu pri zdravniku ali babici se vrni — ' +
+        'Zdaj so pravi izbor sprehodi in vaje za medenično dno. Po poporodnem pregledu pri zdravniku ali babici se vrni, ' +
         'Runko ti pripravi postopno vrnitev k teku, praviloma od 12. tedna po porodu naprej.',
       postpartumNotCleared: (weeksLeft) =>
         'Med 6. in 12. tednom po porodu je tek smiseln le, če ti ga odobri zdravnik ali babica in so opravljeni testi ' +
         'obremenitve (na primer pri fizioterapevtu za medenično dno). Če to dovoljenje imaš, ga označi v Nastavitvah › ' +
-        `Zdravstveni profil. Sicer se vrni čez ${weeksLeft} ${weeksLeft === 1 ? 'teden' : weeksLeft === 2 ? 'tedna' : weeksLeft <= 4 ? 'tedne' : 'tednov'} — ` +
+        `Zdravstveni profil. Sicer se vrni čez ${weeksLeft} ${weeksLeft === 1 ? 'teden' : weeksLeft === 2 ? 'tedna' : weeksLeft <= 4 ? 'tedne' : 'tednov'}, ` +
         'do takrat pa sprehodi in vaje za medenično dno.',
       painAtRest:
-        'Bolečina v mirovanju ali pri hoji pomeni, da tek zdaj ni varen — najprej jo mora pogledati strokovnjak. ' +
+        'Bolečina v mirovanju ali pri hoji pomeni, da tek zdaj ni varen, najprej jo mora pogledati strokovnjak. ' +
         'Obišči osebnega zdravnika ali fizioterapevta. Ko pri hoji ne bo več bolelo, ti Runko pripravi previdno vrnitev k teku.',
       cardiacSymptoms:
         'Bolečina ali pritisk v prsih, omotica ali omedlevica, nenavadna zadihanost ali razbijanje srca med naporom so znaki, ' +
@@ -701,12 +701,12 @@ export const t = {
         'mirovanju traja več kot 5 minut, pokliči 112. Ko ti zdravnik tek odobri, to označi v Zdravstvenem profilu in ' +
         'Runko ti sestavi načrt.',
       knownConditionInactive:
-        'Z boleznijo srca, sladkorno boleznijo ali boleznijo ledvic je pred začetkom vadbe potreben posvet z zdravnikom — ' +
+        'Z boleznijo srca, sladkorno boleznijo ali boleznijo ledvic je pred začetkom vadbe potreben posvet z zdravnikom, ' +
         'tako bo začetek varen in prilagojen tebi. Ko ti zdravnik vadbo odobri, to označi v Zdravstvenem profilu in ' +
         'Runko ti sestavi načrt.',
       bmi40:
         'Pri tvoji telesni teži je tek za sklepe in kite zaenkrat prevelika obremenitev, zato je to načrt hoje, ne teka. ' +
-        'Posvetuj se z osebnim zdravnikom; ko boš 45–60 minut hodil(a) brez bolečin in ti zdravnik tek odobri (označi to ' +
+        'Posvetuj se z osebnim zdravnikom; ko boš 45-60 minut hodil(a) brez bolečin in ti zdravnik tek odobri (označi to ' +
         'v Zdravstvenem profilu), ti Runko pripravi postopen prehod na hojo-tek. Hojo lahko dopolniš s kolesarjenjem, ' +
         'plavanjem ali tekom v vodi.',
       caesareanWait: (weeks) =>
@@ -716,11 +716,11 @@ export const t = {
       pelvicFloor:
         'Uhajanje urina, teža ali pritisk v mednožju ob teku so znak, da medenično dno še ni pripravljeno. Zaustavi tek in obišči fizioterapevta za medenično dno; ko ti tek odobri, ti Runko sestavi previden načrt.',
       pelvicFloorTraining:
-        'Prvo leto po porodu vsak dan dodaj vaje za mišice medeničnega dna (3 serije po 8–12 stiskov).',
+        'Prvo leto po porodu vsak dan dodaj vaje za mišice medeničnega dna (3 serije po 8-12 stiskov).',
       caesareanUnknown:
         'Če je bil porod s carskim rezom, je privzeti začetek teka 16. teden po porodu; to lahko označiš v Zdravstvenem profilu.',
       fewDays:
-        'Že 1–2 teka na teden sta povezana z bistveno manjšim tveganjem za zgodnjo smrt kot brez teka. Na proste dni dodaj 30–45 minut kolesarjenja, plavanja ali hitre hoje.',
+        'Že 1-2 teka na teden sta povezana z bistveno manjšim tveganjem za zgodnjo smrt kot brez teka. Na proste dni dodaj 30-45 minut kolesarjenja, plavanja ali hitre hoje.',
       knownConditionActive:
         'Zaradi znane bolezni načrt ne vsebuje trdih treningov, dokler ti jih zdravnik ne odobri (označi v Zdravstvenem profilu).',
       bmi35: 'Pred začetkom teka priporočamo pregled pri osebnem zdravniku. Načrt je previden, s hojo kot delom treninga.',
@@ -788,10 +788,10 @@ export const t = {
       zdravje: {
         label: 'Zdravje',
         desc: 'Zdravje in dobro počutje',
-        intro: 'Večina teka je lahkotna (cone 1–2), rednost je pomembnejša od hitrosti.',
+        intro: 'Večina teka je lahkotna (cone 1-2), rednost je pomembnejša od hitrosti.',
         priorities: [
           'rednost pred hitrostjo',
-          'lahkoten tek v conah 1–2',
+          'lahkoten tek v conah 1-2',
           'počasen porast obsega',
           'počitek je del načrta',
         ],
@@ -811,10 +811,10 @@ export const t = {
       glava: {
         label: 'Glava',
         desc: 'Manj stresa, boljše počutje',
-        intro: 'Tek je lahkoten, v pogovornem tempu (cone 1–2): pomembno je, da ti po teku odleže.',
+        intro: 'Tek je lahkoten, v pogovornem tempu (cone 1-2): pomembno je, da ti po teku odleže.',
         priorities: [
           'lahkoten tek, ki sprosti',
-          'pogovorni tempo (cone 1–2)',
+          'pogovorni tempo (cone 1-2)',
           'rednost brez pritiska',
           'pospeški le po želji',
         ],
@@ -845,14 +845,14 @@ export const t = {
       },
     },
 
-    opening: (label, weeks) => `${label} — ${weeks}-tedenski blok brez tekme.`,
+    opening: (label, weeks) => `${label}: ${weeks}-tedenski blok brez tekme.`,
     secondary: (label) => `Drugi cilj: ${label} (glavni cilj ima prednost).`,
     adjustReasons: {
       teza_age: 'ta cilj ni na voljo mlajšim od 18 let',
       trial_conflict: 'preizkus na 5 km ne sodi k lahkotnemu glavnemu cilju',
       trial_not_running: 'najprej moraš zmoči teči',
       trial_no_intensity: 'zaradi previdnostnih pravil v načrtu zaenkrat ni trdih tekov',
-      trial_not_ready: 'preizkus zahteva, da že tečeš vsaj 5 km naenkrat in približno 17–20 km na teden',
+      trial_not_ready: 'preizkus zahteva, da že tečeš vsaj 5 km naenkrat in približno 17-20 km na teden',
       trial_placement: 'tvoj teden preizkusa ne prenese znotraj varnih omejitev',
     },
     adjustText: (from, to, reason) =>
@@ -932,7 +932,7 @@ export const t = {
     memoryTitle: 'Kaj si trener zapomni',
     memoryBody:
       'Pobrano iz vaših pogovorov, da ti ni treba dvakrat razlagati iste stvari. Izbriši, kar ne drži več.',
-    memoryEmpty: 'Zaenkrat nič — pogovori se s trenerjem in tu se bo pojavilo, kar je vredno.',
+    memoryEmpty: 'Zaenkrat nič, pogovori se s trenerjem in tu se bo pojavilo, kar je vredno.',
     forget: 'Pozabi to',
     memoryCategories: {
       injury: 'poškodba',
@@ -944,7 +944,7 @@ export const t = {
 
     health: {
       title: 'Zdravstveni profil',
-      body: 'Neobvezno. Pomaga, da je načrt varen in prilagojen tebi — npr. srčni utrip za ženske, previdnejši začetek ali vrnitev po porodu.',
+      body: 'Neobvezno. Pomaga, da je načrt varen in prilagojen tebi, npr. srčni utrip za ženske, previdnejši začetek ali vrnitev po porodu.',
       consent:
         'Podatki o zdravju so posebna vrsta osebnih podatkov. Če nadaljuješ, se strinjaš, da jih Runko shrani in uporabi ' +
         'za sestavo tvojega načrta. Teh odgovorov ne pošiljamo ponudniku umetne inteligence. Kar trener potrebuje za ' +
@@ -953,7 +953,7 @@ export const t = {
         'privolitev pa lahko kadar koli prekličeš z izbrisom podatkov spodaj.',
       // Shown instead of the form when the stored consent predates this text.
       consentUpdated: 'Besedilo privolitve smo posodobili. Preberi ga in ga potrdi, da lahko urejaš zdravstveni profil.',
-      accept: 'Strinjam se — izpolni profil',
+      accept: 'Strinjam se, izpolni profil',
       optionalHint: 'Vsa polja so neobvezna. Kjer odgovora ni, načrt izbere previdnejšo možnost.',
       sex: 'Spol',
       sexOptions: [
@@ -992,21 +992,21 @@ export const t = {
 
     planTitle: 'Načrt treninga',
     planBody:
-      'Se je cilj spremenil ali se vračaš po premoru? Sestavi načrt na novo — trener začne od tvojih zadnjih tekov.',
+      'Se je cilj spremenil ali se vračaš po premoru? Sestavi načrt na novo, trener začne od tvojih zadnjih tekov.',
     createNewPlan: 'Sestavi nov načrt',
 
     subscription: 'Naročnina',
     premiumActive: 'aktivna',
     trial: 'Preizkus',
     trialDaysLeft: (n) => `Še ${n} dni`,
-    subscribeEarly: 'Naroči se že zdaj — kmalu',
+    subscribeEarly: 'Naroči se že zdaj, kmalu',
     trialEnded:
       'Preizkus se je iztekel. Na brezplačnem paketu si: ročno vpisovanje in trenutni načrt.',
     upgrade: 'Nadgradi na Premium',
 
 
     signOut: 'Odjava',
-    version: 'Runko v0.1.0 — tekaj z veseljem 🧡',
+    version: 'Runko v0.1.0, tekaj z veseljem 🧡',
   },
 
   // -------------------------------------------------------------------------
@@ -1035,11 +1035,11 @@ export const t = {
     body: (feature, plan) => `${feature} je del paketa ${plan}. Obdrži trenerja ob sebi.`,
     featureChat: 'AI trener',
     featureDefault: 'Ta funkcija',
-    subscribe: 'Naroči se — kmalu',
+    subscribe: 'Naroči se, kmalu',
     freeNote: 'Na brezplačnem paketu obdržiš ročno vpisovanje in trenutni načrt.',
     // Shown where a premium feature is quietly absent, so the free tier reads
     // as a deliberate tier rather than as something that failed.
-    ended: 'Preizkus se je iztekel — poglej Premium',
+    ended: 'Preizkus se je iztekel, poglej Premium',
     thoughtOfDay: 'Misel dneva',
     dashboardLocked: 'Dnevno sporočilo trenerja je del paketa Premium.',
     logLocked: 'Odziv trenerja in samodejno prilagajanje načrta sta del paketa Premium.',
@@ -1244,13 +1244,13 @@ export const t = {
     renderFailed: 'Nekaj se je zalomilo pri prikazu te strani. Tvoji podatki so varni. Poskusi znova.',
     backHome: 'Na začetno stran',
     aiQuota:
-      'Trener lovi sapo — storitev je dosegla omejitev zahtev. Počakaj minuto in poskusi znova. 🙏',
+      'Trener lovi sapo: storitev je dosegla omejitev zahtev. Počakaj minuto in poskusi znova. 🙏',
     aiGeneric: 'Trenerja trenutno ni bilo mogoče doseči. Preveri povezavo in poskusi čez trenutek.',
     aiSignedOut: 'Za pogovor s trenerjem se je treba prijaviti.',
     // Fallback only: the proxy's own 402 message is shown when it arrives.
     aiNotPremium: 'Tvoj brezplačni preizkus se je iztekel. AI trener je del paketa Premium.',
     supabaseMissing:
-      'Supabase ni nastavljen — kopiraj .env.example v .env in vpiši svoje ključe, nato znova zaženi strežnik.',
+      'Supabase ni nastavljen. Kopiraj .env.example v .env in vpiši svoje ključe, nato znova zaženi strežnik.',
     sessionInvalid:
       'Tvoja seja ni več veljavna. Odjavi se, znova prijavi in poskusi še enkrat.',
     generic: 'Nekaj je šlo narobe. Poskusi znova.',

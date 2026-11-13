@@ -58,4 +58,12 @@ check('the file it names is in public/', fs.existsSync(path.join('public', og.sp
 const png = fs.readFileSync(path.join('public', 'og-image.png'))
 check('og-image.png is 1200x630', png.readUInt32BE(16) === 1200 && png.readUInt32BE(20) === 630)
 
+console.log('\n=== V11: no em-dash in what a runner reads ===')
+const stringsSrc = fs.readFileSync('src/core/strings.js', 'utf8')
+const visible = stringsSrc.split('\n').filter((l) => /['`]/.test(l) && !/^\s*(\/\/|\*|\/\*)/.test(l))
+const EM = String.fromCharCode(0x2014)
+const EN = String.fromCharCode(0x2013)
+check('no em-dash in strings.js copy', !visible.some((l) => l.split('//')[0].includes(EM)))
+check('no en-dash in number ranges', !new RegExp('\\d' + EN + '\\d').test(stringsSrc))
+
 export default summary('visual')
