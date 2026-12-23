@@ -111,3 +111,26 @@ This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
 - Kept against the review: 3 hours as the longest marathon run (owner, 2026-09-26), so slow marathoners stop at
   22-24 km; the plan says so. The standing long run in the middle of a year (P6). The NHS walk-run ladder without
   lighter weeks. Marathons on three days, halves on two.
+
+## P8. The owner's rulings of 2026-12-23, second round
+- **Past three hours: the owner's judgement, TO BE CONFIRMED by a human coach** (docs/COACH-REVIEW.md, question 1).
+  Three hours stays the default. Up to 3.5 hours with a minute of walking after every five of running, at most twice
+  per plan, never in the last three weeks, only after the runner has logged a three-hour run and says it caused no
+  pain. Otherwise the plan stays at three hours and the intro explains the gap. Replaces the hard limit of 2026-09-26.
+  How: planning/long-extension.js. Every plan is built at three hours; the last two runs at the limit are marked;
+  Today asks once after the run (LongRunOffer.jsx); an injury, illness or other break takes it back. "Three hours"
+  is 170 minutes or more, because the plan cuts its own three-hour run to whole kilometres. For a runner at 8 min/km
+  3.5 hours is about 24-25 km, not the 26-28 km the reviewer wanted.
+- **Nothing new right before a race.** The biggest week and the longest run are at least two weeks out, also in short
+  plans, walk-run plans and for those who have not covered the distance yet (replaces that exception in P7).
+  Bosquet 2007 supports the lighter weeks. Higdon's novice 10 km and half plans do put the longest run 7 days out, so
+  this is the more careful choice, not the only one. A first 10 km after a break therefore peaks at 9 km; the brief in
+  tests/quality/runners.mjs was changed from 10 to 9 km for that reason (Higdon Novice 10K: 8.9 km).
+- **Heavier beginners** have their own ladders: from 30-second bouts at BMI 30, 15 at BMI 35, about 15 minutes of
+  running in the first week, almost every step for two weeks, 15 to 19 weeks after the walking weeks. Sources:
+  Bertelsen 2018 (RCT), Nielsen 2013 and 2014, as recorded in runko-research p05 (rules 10-14).
+- **A beginner's year** climbs evenly to nine tenths of the peak instead of holding from the middle on; it applies to
+  whoever starts below 40% of the peak. A half may reach 2 h 15 of long running when there are 36 weeks or more.
+- **Short plans** (ten weeks or fewer) hold goal pace every other loading week from the second on, unless hard running
+  is not allowed for that runner. Too short a run for the first set gets 2 x 1 km.
+- **Slow marathoners** reach their three hours after about 60% of the race block and return to them.

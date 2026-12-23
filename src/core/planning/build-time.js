@@ -301,9 +301,9 @@ function buildTimeCore({
 
   for (let i = 0; i < totalWeeks; i++) {
     const isRaceWeek = Boolean(race) && i === totalWeeks - 1
-    const onLadder = i < steps.length && !steps[i].continuous
     // The week before the event nothing is new and nothing is the longest.
     const easeIn = Boolean(race) && i === totalWeeks - 2 && i > 0
+    const onLadder = i < steps.length && (!steps[i].continuous || easeIn)
     let days
     let phase
     let isRecovery = false
@@ -328,7 +328,7 @@ function buildTimeCore({
       phase = ladderPhase
       const prior = lastRung
       lastRung = easeIn ? steps[i - 1] : steps[i]
-      const fewer = (rung) => ({ ...rung, repeats: Math.max(2, Math.round(rung.repeats * 0.75)) })
+      const fewer = (rung) => (rung.repeats > 2 ? { ...rung, repeats: Math.max(2, Math.round(rung.repeats * 0.75)) } : { ...rung, run: Math.round((rung.run * 0.75) / 60) * 60 })
       const again = i > 0 && prior.run === lastRung.run && prior.walk === lastRung.walk
       // Three sessions, three jobs: learn the new step, repeat the one you
       // already know, then do the new step again, this time with confidence.
