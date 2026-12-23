@@ -106,7 +106,10 @@ console.log('\nShape of the change:')
   check('easy runs back have heart rates and a pace', returning.every(({ d }) => d.pace && (d.hr || d.health_break === 'return')))
   check('the week records the break for the coach', changed.every((c) => c.plan_json.health_break?.kind === 'illness' && c.plan_json.health_break.return_until === window.returnUntil))
   check('the week total is recomputed', changed.every((c) => Math.abs(c.plan_json.target_volume_km - c.plan_json.days.reduce((s, d) => s + (Number(d.distance_km) || 0), 0)) < 0.11))
-  const rest = all.find(({ date }) => date === START)
+  // The first day of the break that had a run: a rest day was a rest day already.
+  const planned = weeks.flatMap((x) => x.plan_json.days.map((d, i) => ({ d, date: dateOf(x, d, i) })))
+  const first = planned.find(({ d, date }) => date >= START && d.type !== 'rest')
+  const rest = all.find(({ date }) => date === first.date)
   check('rest days say why', rest.d.title === 'Počitek (bolezen)')
 }
 {

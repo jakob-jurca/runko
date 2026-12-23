@@ -1,0 +1,129 @@
+/**
+ * Plan quality — would an experienced coach give this plan to this runner?
+ *
+ * The other suites check that a plan is safe. This one checks that it is good:
+ * the briefs in tests/quality/runners.mjs were written before the engine, and
+ * the general rules below hold for every runner. Never loosen either to pass.
+ */
+import { RUNNERS } from './quality/runners.mjs'
+import { planFor } from './quality/print.mjs'
+import { HARD_KINDS } from '../src/core/sessions.js'
+import { check as suiteCheck, summary } from './harness.mjs'
+
+let passed = 0
+const failures = []
+const check = (id, label, ok, detail = '') => {
+  if (ok) passed++
+  else failures.push(`${id}: ${label}${detail !== '' ? ` (${detail})` : ''}`)
+}
+
+const isRun = (d) => d.type !== 'rest' && d.type !== 'race' && !d.optional
+const runs = (w) => w.days.filter(isRun)
+const longOf = (w) => Math.max(0, ...runs(w).filter((d) => d.kind !== 'goal_day').map((d) => d.distance_km || 0))
+const main = (d) => (d.segments || []).filter((s) => s.kind === 'main').map((s) => s.text).join('|')
+const kindOf = (d) => d.kind ?? d.type
+const isHard = (d) => HARD_KINDS.has(kindOf(d)) || ['test', 'goal_day'].includes(kindOf(d)) || (d.type === 'long' && d.hard_km > 0)
+const signature = (d) => `${kindOf(d)}/${d.distance_km}/${d.duration_min}/${main(d)}`
+/** Two runs a runner would call the same: same kind, same main set, within 10%. */
+const nearlySame = (a, b) =>
+  kindOf(a) === kindOf(b) && main(a) === main(b) &&
+  Math.abs((a.duration_min || 0) - (b.duration_min || 0)) <= 0.1 * Math.max(a.duration_min || 0, b.duration_min || 0)
+/** Plain easy running may repeat when a week has four runs or more; learning steps and walks may too. */
+const mayRepeat = (d, n) => (['easy', 'recovery'].includes(kindOf(d)) && n >= 4) || ['walk', 'walk_run_learn', 'walk_run_confirm'].includes(kindOf(d))
+
+for (const r of RUNNERS) {
+  const p = planFor(r)
+  const { id, want } = r
+  check(id, 'has a plan', p.status === 'ready' && p.weeks?.length > 0, p.status)
+  if (!p.weeks?.length) continue
+  const weeks = p.weeks
+  const race = weeks.at(-1).days.some((d) => d.type === 'race')
+  const training = race ? weeks.slice(0, -1) : weeks
+  const volume = (w) => runs(w).reduce((s, d) => s + (d.distance_km || 0), 0)
+  const all = weeks.flatMap(runs)
+
+  // --- the brief ------------------------------------------------------------------
+  const range = (label, value, [lo, hi]) => check(id, label, value >= lo && value <= hi, `${value}, wanted ${lo}-${hi}`)
+  if (want.weeks) check(id, 'length', weeks.length === want.weeks, weeks.length)
+  check(id, 'run days', Math.max(...weeks.map((w) => w.days.filter((d) => d.type !== 'rest').length)) <= want.days)
+  if (want.peakLong) range('longest run', Math.max(...training.map(longOf)), want.peakLong)
+  if (want.peakWeek) range('biggest week', Math.max(...training.map(volume)), want.peakWeek)
+  if (want.blocks) check(id, 'phases', new Set(weeks.map((w) => w.phase)).size >= want.blocks, new Set(weeks.map((w) => w.phase)).size)
+  if (want.kinds) check(id, 'kinds of session', new Set(all.map(kindOf)).size >= want.kinds, new Set(all.map(kindOf)).size)
+  if (want.milestones) {
+    const n = all.filter((d) => ['test', 'milestone', 'goal_day'].includes(kindOf(d))).length
+    check(id, 'milestones', n >= want.milestones, n)
+  }
+  if (want.race) check(id, 'ends on race day after a taper', race && weeks.at(-1).phase === 'taper')
+  const hardRuns = all.filter(isHard)
+  if (want.quality === 'none') check(id, 'easy only', !hardRuns.length && !all.some((d) => ['strides', 'hill_strides'].includes(kindOf(d))))
+  // A test at the end of an easy block is part of the brief, not hard training.
+  if (want.quality === 'gentle') check(id, 'no hard training', !hardRuns.filter((d) => !['test', 'goal_day'].includes(d.kind)).length, hardRuns.map(kindOf).join())
+  if (want.quality === 'full') check(id, 'real quality work', new Set(hardRuns.map(kindOf)).size >= 3, [...new Set(hardRuns.map(kindOf))].join())
+  if (want.racePace) check(id, 'practises race pace', all.some((d) => ['race_pace', 'long_race'].includes(kindOf(d))))
+  if (want.advice === 'days') check(id, 'says the chosen days limit the goal', /tek(a|e|i|ov)? na teden|(tretji|še en|drugi) (lahkoten )?tek/i.test(p.planning?.explain?.intro ?? ''))
+
+  // --- true of every plan -------------------------------------------------------------
+  weeks.forEach((w) => {
+    const list = runs(w)
+    for (let a = 0; a < list.length; a++) {
+      for (let b = a + 1; b < list.length; b++) {
+        if (mayRepeat(list[a], list.length) || w.phase === 'taper' || w.phase === 'walk') continue
+        check(id, `week ${w.week_number}: two runs alike`, !nearlySame(list[a], list[b]), `${signature(list[a])} = ${signature(list[b])}`)
+      }
+    }
+    const hard = w.days.map((d) => (isHard(d) ? 1 : 0))
+    check(id, `week ${w.week_number}: hard days apart`, !hard.some((h, i) => h && hard[i + 1]))
+  })
+  const print = (w) => runs(w).map(signature).sort().join('+')
+  for (let i = 1; i < training.length; i++) {
+    if (training[i].phase === 'walk') continue
+    check(id, `week ${i + 1} repeats the one before`, print(training[i]) !== print(training[i - 1]))
+  }
+  // Any week may come back later in the year, but not again and again.
+  const seen = {}
+  training.forEach((w) => { seen[print(w)] = (seen[print(w)] || 0) + 1 })
+  check(id, 'no week more than twice', Math.max(...Object.values(seen)) <= 2, Math.max(...Object.values(seen)))
+  // Loading stretches end in a lighter week.
+  let stretch = 0
+  let longest = 0
+  training.forEach((w) => { stretch = w.is_recovery || w.phase === 'taper' || w.unit === 'time' ? 0 : stretch + 1; longest = Math.max(longest, stretch) })
+  check(id, 'a lighter week at least every fifth', longest <= 4, longest)
+  // Development: each quarter of a long plan goes further than the one before.
+  const km = training.filter((w) => w.phase !== 'taper' && w.unit !== 'time')
+  if (km.length >= 16 && want.days > 1) {
+    const q = [0, 1, 2, 3].map((k) => km.slice(Math.floor((k * km.length) / 4), Math.floor(((k + 1) * km.length) / 4)))
+    const best = q.map((part) => Math.max(...part.map(volume)))
+    best.slice(1).forEach((v, k) => check(id, `quarter ${k + 2} builds on quarter ${k + 1}`, v >= best[k], best.join(' → ')))
+  }
+  // The same workout comes back harder: the last one asks more than the first.
+  // (Keeping form is the one goal that asks for no progress.)
+  for (const kind of id.startsWith('maintain') ? [] : ['cruise', 'vo2', 'tempo', 'race_pace']) {
+    const list = training.filter((w) => w.phase !== 'taper').flatMap(runs).filter((d) => d.kind === kind)
+    if (list.length >= 3) check(id, `${kind} progresses`, Math.max(...list.slice(1).map((d) => d.hard_km)) > list[0].hard_km, list.map((d) => d.hard_km).join())
+  }
+  // Two hard runs never fill a whole two-day week without the long run being easy enough.
+  const byWeek = training.filter((w) => runs(w).length >= 4 && w.unit !== 'time')
+  byWeek.forEach((w) => {
+    const share = runs(w).reduce((s, d) => s + (d.kind === 'test' ? 0 : d.hard_km || 0), 0) / Math.max(1, volume(w))
+    check(id, `week ${w.week_number}: mostly easy`, share <= 0.3, share.toFixed(2))
+  })
+  // The verdict and the plan agree: a goal called possible is prepared for.
+  const need = p.planning?.feasibility?.requirements?.long_run_min_km
+  if (['feasible', 'stretch'].includes(p.verdict) && need) {
+    const got = Math.max(...training.map(longOf))
+    const timeOnly = weeks.every((w) => w.unit === 'time')
+    if (!timeOnly) check(id, 'reaches the long run its verdict promises', got >= need - 0.5, `${got} of ${need} km`)
+  }
+  // Every session can say what it is for.
+  check(id, 'every session has a purpose', all.every((d) => d.purpose && d.why), all.filter((d) => !d.purpose || !d.why).map(kindOf).slice(0, 3).join())
+  check(id, 'no empty run', all.every((d) => d.time_based || d.distance_km >= 2))
+}
+
+// One line per runner: five thousand separate lines would bury the other suites.
+console.log('\n=== PLAN QUALITY ===')
+failures.forEach((f) => console.log(`       ${f}`))
+RUNNERS.forEach(({ id }) => suiteCheck(id, !failures.some((f) => f.startsWith(`${id}:`))))
+suiteCheck(`${passed + failures.length} expectations checked`, passed > 4000)
+
+export default summary('quality')

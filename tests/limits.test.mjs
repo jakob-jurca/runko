@@ -113,15 +113,12 @@ check('long run 8 → 9 (1 km step)', nextLongRun(8) === 9)
 check('long run 20 → 22 (10%)', nextLongRun(20) === 22)
 check('long run 29 → 31 (10%, floored)', nextLongRun(29) === 31)
 
-// b04 r18 + decisions 1 and 5.
-check('3 runs under 50 km: 45%', longShareFor(3, { weeklyKm: 30 }) === 0.45)
-check('2 runs under 50 km: 60%', longShareFor(2, { weeklyKm: 20 }) === 0.6)
-check('4 runs under 40 km: 45%', longShareFor(4, { weeklyKm: 35 }) === 0.45)
-check('4 runs at 40-50 km: 36%', longShareFor(4, { weeklyKm: 45 }) === 0.36)
-check('first marathon at 45 km: 45%', longShareFor(4, { weeklyKm: 45, firstMarathon: true }) === 0.45)
-check('above 50 km, no goal: the 36% guidance is applied', longShareFor(5, { weeklyKm: 60 }) === 0.36)
-check('above 50 km, long-race goal: may reach half the week', longShareFor(5, { weeklyKm: 60, goalDriven: true }) === 0.5)
-check('7 runs keep their smaller layout share (35%)', longShareFor(7, { weeklyKm: 45 }) === 0.35)
+// The long-run share is an estimate for feasibility, not a cap any more
+// (docs/PLAN-QUALITY.md: Higdon novice 45-50%, FIRST 60-70%).
+check('one run a week is the long run', longShareFor(1) === 1)
+check('fewer runs, bigger share', longShareFor(2) > longShareFor(3) && longShareFor(3) > longShareFor(5))
+check('two runs: about two thirds (FIRST, Higdon)', longShareFor(2) >= 0.6 && longShareFor(2) <= 0.7)
+check('a marathon long run is about half the week on any number of days', longShareFor(5, 42.2) === longShareFor(3, 42.2))
 
 // b06 r9-16.
 check('5 km taper: 1 week, 0.65 (novice 0.75)',

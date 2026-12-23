@@ -100,24 +100,36 @@ export function weeklyIncreaseWithinLimit(result, persona, pct = agePct(persona)
     }
   }
 
-  // Each week against the last week that was meant to progress. Where a plan
+  // Each week against the biggest of the last four weeks that were meant to
+  // progress: a planned wave comes back to a level the body already knows
+  // (docs/PLAN-QUALITY.md, 6). A week that gains a run day may gain that run,
+  // at most 4 km: nobody runs half a run. Where a plan
   // switches from minutes to kilometres, the first kilometre week is held to
   // the km the last minutes week covered.
   let last = null
+  // What they run now is a level the body knows as well.
+  let recent = current > 0 ? [current] : []
+  let days = 0
   for (const w of result.weeks) {
     if (hasRaceDay(w) || w.phase === 'taper') continue
     // Walking is not running load (p05 r12 caps RUNNING minutes): the check starts with the first run.
     if (w.days.every((d) => d.type === 'walk' || d.type === 'rest')) { last = null; continue }
     const u = w.unit ?? unit
     const load = weekLoad(w, unit)
-    const prev = last && (last.unit === u ? last.load : u === 'distance' ? last.km : null)
-    if (prev && load > limit(prev, u) + 0.01) {
+    const prev = last && (last.unit === u ? Math.max(...recent.slice(-4)) : u === 'distance' ? last.km : null)
+    const joined = u === 'distance' && days > 0 && runDaysOf(w).length > days ? prev + 4 : 0
+    if (prev && load > Math.max(limit(prev, u), joined) + 0.01) {
       return {
         ok: false,
         detail: `week ${w.week_number}: ${load} ${u === 'time' ? 'min' : 'km'} after ${prev} in week ${last.week} (+${Math.round((load / prev - 1) * 100)}%)`,
       }
     }
-    if (!w.is_recovery) last = { load, unit: u, km: weekLoad({ ...w, unit: 'distance' }), week: w.week_number }
+    if (last && last.unit !== u) recent = [last.km]
+    if (!w.is_recovery) { recent.push(load); days = runDaysOf(w).length }
+    if (!w.is_recovery) last = {
+      // Minutes on the feet as kilometres: the walked warm-up becomes easy running.
+      load, unit: u, km: u === 'time' ? Math.round(load / 8.2) : load, week: w.week_number,
+    }
   }
   return { ok: true }
 }
@@ -161,28 +173,21 @@ export function runDurationWithinCap(result, persona) {
 }
 
 /**
- * b04 r18 with decisions 1 and 5: below 50 km a week the long run is at most
- * 60% of the week on 2 run days, 45% on 3, and on 4+ days 45% under 40 km (or
- * a first marathon, marathons_completed = 0) and 36% from 40 km. Above 50 km
- * the 36% is guidance a long-race goal may exceed, never past half the week.
- * One kilometre of tolerance for whole-kilometre rounding.
+ * The long run's share of the week is no longer capped (docs/PLAN-QUALITY.md,
+ * "Where experts disagree": Daniels 25-30%, Higdon novice 45-50%, FIRST
+ * 60-70%; the share follows from the number of runs). What stays: with four
+ * runs or more it is never more than half of the week, 60% for a marathon,
+ * whose long run is a fixed length whatever the week holds.
  */
-export function longRunShareWithinCap(result, persona) {
-  const firstMarathon = (result.goal?.distance_km ?? 0) >= 42.2 && persona.profile.marathons_completed === 0
-  const longRace = (result.goal?.distance_km ?? 0) > 10
+export function longRunShareWithinCap(result) {
+  const cap = (result.goal?.distance_km ?? 0) >= 42 ? 0.6 : 0.5
   for (const w of result.weeks) {
     if ((w.unit ?? result.unit) !== 'distance' || hasRaceDay(w)) continue
     const runs = runDaysOf(w)
     const km = weekLoad(w, 'distance')
-    if (!runs.length || !km) continue
+    if (runs.length < 4 || !km) continue
     const long = Math.max(...runs.map((d) => d.distance_km || 0))
-    let cap
-    if (km >= 50) cap = longRace ? 0.5 : 0.36
-    else if (runs.length <= 2) cap = 0.6
-    else if (runs.length === 3) cap = 0.45
-    else cap = km < 40 || firstMarathon ? 0.45 : 0.36
-    // A week of a single run (fragments dropped) has nothing to share with.
-    if (runs.length > 1 && long > km * cap + 1) {
+    if (long > km * cap + 1) {
       return { ok: false, detail: `week ${w.week_number}: long run ${long} km of ${km} km (${Math.round((long / km) * 100)}%, cap ${cap * 100}%)` }
     }
   }
@@ -470,7 +475,6 @@ export const SPECIFIC = {
       : { ok: false, detail: `switches in week ${switchAt + 1} after only ${continuous} min non-stop` }
   },
 
-  /** The weeks before the race block are labelled as their own phase. */
   // b06 r1, p04 r14: at most n-1 loading weeks between two recovery weeks.
   recoveryCycle: (r, p, n) => {
     const idx = r.weeks.map((w, i) => (w.is_recovery ? i : -1)).filter((i) => i >= 0)
@@ -496,11 +500,6 @@ export const SPECIFIC = {
   taperWeeks: (r, p, n) => {
     const got = r.weeks.filter((w) => w.phase === 'taper').length
     return got === n ? { ok: true } : { ok: false, detail: `${got} taper weeks, expected ${n}` }
-  },
-
-  foundationFirst: (r, p, weeks) => {
-    const lead = r.weeks.findIndex((w) => w.phase !== 'foundation')
-    return lead === weeks ? { ok: true } : { ok: false, detail: `${lead === -1 ? r.weeks.length : lead} foundation weeks, expected ${weeks}` }
   },
 
   // --- goal blocks (no race) ------------------------------------------------
@@ -600,8 +599,10 @@ export function walkRunWithinLimits(result) {
  * Intensity and placement (Group B): on every kilometre week of every plan,
  * quality sessions stay within the cap for the runner's level, phase and age;
  * hard sessions keep their gap (48/60/72 h by age); the low-intensity share
- * holds (75%, 70% on 3 runs or fewer); and in race week no quality session
- * falls inside the last 4 (5-10 km) or 6 (half and up) days.
+ * holds (70%; with three runs or fewer one of them may be hard, so half); and
+ * in race week no quality session falls inside the last 4 (5-10 km) or 5
+ * (longer) days, and then only a few short, brisk minutes (Bosquet 2007:
+ * intensity stays in the taper). A test is not training and is not counted.
  */
 import { qualityCap, hardGapDays, lastQualityDaysBeforeRace } from '../../src/core/planning/intensity.js'
 
@@ -616,7 +617,7 @@ export function intensityRulesKept(result, persona) {
   for (const w of result.weeks) {
     if ((w.unit ?? result.unit) === 'time') continue
     const q = w.days.filter((d) => HARD_TYPES.has(d.type))
-    const cap = qualityCap({ level, phase: w.phase, age, runDays, injuryFree: persona.profile.injury_last_12m === false })
+    const cap = qualityCap({ level, phase: w.phase, age, runDays, injuryFree: persona.profile.injury_last_12m === false, marathon: distance > 30 })
     if (q.length > cap) return { ok: false, detail: `week ${w.week_number}: ${q.length} quality sessions, cap ${cap}` }
     const km = w.days.reduce((s, d) => s + (d.distance_km || 0), 0)
     const hard = w.days.filter((d) => HARD_TYPES.has(d.type) || d.type === 'race')
@@ -629,15 +630,15 @@ export function intensityRulesKept(result, persona) {
       }
     }
     if (km && w.days.some((d) => d.type !== 'race')) {
-      const low = 1 - w.days.reduce((s, d) => s + (d.hard_km || 0), 0) / km
-      const min = runDays <= 3 ? 0.7 : 0.75
+      const low = 1 - w.days.reduce((s, d) => s + (d.type === 'time_trial' ? 0 : d.hard_km || 0), 0) / km
+      const min = runDaysOf(w).length <= 3 ? 0.5 : 0.7
       if (low < min - 0.001 && !w.days.some((d) => d.type === 'race')) {
         return { ok: false, detail: `week ${w.week_number}: ${Math.round(low * 100)}% easy, floor ${Math.round(min * 100)}%` }
       }
     }
     const race = w.days.find((d) => d.type === 'race')
     if (race) {
-      const need = lastQualityDaysBeforeRace(distance)
+      const need = Math.min(5, lastQualityDaysBeforeRace(distance))
       const late = q.find((d) => idx(race) - idx(d) < need)
       if (late) return { ok: false, detail: `race week: ${late.type} on ${late.day}, ${idx(race) - idx(late)} days before the race` }
     }
