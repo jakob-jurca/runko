@@ -107,7 +107,8 @@ export function safetyGate(inputs, assessment) {
   }
   // p07 r4, r22: one or two runs a week still count, and cross-training fills the gaps.
   const offered = inputs.constraints?.maxRunDays ?? inputs.daysPerWeek ?? null
-  if (offered !== null && offered <= 2) {
+  // With a distance goal the days advice (explain.js) says what they mean for it.
+  if (offered !== null && offered <= 2 && !goal.distanceKm) {
     result.notices.push({ id: 'few_days', text: G.fewDays, rule: 'p07 r4' })
   }
   if ((goal.distanceKm ?? 0) > 42.2) {

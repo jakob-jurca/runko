@@ -244,11 +244,15 @@ export const t = {
       'Obseg raste počasi (za odrasle do 50 let za največ 10 % na teden, pozneje manj), vsak 3. ali 4. teden je lažji, da trening zaleže, in večina teka je lahkotnega. Faze:',
     phases: {
       base: 'Osnova',
+      speed: 'Hitrost',
+      threshold: 'Prag',
+      strength: 'Moč',
       build: 'Nadgradnja',
       sharpen: 'Ostrenje',
       taper: 'Razbremenitev',
       walk_run: 'Hoja-tek',
       walk: 'Hoja',
+      walk_base: 'Hitra hoja',
       return: 'Vrnitev',
       consistency: 'Rednost',
       maintain: 'Ohranjanje',
@@ -511,6 +515,15 @@ export const t = {
       returning: 'Vrnitev k teku',
       maintenance: 'Ohranjanje forme',
     },
+    // Beside the running, always a choice (planning/optional-work.js).
+    optional: {
+      strength: ({ beginner, balance }) =>
+        `Neobvezno: 20 do 30 minut vaj za moč${beginner ? ' z lastno težo' : ''} (počepi, izpadni koraki, dvigi na prste, most${balance ? ', stoja na eni nogi' : ''}).`,
+      cross: (days) =>
+        days <= 2
+          ? 'Neobvezno, a zelo koristno: 30 do 40 minut lahkotnega teka, kolesa ali plavanja.'
+          : 'Neobvezno: 30 do 45 minut kolesa, plavanja ali hitre hoje.',
+    },
     verdicts: { feasible: 'Izvedljivo', stretch: 'Izziv', unsafe: 'Ni varno' },
 
     questions: {
@@ -631,6 +644,7 @@ export const t = {
     intro: {
       opening: (scenario, weeks) => `${scenario}: ${weeks}-tedenski načrt.`,
       feasible: 'Cilj je v razpoložljivem času dosegljiv brez bližnjic.',
+      stretchDays: 'Časa imaš dovolj in cilj je dosegljiv. Omejuje te le število tekov na teden.',
       stretch: (fallback) =>
         `Cilj je izziv: dosegljiv je, a brez rezerve. Če bo šlo težje, je povsem dober rezervni cilj ${fallback}.`,
       unsafe: (original, adopted) =>
@@ -654,8 +668,7 @@ export const t = {
       walkBase: (weeks) => `Pred prvimi tekaškimi koraki ${weeksSl(weeks)} hitro hodiš (pogovorni tempo), da se kite in sklepi navadijo obremenitve.`,
       timeThenDistance: (week) =>
         `Začneš s hojo-tekom po minutah. Ko zmoreš približno 30 minut teka brez premora (predvidoma v ${week - 1}. tednu), načrt preide na kilometre in te postopno pripelje do tekme.`,
-      foundation: (weeks, block) =>
-        `Do tekme je še daleč, zato prvih ${weeks} tednov ohranjaš stabilen, varen obseg (predpriprava), zadnjih ${block} tednov pa so ciljne priprave, ki se končajo na dan tekme.`,
+      road: (stages) => `Pot do cilja ima več delov in vsak gradi nekaj svojega: ${stages.join(', ')}.`,
     },
     // Why a goal is unsafe (feasibility.risks), shown with the verdict.
     risk: {
@@ -669,6 +682,16 @@ export const t = {
         `Tečeš ${have}-krat na teden, ta razdalja pa zahteva vsaj ${need === 2 ? '2 teka' : `${need} teke`} na teden.`,
       ceiling: (maxKm) =>
         `Za tvojo starost ali tvoj tedenski urnik je najdaljša razdalja, za katero Runko sestavi načrt, ${kmSl(maxKm)} km.`,
+    },
+    stage: (name, weeks) => `${name.toLowerCase()} (${weeksSl(weeks)})`,
+    // What the chosen number of days means for the goal (explain.js).
+    daysAdvice: {
+      one:
+        'En tek na teden formo bolj ohranja, kot jo gradi. Največ bi prinesel drugi lahkoten tek; če zanj ni časa, dvakrat na teden pol ure hitro hodi ali kolesari.',
+      twoHalf:
+        'Dva teka na teden sta dovolj, da polmaraton dobro odtečeš, za boljši čas pa sta malo. Največ bi pomagal tretji lahkoten tek, 30 do 40 minut; namesto njega je dobro tudi kolo ali plavanje.',
+      marathon:
+        'Trije teki na teden za maraton zadoščajo le, če vsak opravi svojo nalogo. Dodaj dvakrat na teden kolo ali plavanje, še boljši bi bil četrti lahkoten tek.',
     },
     fallback: {
       time: (time) => `čas ${time}`,

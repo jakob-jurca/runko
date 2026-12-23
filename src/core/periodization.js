@@ -482,6 +482,9 @@ export const PHASES = ['base', 'build', 'sharpen', 'taper']
 export const PHASE_INTENT = {
   foundation: 'stabilen, varen obseg do začetka priprav na tekmo',
   base: 'gradnjo aerobne osnove in navajanje telesa na reden tek',
+  speed: 'hitrost in ekonomičen korak, da bo ciljni tempo lažji',
+  threshold: 'tempo, ki ga zdržiš dlje časa, in daljši dolgi teki',
+  strength: 'moč nog v klancih in vzdržljivost na utrujenih nogah',
   build: 'dvig vzdržne hitrosti s pragovnim delom, medtem ko obseg raste',
   sharpen: 'tekmovalno hitrost in vadbo ciljnega tempa',
   taper: 'odpravljanje utrujenosti ob ohranjanju ostrine za dan tekme',

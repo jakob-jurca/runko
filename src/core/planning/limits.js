@@ -165,17 +165,6 @@ export function computeLimits(inputs, assessment) {
     })
   }
 
-  // --- time-crunched, 1-3 days a week (p07 r1, r15, r17) ---------------------------
-  const daysOffered = inputs.constraints?.maxRunDays ?? inputs.daysPerWeek ?? null
-  if (daysOffered !== null && daysOffered <= 3) {
-    if (daysOffered <= 1) addLimit(set, 'maxGoalKm', 5, { rule: 'p07 r1', level: LEVEL.POPULATION })
-    else if (daysOffered <= 2) {
-      // r15: no marathon on two days. r17: a half needs a strong base (the
-      // "previous half completed" it also asks for is not known here).
-      addLimit(set, 'maxGoalKm', levelAtLeast(level, 'intermediate') ? 21.1 : 10, { rule: 'p07 r15-17', level: LEVEL.POPULATION })
-    }
-  }
-
   // --- long run duration (decision 1, b04 r20, p04 r21) --------------------------
   addLimit(set, 'longRunMaxMin', longRunMaxMinutes(distance), { rule: 'b04 r20', level: LEVEL.PLAN })
   if (age !== null && age >= 60 && marathons < 2) {

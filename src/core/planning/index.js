@@ -214,8 +214,9 @@ export function runPlanningPipeline({ profile = {}, runs = [], memories = [], an
     classification: buildClassification, feasibility, plan, notices: gate.notices, goalPlan: inputs.goalPlan,
     againstAdvice,
   })
-  // The against-advice sentences travel as a notice, so they close the AI's intro too.
-  const notices = againstAdvice ? explain.notices : gate.notices
+  // Everything added in explain (days advice, against advice) travels as a
+  // notice, so it closes the AI's intro too.
+  const notices = explain.notices.map((n) => ({ ...(gate.notices.find((g) => g.id === n.id) ?? {}), ...n }))
 
   const planning = {
     version: PIPELINE_VERSION,

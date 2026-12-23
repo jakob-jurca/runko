@@ -14,6 +14,10 @@ import { DAYS } from '../periodization.js'
 import { heartRateFor } from '../heart-rate.js'
 import { SAFE, WALKING_PLAN } from './rules.js'
 import { pickRunDays } from './days.js'
+import { SESSION_TEXT } from '../session-text.js'
+
+/** Give a session its kind and the library's words for it. */
+const named = (day, kind) => ({ ...day, kind, ...SESSION_TEXT[kind] })
 
 const WARMUP_MIN = 5
 const COOLDOWN_MIN = 5
@@ -158,7 +162,7 @@ function sessionDay({ day, rung, kind = 'easy', age, runPace, title }) {
 function walkDay(day, minutes, age) {
   const hr = heartRateFor(age, { paceKey: 'easy' })
   return {
-    day, type: 'walk', title: 'Hitra hoja', time_based: true, intensity: 'easy', pace_key: 'easy',
+    day, type: 'walk', kind: 'walk', ...SESSION_TEXT.walk, time_based: true, intensity: 'easy', pace_key: 'easy',
     pace: 'hitra hoja, še lahko govoriš (RPE 3–4)', pace_range: null,
     distance_km: Math.round((minutes / WALK_PACE) * 10) / 10, hard_km: 0, duration_min: minutes,
     duration_range: null, hr,
@@ -268,14 +272,23 @@ function buildTimeCore({
         .slice(-2)
       days = DAYS.map((day) => {
         if (day === raceDay) return raceDayFor(day, race, runPace, age)
-        if (keep.includes(day)) return sessionDay({ day, rung: short, age, runPace })
+        if (keep.includes(day)) return named(sessionDay({ day, rung: short, age, runPace }), short.continuous ? 'time_short' : 'walk_run_repeat')
         return rest(day)
       })
     } else if (onLadder) {
       // On the walk-run ladder: time stays put, the running share climbs.
       phase = ladderPhase
       lastRung = steps[i]
-      days = DAYS.map((day) => (runDays.includes(day) ? sessionDay({ day, rung: lastRung, age, runPace }) : rest(day)))
+      // Three sessions, three jobs: learn the new step, repeat the one you
+      // already know, then do the new step again, this time with confidence.
+      const known = i > 0 ? steps[i - 1] : { ...steps[0], repeats: Math.max(2, Math.round(steps[0].repeats * 0.75)) }
+      days = DAYS.map((day) => {
+        const n = runDays.indexOf(day)
+        if (n === -1) return rest(day)
+        const last = n === runDays.length - 1
+        const role = last ? 'confirm' : n % 2 === 1 || runDays.length === 2 ? 'repeat' : 'learn'
+        return named(sessionDay({ day, rung: role === 'repeat' ? known : lastRung, age, runPace }), `walk_run_${role}`)
+      })
     } else {
       phase = 'base'
       const sessions = runDays.length
@@ -297,7 +310,9 @@ function buildTimeCore({
           Math.max(lastTotal + SAFE.weeklyFloorMin, Math.floor(lastTotal * (1 + SAFE.weeklyIncrease)))
         )
         const overhead = sessions * (WARMUP_MIN + COOLDOWN_MIN)
-        let budget = allowed - overhead - (longMin + easyMin * (sessions - 1))
+        // The short session midweek leaves its five minutes to the others.
+        const spare = sessions > 2 ? 5 : 0
+        let budget = allowed - overhead - (longMin + easyMin * (sessions - 1)) + spare
         // No single session grows by more than 5 minutes in a week: the
         // weekly total can hide a big jump in one run (beginners.md).
         const longGrow = Math.max(0, Math.min(budget, targetLongMin - longMin, SESSION_STEP_MIN))
@@ -315,9 +330,10 @@ function buildTimeCore({
       days = DAYS.map((day) => {
         if (!runDays.includes(day)) return rest(day)
         const isLong = day === longDay && sessions > 1
-        return sessionDay({
-          day, rung: { continuous: isLong ? long : easy }, kind: isLong ? 'long' : 'easy', age, runPace,
-        })
+        const short = !isLong && sessions > 2 && runDays.indexOf(day) % 2 === 1 && easy >= 18
+        return named(sessionDay({
+          day, rung: { continuous: isLong ? long : short ? easy - 5 : easy }, kind: isLong ? 'long' : 'easy', age, runPace,
+        }), isLong ? 'time_long' : short ? 'time_short' : 'time_easy')
       })
     }
 
@@ -344,7 +360,10 @@ function raceDayFor(day, race, runPace, age) {
   return {
     day,
     type: 'race',
-    title: 'Dan tekme',
+    kind: 'race', ...SESSION_TEXT.race,
+    how: race.walkBreaks
+      ? 'Od prvega kilometra izmenjuj tek in hojo ter ostani v pogovornem tempu. Cilj je ciljna črta, ne čas.'
+      : SESSION_TEXT.race.how,
     time_based: true,
     intensity: 'easy',
     pace_key: 'easy',

@@ -19,13 +19,12 @@
  * The goal is then adopted as it is, walk breaks on race day and no target
  * time; the builders keep every limit, so the plan is the best safe
  * preparation in the time there is, not a squeezed progression. A distance
- * that a population rule rules out (a teenager's longest race, a marathon on
- * two days a week) cannot be overridden.
+ * that a population rule rules out (a teenager's longest race) cannot be overridden.
  */
 import { assessGoal, predictRaceTime, DAYS } from '../periodization.js'
 import { SCENARIO_RULES, GENTLE_START_AGE } from './rules.js'
 import { weeksNeeded } from './progression.js'
-import { effectiveRunDays, isFirstMarathon } from './classify.js'
+import { effectiveRunDays } from './classify.js'
 
 /** Distances offered as safer alternatives, longest first. */
 const STANDARD_DISTANCES = [42.2, 21.1, 10, 5]
@@ -96,7 +95,7 @@ export function checkFeasibility(inputs, assessment, classification, limits) {
   // MINIMUM readiness for every scenario. They never count toward comfortable.
   const need = weeksNeeded({
     assessment, distanceKm: goal.distanceKm, runDays, walkBreaks: true, gentle, limits,
-    firstMarathon: isFirstMarathon(inputs, goal.distanceKm), completion: !goal.targetTimeMin,
+    completion: !goal.targetTimeMin,
   })
   const req = need.requirements
   const available = hasEvent ? goal.weeksToEvent : null
@@ -188,7 +187,7 @@ export function checkFeasibility(inputs, assessment, classification, limits) {
     // Shorter distance on the same date (or with no date, if there was none).
     for (const d of STANDARD_DISTANCES.filter((x) => x < goal.distanceKm && x <= goalCeiling)) {
       const n = weeksNeeded({
-        assessment, distanceKm: d, runDays, walkBreaks: true, gentle, limits, firstMarathon: isFirstMarathon(inputs, d),
+        assessment, distanceKm: d, runDays, walkBreaks: true, gentle, limits,
         completion: !goal.targetTimeMin,
       })
       if (runDays < n.requirements.run_days_min) continue

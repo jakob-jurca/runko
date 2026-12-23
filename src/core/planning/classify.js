@@ -76,7 +76,6 @@ export function classifyRunner(inputs, assessment, limits) {
         walkBreaks: true,
         gentle: (inputs.age ?? 0) >= GENTLE_START_AGE,
         limits,
-        firstMarathon: isFirstMarathon(inputs, goal.distanceKm),
       })
       if (goal.weeksToEvent < need.comfortable) {
         reasons.push(

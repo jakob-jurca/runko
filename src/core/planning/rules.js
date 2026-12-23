@@ -37,9 +37,6 @@ export const SAFE = {
   longSpike: 0.1,
   longSpikeFloorKm: 1,
 
-  /** Layout preference: the long run's share of the week by run days. */
-  longShareByDays: { 2: 0.65, 3: 0.55, 4: 0.5, 5: 0.45, 6: 0.4, 7: 0.35 },
-
   /**
    * THE long-run cap is duration, not distance (decision 1, b04 r20): time on
    * feet is what loads tendons and bones, and a slow runner covering 30 km
@@ -49,18 +46,12 @@ export const SAFE = {
   marathonLongRunMaxMinutes: 180,
 
   /**
-   * Long-run share of the week (b04 r18, decisions 1 and 5). Above ~50 km a
-   * week it is guidance (36%) that a goal may exceed, the duration cap
-   * binding instead; below it, a cap: 60% on 2 run days, 45% on 3, and on
-   * 4+ days 45% under 40 km (or a first marathon), 36% from 40 km.
+   * How much of the week the long run is, by run days. Not a cap: with two
+   * runs it IS most of the week (FIRST 60-70%, Higdon novice 45-50%). Only
+   * feasibility reads it, to judge how fast the long run can follow the week.
    */
-  highVolumeKm: 50,
-  lowVolumeKm: 40,
-  longShareDefault: 0.36,
-  longShareLowVolume: 0.45,
-  longShareByRuns: { 2: 0.6, 3: 0.45 },
-  /** Above ~50 km a goal may take the long run past 36% — never past half the week. */
-  goalDrivenMaxShare: 0.5,
+  longShareByDays: { 1: 1, 2: 0.65, 3: 0.52 },
+  longShareDefault: 0.44,
 
   /** Distance ceilings the goal-derived peak never exceeds (secondary to duration). */
   longRunMaxKm: 32,
@@ -92,20 +83,10 @@ export const DEFAULT_LOAD = {
 
 const load = (L) => ({ ...DEFAULT_LOAD, ...(L || {}) })
 
-/**
- * The long run's share of a week of `weeklyKm` on `runDays` days.
- * goalDriven: a long race whose goal needs the long run — above ~50 km the
- * 36% is then only guidance and the progression and duration caps bind.
- */
-export function longShareFor(runDays, { weeklyKm = 0, goalDriven = false, firstMarathon = false } = {}) {
-  const days = Math.min(7, Math.max(2, Math.round(runDays || 3)))
-  const byDays = SAFE.longShareByDays[days]
-  if (weeklyKm >= SAFE.highVolumeKm) {
-    return goalDriven ? SAFE.goalDrivenMaxShare : Math.min(byDays, SAFE.longShareDefault)
-  }
-  const cap = SAFE.longShareByRuns[days] ??
-    (weeklyKm < SAFE.lowVolumeKm || firstMarathon ? SAFE.longShareLowVolume : SAFE.longShareDefault)
-  return Math.min(byDays, cap)
+/** The long run's share of a week on `runDays` days; a marathon's is half whatever the days. */
+export function longShareFor(runDays, distanceKm = 0) {
+  if (distanceKm >= 42 && runDays >= 3) return 0.52
+  return SAFE.longShareByDays[Math.max(1, Math.round(runDays || 3))] ?? SAFE.longShareDefault
 }
 
 /** Longest a long run may last, in minutes: 3 h for marathon-and-longer plans, else 2.5 h (b04 r20). */
@@ -165,8 +146,8 @@ export function nextLongRun(longest30d) {
  * a marathon needs ~40 km/week, a ~26 km long run and at least 3 run days.
  */
 const READINESS = [
-  { d: 5, longMin: 4, longComf: 6, weeklyMin: 6, weeklyComf: 12, daysMin: 2, daysComf: 3 },
-  { d: 10, longMin: 8, longComf: 10, weeklyMin: 12, weeklyComf: 20, daysMin: 2, daysComf: 3 },
+  { d: 5, longMin: 4, longComf: 6, weeklyMin: 6, weeklyComf: 12, daysMin: 1, daysComf: 2 },
+  { d: 10, longMin: 8, longComf: 10, weeklyMin: 12, weeklyComf: 20, daysMin: 1, daysComf: 2 },
   { d: 21.1, longMin: 15, longComf: 18, weeklyMin: 25, weeklyComf: 35, daysMin: 2, daysComf: 3 },
   { d: 42.2, longMin: 26, longComf: 30, weeklyMin: 40, weeklyComf: 55, daysMin: 3, daysComf: 4 },
   { d: 50, longMin: 28, longComf: 32, weeklyMin: 50, weeklyComf: 65, daysMin: 3, daysComf: 4 },
@@ -367,14 +348,10 @@ export const SCENARIO_RULES = {
   },
 }
 
-/**
- * Longest useful race block. A race further out still gets a plan to race
- * day: this block ends on it, and steady foundation weeks come before it.
- */
-export const MAX_PLAN_WEEKS = 30
-
 /** Default length of a plan with a distance goal but no date. */
 export const OPEN_GOAL_WEEKS = { min: 8, max: 16 }
+/** ...and how long it may take for the distance (a half or a marathon needs more). */
+export const openGoalMaxWeeks = (km) => (km <= 5 ? 12 : km <= 10 ? 16 : km <= 21.1 ? 20 : 26)
 
 /** Age at which back-to-back run days are avoided whatever the scenario. */
 export const OLDER_RUNNER_AGE = 65
