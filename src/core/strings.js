@@ -1051,7 +1051,7 @@ approach: {
 
     memoryTitle: 'Kaj si trener zapomni',
     memoryBody:
-      'Pobrano iz vaših pogovorov, da ti ni treba dvakrat razlagati iste stvari. Izbriši, kar ne drži več.',
+      'Pobrano iz tvojih pogovorov s trenerjem, da ti ni treba dvakrat razlagati iste stvari. Izbriši, kar ne drži več.',
     memoryEmpty: 'Zaenkrat nič. Ko trenerju poveš kaj pomembnega, na primer o urniku ali poškodbi, se pojavi tukaj.',
     forget: 'Pozabi to',
     memoryCategories: {

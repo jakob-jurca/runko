@@ -15,11 +15,11 @@ export default function Legal({ doc }) {
       <button
         type="button"
         onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/'))}
-        className="text-sm text-zinc-400 transition hover:text-zinc-200"
+        className="block min-h-[44px] text-sm text-zinc-400 transition hover:text-zinc-200"
       >
         {t.legal.back}
       </button>
-      <p className="mt-6 inline-block rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-200">
+      <p className="mt-4 text-sm font-semibold text-primary-light">
         {t.legal.draftBadge}
       </p>
       <h1 className="mt-4 text-5xl leading-[0.95]">{title}</h1>
