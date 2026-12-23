@@ -66,13 +66,13 @@ function seg(kind, label, text, km, paceMin, hrKey, age, paceKey = hrKey) {
 }
 
 /**
- * The largest main set, up to `step`, that fits a run of `km`: at least a
- * kilometre easy on each side and never more than `maxShare` of the run hard.
+ * The largest main set, up to `step`, that fits a run of `km`: room for a real
+ * warm-up and a cool-down and never more than `maxShare` of the run hard.
  */
 function pick(list, step, km, size, maxShare = 0.62) {
   for (let i = Math.min(step, list.length - 1); i >= 0; i--) {
     const { main, hard } = size(list[i])
-    if (km - main >= (km >= 6 ? 2 : 1.2) && hard <= km * maxShare) return { set: list[i], main, hard, step: i }
+    if (km - main >= (km >= 6 ? 2.4 : 1.8) && hard <= km * maxShare) return { set: list[i], main, hard, step: i }
   }
   return null
 }

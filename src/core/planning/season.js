@@ -176,11 +176,11 @@ const RACE_THEMES = {
   },
   half: {
     build: { single: ['cruise', 'vo2', 'race_pace', 'tempo'], a: ['cruise', 'tempo'], b: ['vo2', 'race_pace', 'fartlek'], long: ['long_steady', 'long', 'long_race'] },
-    sharpen: { single: ['race_pace', 'tempo', 'race_pace'], a: ['race_pace'], b: ['tempo', 'fartlek'], long: ['long_race', 'long'] },
+    sharpen: { single: ['race_pace', 'tempo'], a: ['race_pace'], b: ['tempo', 'fartlek'], long: ['long', 'long_race'] },
   },
   marathon: {
     build: { single: ['cruise', 'hills', 'tempo'], a: ['cruise', 'tempo'], b: ['hills', 'vo2'], long: ['long', 'long_steady'] },
-    sharpen: { single: ['race_pace', 'cruise'], a: ['race_pace'], b: ['cruise', 'tempo'], long: ['long_race', 'long'] },
+    sharpen: { single: ['race_pace', 'cruise'], a: ['race_pace'], b: ['cruise', 'tempo'], long: ['long_race', 'long_race', 'long'] },
   },
 }
 /** Before a runner is ready for hard work, and for plans that stay easy. */
@@ -195,7 +195,7 @@ const FIRST_STEP = { beginner: 0, novice: 0, intermediate: 1, advanced: 2 }
 
 /** Most hard running in one session: a share of the week, with a floor for small weeks. */
 const HARD_CAP = {
-  cruise: [0.13, 4.5], tempo: [0.13, 4.5], fartlek: [0.12, 4], vo2: [0.1, 3.6], hills: [0.08, 3], reps: [0.07, 2.4],
+  cruise: [0.15, 4.5], tempo: [0.15, 4.5], fartlek: [0.12, 4], vo2: [0.1, 3.6], hills: [0.08, 3], reps: [0.07, 2.4],
   race_pace: [0.2, 6], progression: [0.18, 5], sharpen: [0.1, 3],
 }
 
@@ -287,7 +287,7 @@ const TEST_KM = { base: 5, strength: 5, speed: 5, threshold: 10 }
 const TUNE_UP = { 5: 3, 10: 5, half: 10, marathon: 21 }
 /** A half marathon as a tune-up is for those with the week to carry it; others race 10 km. */
 const tuneUpKm = (group, tier, runs) =>
-  group === 'marathon' && (runs <= 3 || tier === 'beginner' || tier === 'novice') ? 10 : TUNE_UP[group]
+  group === 'marathon' && (runs <= 3 || tier !== 'advanced') ? 10 : TUNE_UP[group]
 const MILESTONES = [5, 10, 15, 20, 25, 30]
 
 /**
@@ -391,7 +391,7 @@ export function buildSeason(o) {
   const end = total - taperWeeks // first taper week
   // A one-week taper is short: the week before it is already lighter, so the
   // longest run is about two weeks out (taperFor: preTaperLong).
-  const easeWeek = ends && total >= 6 && taperWeeks === 1 && o.taper?.preTaperLong && end >= 3 && !plan[end - 1].recovery && !plan[end - 2].recovery ? end - 1 : -1
+  const easeWeek = ends && taperWeeks === 1 && o.taper?.preTaperLong && end >= 3 && !plan[end - 1].recovery && !plan[end - 2].recovery ? end - 1 : -1
   const lastLoading = plan.reduce((m, w, i) => (i < end && !w.recovery && i !== easeWeek ? i : m), 0)
   const trend = (i, key, from) => {
     const to = target[key]
@@ -516,7 +516,7 @@ export function buildSeason(o) {
       if (i === easeWeek) {
         // Whoever has not covered the race distance yet uses this week for it.
         if (peakLong >= o.raceKm) long = Math.min(long, Math.round(peakLong * o.taper.preTaperLong), Math.max(3, longs.at(-1) - 1))
-        if (peakLong >= o.raceKm) week = Math.round(Math.min(week, volumes.at(-1) ?? week) * 0.82)
+        if (peakLong >= o.raceKm && total >= 6) week = Math.round(Math.min(week, volumes.at(-1) ?? week) * 0.82)
       }
     }
     long = clamp(Math.min(long, longLimit), Math.min(3, longLimit), Infinity)
@@ -576,7 +576,8 @@ export function buildSeason(o) {
     }
     let lk = longKind()
     // Whoever will walk part of a long race practises it (Galloway: the breaks start in the first minutes).
-    if (o.race?.walkBreaks && o.raceKm > 15 && !w.recovery && !taper && long >= 8 && i % 2 === 1) lk = 'long_walk'
+    if (o.race && o.raceKm > 15 && !w.recovery && !taper && long >= 8 &&
+      ((o.race.walkBreaks && i % 2 === 1) || (marathon && target.long < 0.65 * o.raceKm && lk === 'long' && long >= 15))) lk = 'long_walk'
     const newMilestone = MILESTONES.filter((m) => long === m || (long > m && !reached.has(m))).pop()
     if (newMilestone && !reached.has(newMilestone) && !w.recovery && !taper) {
       MILESTONES.filter((m) => m <= newMilestone).forEach((m) => reached.add(m))
@@ -595,9 +596,12 @@ export function buildSeason(o) {
       else if (taper) kind = 'race_pace'
       else if (roles.squeezed) kind = swap ? 'strides' : next(`q:${w.phase}`, theme.single)
       else if (roles.quality.length === 1) kind = next(`q:${w.phase}`, theme.single)
+      // Race pace in the long run already is the week's second hard session.
+      else if (q === 1 && lk === 'long_race') kind = 'strides'
       else kind = next(`q${q}:${w.phase}`, q === 0 ? theme.a : theme.b)
       const others = taper && HARD_KINDS.has(kind) ? ['sharpen'] : HARD_KINDS.has(kind) ? [...(roles.quality.length === 1 ? theme.single : q === 0 ? theme.a : theme.b), 'tempo', 'fartlek', 'hills', 'vo2'].filter((k) => k !== kind && ![...out.values()].some((d) => d.kind === k)) : []
-      out.set(day, makeQuality(day, [kind, ...others], dist, weekKm, kind === 'race_pace' && taper ? { step: Math.max(0, (steps.race_pace ?? 2) - 2) } : {}))
+      const twice = [...out.values()].some((d) => d.kind === kind) && others.length
+      out.set(day, makeQuality(day, twice ? others : [kind, ...others], dist, weekKm, kind === 'race_pace' && taper ? { step: clamp((steps.race_pace ?? 2) - 2, 0, marathon ? 3 : 1) } : {}))
     })
     // One hard thing too many: a steady finish does not follow two quality days.
     if (hardLong && roles.quality.length >= 2 && (o.age ?? 0) >= 45) {
@@ -612,6 +616,7 @@ export function buildSeason(o) {
           const lighter = sessionDay({ day, kind: d.kind, km: d.distance_km, step: d.step - 1, paces: o.paces, age: o.hrAge, raceKm: o.raceKm })
           if (lighter.kind !== d.kind || lighter.step >= d.step) break
           d = lighter
+          last[d.kind] = d.step
           out.set(day, d)
         }
       }
@@ -687,14 +692,16 @@ function easyKinds(roles, count) {
 }
 
 /** The test this week holds, in km, or null. */
-function testFor(o, { i, w, plan, total, end, group, hardOk, longLimit }) {
+function testFor(o, { i, w, plan, total, end, group, hardOk, longLimit, qualityFrom }) {
   if (o.testsAtEnds) return i === 0 || i === total - 1 ? 5 : null
   if (o.mode !== 'race' || !hardOk || !w.recovery) return null
-  const fits = (km) => (km <= longLimit ? km : km > 10 && longLimit >= 10 ? 10 : longLimit >= 5 ? 5 : null)
+  if (qualityFrom > 0 && i < qualityFrom + 2) return null // first learn to run hard
+  const fits = (km) => (km <= longLimit && (km < 10 || o.runDays.length > 1 && longLimit >= 12.5) ? km : km > 10 && longLimit >= 10 ? 10 : longLimit >= 5 ? 5 : null)
   // The end of a development cycle.
   if (w.cycle && w.week === w.weeks - 1) {
-    const second = plan.slice(0, i).some((x) => x.cycle && x.phase === 'base')
-    return fits(w.phase === 'strength' && second && group !== '5' ? 10 : TEST_KM[w.phase] ?? 5)
+    // With one run a week a test costs the only run: after the base and before the race block.
+    if (o.runDays.length === 1 && (w.phase === 'strength' || w.phase === 'speed')) return null
+    return fits(TEST_KM[w.phase] ?? 5)
   }
   // The last lighter week of a race block: a tune-up, two to six weeks out.
   const later = plan.slice(i + 1, end).some((x) => x.recovery)
@@ -745,6 +752,8 @@ function raceWeekOf(o, { i, w, factor, peakRef, hardOk, easyMin, make, peakLong,
   const lastWeek = (before?.days ?? []).filter((d) => km(d) > 0)
   const otherRuns = lastWeek.filter((d) => d.type !== 'long').map(km)
   const most = otherRuns.length ? Math.max(...otherRuns) : 10
+  // Weekend-only runners: a few easy kilometres the day before beat a week off.
+  if (!days.length) days = o.runDays.filter((d) => idx(d) === raceIdx - 1)
   const budget = Math.round(Math.min(peakRef * factor, lastWeek.length ? lastWeek.reduce((s, d) => s + km(d), 0) * 0.85 : Infinity))
   const each = Math.max(3, easyMin)
   days = days.slice(-Math.max(1, Math.min(days.length, Math.floor(budget / each) || 1)))

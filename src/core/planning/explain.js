@@ -83,7 +83,12 @@ function daysNotice(plan, goal) {
         : km > 30 && days === 3 ? P.daysAdvice.marathon
           : km > 15 && days === 2 ? P.daysAdvice.twoHalf
             : null
-  return text ? [{ id: 'days_advice', text, rule: 'PLAN-QUALITY 11' }] : []
+  const first = plan.weeks.find((w) => w.unit === 'distance')?.days.filter((d) => d.type !== 'rest').length ?? days
+  return [
+    ...(text ? [{ id: 'days_advice', text, rule: 'PLAN-QUALITY 11' }] : []),
+    // A chosen day that only joins later is explained, not left out silently.
+    ...(plan.unit === 'distance' && days >= 3 && first < days ? [{ id: 'days_join', text: P.intro.daysJoin(first), rule: 'PLAN-QUALITY 1' }] : []),
+  ]
 }
 
 /** The longest run stays well under the race distance: said, not left to be found out. */
@@ -125,7 +130,7 @@ function alternativeText(a) {
 /**
  * @returns {object} explanation, stored with the plan (plan_json.planning.explain)
  */
-function explainGoalPlan({ goalPlan, classification, feasibility, plan, notices }) {
+function explainGoalPlan({ goalPlan, classification, feasibility, plan, notices, assessment }) {
   const G = t.goals
   const main = G.items[goalPlan.main]
   const priorities = main.priorities
@@ -133,6 +138,7 @@ function explainGoalPlan({ goalPlan, classification, feasibility, plan, notices 
   const parts = [G.opening(main.label, plan.weeks.length), main.intro]
   if (goalPlan.secondary) parts.push(G.secondary(G.items[goalPlan.secondary].label))
   parts.push(...adjustments)
+  notices = [...notices, ...pacesNotice(plan, assessment)]
   if (plan.walk_only) parts.push(P.intro.walkOnly)
   if (plan.walk_base_weeks) parts.push(P.intro.walkBase(plan.walk_base_weeks))
   for (const n of notices) parts.push(n.text)
@@ -156,7 +162,7 @@ function explainGoalPlan({ goalPlan, classification, feasibility, plan, notices 
 }
 
 export function explainPlan({ classification, feasibility, plan, notices = [], goalPlan = null, againstAdvice = null, assessment = null }) {
-  if (goalPlan) return explainGoalPlan({ goalPlan, classification, feasibility, plan, notices })
+  if (goalPlan) return explainGoalPlan({ goalPlan, classification, feasibility, plan, notices, assessment })
   const scenario = classification.scenario
   const verdict = feasibility.verdict
   // Against advice every plan has the same priorities: finish safely, no speed work.
@@ -168,7 +174,7 @@ export function explainPlan({ classification, feasibility, plan, notices = [], g
 
   const parts = [P.intro.opening(plan.weeks.length, adopted.distance_km)]
   if (!original.distance_km) { /* no goal to judge */ }
-  else if (verdict === 'feasible') parts.push(P.intro.feasible)
+  else if (verdict === 'feasible') parts.push(assessment?.vdot_source === 'target' ? P.intro.feasibleUntested : P.intro.feasible)
   else if (verdict === 'stretch' && onlyDaysLimit(feasibility)) parts.push(P.intro.stretchDays)
   // Short of weeks, not of distance: nobody who runs 11 km needs a walking finish for 5.
   else if (shortOfTimeOnly(feasibility, assessment)) parts.push(P.intro.stretchShort)
@@ -183,7 +189,11 @@ export function explainPlan({ classification, feasibility, plan, notices = [], g
   if (plan.walk_only) parts.push(P.intro.walkOnly)
   if (plan.walk_base_weeks) parts.push(P.intro.walkBase(plan.walk_base_weeks))
   if (plan.distance_from_week) parts.push(P.intro.timeThenDistance(plan.distance_from_week))
-  parts.push(P.intro.approach[againstAdvice ? 'beginner_with_deadline' : scenario])
+  if (againstAdvice && others.length) parts.push(P.intro.otherOption(alternativeText(others[0])))
+  // What the text promises has to be in the plan: no hard sessions, no talk of them.
+  const hard = plan.weeks.some((w) => w.days.some((d) => ['tempo', 'interval', 'repetition'].includes(d.type)))
+  const approach = againstAdvice ? 'beginner_with_deadline' : scenario === 'short_race' && !hard ? 'recreational' : scenario
+  parts.push(P.intro.approach[approach])
   // Safety notices (see a doctor first, limited support) close the intro.
   for (const n of notices) parts.push(n.text)
 

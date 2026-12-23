@@ -390,7 +390,7 @@ export function vdotFromTarget({ distanceKm, minutes, weeklyKm = null, fitnessLe
   const wanted = vdotForTarget(distanceKm, minutes, weeklyKm)
   if (!wanted) return null
   const level = VDOT_BY_LEVEL[fitnessLevel] ? fitnessLevel : 'beginner'
-  return round1(clamp(wanted * 0.975, VDOT_MIN, VDOT_BY_LEVEL[level] + TARGET_LIFT[level]))
+  return round1(clamp(wanted * 0.985, VDOT_MIN, VDOT_BY_LEVEL[level] + TARGET_LIFT[level]))
 }
 
 export function raceTimeForVdot(vdot, distanceKm) {

@@ -218,7 +218,7 @@ export function checkFeasibility(inputs, assessment, classification, limits) {
         kind: 'more_days',
         distance_km: goal.distanceKm,
         event_date: original.event_date,
-        run_days: req.run_days_comfortable,
+        run_days: req.run_days_min,
         verdict: 'feasible',
       })
     }

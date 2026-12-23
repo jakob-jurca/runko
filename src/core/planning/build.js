@@ -228,8 +228,8 @@ function ladderThenSeason(ctx, { runPace, ladder, continuousMin = CONTINUOUS_TAR
     mode: 'race', totalWeeks: remaining, paces, taper,
     startWeekly: weeklyKm, currentWeekly: weeklyKm, startLong: longestKm,
     longMaxKm: longRunDurationCapKm(ctx.longMaxMinutes, paces.easy),
-    // Back from a break: two weeks of kilometres and strides before anything hard.
-    qualityFrom: Math.max(ranBefore ? 2 : 0, qualityFrom(ctx, { ranWeeks: timeWeeks.length })),
+    // Back from a break: four weeks of kilometres and strides before anything hard.
+    qualityFrom: Math.max(ranBefore ? 4 : 0, qualityFrom(ctx, { ranWeeks: timeWeeks.length })),
     race: raceOf(ctx, Boolean(ctx.adopted.walk_breaks)), goalDay: endsOnGoalDay(ctx),
   }))
   return {
