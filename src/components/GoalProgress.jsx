@@ -17,9 +17,9 @@ function Bar({ percent }) {
 function Figure({ label, value, hint }) {
   return (
     <div className="min-w-0">
-      <p className="text-xs text-zinc-500">{label}</p>
-      <p className="mt-0.5 font-mono text-xl font-semibold leading-tight tracking-tight text-zinc-50">{value}</p>
-      {hint && <p className="mt-0.5 text-xs text-zinc-500">{hint}</p>}
+      <p className="text-sm text-zinc-400">{label}</p>
+      <p className="mt-0.5 display text-3xl text-zinc-50">{value}</p>
+      {hint && <p className="mt-0.5 text-sm text-zinc-400">{hint}</p>}
     </div>
   )
 }
@@ -35,13 +35,13 @@ function TimeTrial({ metric }) {
       <div className="mt-3 grid grid-cols-2 gap-4">
         <Figure
           label={T.first}
-          value={a?.result ? formatTrialTime(a.result.minutes) : '–'}
+          value={a?.result ? formatTrialTime(a.result.minutes) : '-'}
           hint={a?.result ? null : a ? T.notYet : null}
         />
         {b && (
           <Figure
             label={T.last}
-            value={b.result ? formatTrialTime(b.result.minutes) : '–'}
+            value={b.result ? formatTrialTime(b.result.minutes) : '-'}
             hint={b.result ? null : T.planned(b.week)}
           />
         )}
@@ -64,10 +64,10 @@ function LongestRun({ metric }) {
       <p className="text-sm font-semibold text-zinc-200">{L.title}</p>
       {best > 0 ? (
         <>
-          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-zinc-50">{L.minutes(best)}</p>
-          <p className="mt-0.5 text-xs text-zinc-500">
+          <p className="mt-2 display text-3xl text-zinc-50">{L.minutes(best)}</p>
+          <p className="mt-0.5 text-sm text-zinc-400">
             {L.start(start)}
-            {target ? ` · ${L.target(target)}` : ''}
+            {target ? `, ${L.target(target)}` : ''}
           </p>
           {span > 0 && <Bar percent={((best - start) / span) * 100} />}
         </>
@@ -85,7 +85,7 @@ function Completion({ metric }) {
       <p className="text-sm font-semibold text-zinc-200">{C.title}</p>
       {metric.planned > 0 ? (
         <>
-          <p className="mt-2 font-mono text-2xl font-semibold tracking-tight text-zinc-50">
+          <p className="mt-2 display text-3xl text-zinc-50">
             {C.of(metric.done, metric.planned)}
           </p>
           <Bar percent={metric.percent} />
@@ -103,12 +103,10 @@ const METRICS = { time_trial: TimeTrial, longest_run: LongestRun, completion: Co
 export function GoalProgressCard({ progress }) {
   const { goal } = progress
   return (
-    <section className="mt-3 rounded-card bg-surface/60 p-5 ring-1 ring-inset ring-surface-line animate-fade-up" style={{ animationDelay: '110ms' }}>
+    <section className="mt-8 border-t border-surface-line pt-5">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-sm font-semibold text-primary-light">
-          {t.goals.items[goal.main].label} · {G.progressTitle}
-        </h2>
-        <span className="text-xs text-zinc-500">{G.blockWeek(progress.week, progress.totalWeeks)}</span>
+        <h2 className="display text-2xl">{t.goals.items[goal.main].label}</h2>
+        <span className="text-sm text-zinc-400">{G.blockWeek(progress.week, progress.totalWeeks)}</span>
       </div>
       <div className="mt-4 space-y-5">
         {progress.metrics.map((m) => {
@@ -117,7 +115,7 @@ export function GoalProgressCard({ progress }) {
         })}
       </div>
       {goal.adjustments?.length > 0 && (
-        <div className="mt-4 space-y-1 border-t border-surface-line pt-3 text-xs leading-relaxed text-zinc-500">
+        <div className="mt-4 space-y-1 border-t border-surface-line pt-3 text-sm leading-relaxed text-zinc-400">
           {goal.adjustments.map((a) => (
             <p key={a.id}>{adjustmentText(a)}</p>
           ))}
@@ -140,20 +138,20 @@ export function RaceEndCard({ runs, km, onNext }) {
     { id: 'switch', label: N.switch, hint: N.switchHint },
   ]
   return (
-    <section className="card mt-3 animate-fade-up" style={{ animationDelay: '90ms' }}>
-      <h2 className="text-lg font-semibold">{R.title}</h2>
-      <p className="mt-2 text-sm leading-relaxed text-zinc-300">{R.summary(runs, km)}</p>
-      <p className="mt-5 text-sm font-semibold">{N.title}</p>
-      <div className="mt-2 space-y-2">
+    <section className="mt-6 animate-fade-up">
+      <h1 className="text-5xl leading-[0.95]">{R.title}</h1>
+      <p className="mt-4 leading-relaxed text-zinc-300">{R.summary(runs, km)}</p>
+      <h2 className="display mt-7 text-2xl">{N.title}</h2>
+      <div className="mt-3 space-y-2">
         {options.map((o) => (
           <button
             key={o.id}
             onClick={() => onNext(o.id)}
-            className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3 text-left ring-1 ring-inset ring-surface-line transition hover:ring-primary/50 active:scale-[0.99]"
+            className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-surface-raised px-4 py-3 text-left transition hover:bg-zinc-800 active:scale-[0.99]"
           >
             <span className="min-w-0">
-              <span className="block text-sm font-medium text-zinc-100">{o.label}</span>
-              <span className="block text-xs text-zinc-400">{o.hint}</span>
+              <span className="block font-semibold text-zinc-50">{o.label}</span>
+              <span className="block text-sm text-zinc-400">{o.hint}</span>
             </span>
             <CaretRight size={16} className="shrink-0 text-zinc-400" />
           </button>
@@ -172,25 +170,25 @@ export function BlockEndCard({ progress, onNext }) {
     { id: 'race', label: N.race, hint: N.raceHint },
   ]
   return (
-    <section className="card mt-3 animate-fade-up" style={{ animationDelay: '90ms' }}>
-      <p className="text-xs font-semibold text-primary-light">{G.endTitle}</p>
-      <h2 className="mt-1 text-lg font-semibold">{G.endSummaryTitle}</h2>
-      <div className="mt-2 space-y-1.5 text-sm leading-relaxed text-zinc-300">
+    <section className="mt-6 animate-fade-up">
+      <p className="text-zinc-400">{G.endTitle}</p>
+      <h1 className="mt-1 text-5xl leading-[0.95]">{G.endSummaryTitle}</h1>
+      <div className="mt-4 space-y-1.5 leading-relaxed text-zinc-300">
         {blockSummary(progress).map((line) => (
           <p key={line}>{line}</p>
         ))}
       </div>
-      <p className="mt-5 text-sm font-semibold">{N.title}</p>
-      <div className="mt-2 space-y-2">
+      <h2 className="display mt-7 text-2xl">{N.title}</h2>
+      <div className="mt-3 space-y-2">
         {options.map((o) => (
           <button
             key={o.id}
             onClick={() => onNext(o.id)}
-            className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-surface px-4 py-3 text-left ring-1 ring-inset ring-surface-line transition hover:ring-primary/50 active:scale-[0.99]"
+            className="flex min-h-[52px] w-full items-center justify-between gap-3 rounded-xl bg-surface-raised px-4 py-3 text-left transition hover:bg-zinc-800 active:scale-[0.99]"
           >
             <span className="min-w-0">
-              <span className="block text-sm font-medium text-zinc-100">{o.label}</span>
-              <span className="block text-xs text-zinc-500">{o.hint}</span>
+              <span className="block font-semibold text-zinc-50">{o.label}</span>
+              <span className="block text-sm text-zinc-400">{o.hint}</span>
             </span>
             <CaretRight size={16} className="shrink-0 text-zinc-500" />
           </button>

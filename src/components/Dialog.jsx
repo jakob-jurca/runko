@@ -52,7 +52,7 @@ export default function Dialog({ labelledBy, onClose, busy = false, children }) 
     >
       <div
         ref={panel}
-        className="w-full max-w-sm rounded-card bg-surface-raised p-6 ring-1 ring-inset ring-white/10 animate-fade-up"
+        className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-card bg-surface-raised p-6 ring-1 ring-inset ring-white/10 animate-fade-up"
         onClick={(e) => e.stopPropagation()}
       >
         {children}
