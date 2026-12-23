@@ -12,6 +12,7 @@ import { planBuildNote, formatDateSl } from '../core/subscription'
 import {
   parseDuration, targetTimeFromParts, targetTimeToParts, targetTimeHasSeconds, targetPaceCheck,
 } from '../core/periodization'
+import { CaretLeft } from '@phosphor-icons/react'
 import { FullScreenSpinner } from '../components/Spinner'
 import { t } from '../core/strings'
 import { friendlyError } from '../core/errors'
@@ -25,8 +26,8 @@ const LEVELS = t.onboarding.levels
 const DISTANCE_CHIPS = [
   { km: 5, label: '5 km' },
   { km: 10, label: '10 km' },
-  { km: 21.1, label: 'Polmaraton · 21,1' },
-  { km: 42.2, label: 'Maraton · 42,2' },
+  { km: 21.1, label: 'Polmaraton' },
+  { km: 42.2, label: 'Maraton' },
 ]
 
 const EXPERIENCE_OPTIONS = t.onboarding.experienceOptions
@@ -179,7 +180,7 @@ export default function Onboarding() {
     saved.availableDays ?? (Array.isArray(prof.available_days) ? prof.available_days : [])
   )
   const [hasRun, setHasRun] = useState(saved.hasRun ?? null) // true | false | null
-  const [runs, setRuns] = useState(saved.runs || [emptyRun(2), emptyRun(5), emptyRun(8)])
+  const [runs, setRuns] = useState(saved.runs || [emptyRun(2)])
   const [testRun, setTestRun] = useState(saved.testRun || { ...emptyRun(0), distance: '3' })
   const [notes, setNotes] = useState(prefill(saved.notes, prof.coach_notes))
   // Safety questions (core/planning/gate.js). Booleans stay null until answered.
@@ -464,7 +465,7 @@ export default function Onboarding() {
   if (limitNote && !building) {
     return (
       <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-4 py-10 animate-fade-up sm:px-6">
-        <h1 className="text-2xl font-bold tracking-tight">{t.billing.limits.planLimitTitle}</h1>
+        <h1 className="text-[2.5rem] leading-[0.98]">{t.billing.limits.planLimitTitle}</h1>
         <p className="mt-3 leading-relaxed text-zinc-400">{limitNote}</p>
         <button onClick={() => navigate(-1)} className="btn-primary mt-8 w-full">
           {t.billing.limits.planLimitBack}
@@ -476,7 +477,7 @@ export default function Onboarding() {
   if (underAge) {
     return (
       <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-4 py-10 animate-fade-up sm:px-6">
-        <h1 className="text-2xl font-bold tracking-tight">{t.legal.underAgeTitle}</h1>
+        <h1 className="text-[2.5rem] leading-[0.98]">{t.legal.underAgeTitle}</h1>
         <p className="mt-3 leading-relaxed text-zinc-300">{t.legal.underAgeBody}</p>
         <DeleteAccount needsPassword={rebuilding} className="mt-8" />
         <button onClick={signOut} className="btn-ghost mt-3 w-full">
@@ -495,23 +496,28 @@ export default function Onboarding() {
 
   return (
     <div className="mx-auto flex min-h-[100dvh] max-w-md flex-col px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6">
-      {/* step counter + progress dots (U8) */}
-      <p className="mb-2 text-xs font-medium text-zinc-400" aria-live="polite">{t.onboarding.stepOf(stepIdx + 1, stepOrder.length)}</p>
-      <div className="mb-8 flex gap-1.5" aria-hidden>
-        {stepOrder.map((_, i) => (
+      {/* back, how far along, and how much is left (U8) */}
+      <div className="mb-9 flex min-h-[44px] items-center gap-4">
+        {stepIdx > 0 ? (
+          <button onClick={() => go(-1)} aria-label={t.onboarding.previous} className="-ml-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-zinc-300 transition hover:bg-surface hover:text-white">
+            <CaretLeft size={22} />
+          </button>
+        ) : (
+          <img src="/runko.svg" alt="Runko" className="h-9 w-9 shrink-0" />
+        )}
+        <div className="h-1 flex-1 overflow-hidden rounded-full bg-surface-raised" aria-hidden>
           <div
-            key={i}
-            className={`h-1.5 flex-1 rounded-full transition-colors duration-300 ${
-              i <= stepIdx ? 'bg-primary' : 'bg-surface-raised'
-            }`}
+            className="h-full origin-left rounded-full bg-primary transition-transform duration-300"
+            style={{ transform: `scaleX(${(stepIdx + 1) / stepOrder.length})` }}
           />
-        ))}
+        </div>
+        <p className="shrink-0 text-sm text-zinc-400 tabular" aria-live="polite">{t.onboarding.stepOf(stepIdx + 1, stepOrder.length)}</p>
       </div>
 
       {step === 'aim' && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.goals.aimTitle}</h1>
-          <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">{t.goals.aimSubtitle}</p>
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.goals.aimTitle}</h1>
+          <p className="mt-3 max-w-[46ch] leading-relaxed text-zinc-300">{t.goals.aimSubtitle}</p>
           {/* A rebuild replaces the plan: say so before anything is asked (U15). */}
           {rebuilding && (
             <p className="mt-4 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-sm leading-relaxed text-amber-100">
@@ -529,11 +535,10 @@ export default function Onboarding() {
                   setAim(o.id)
                   setStep('path')
                 }}
-                className={`card w-full text-left transition hover:ring-white/20 active:scale-[0.98] ${
-                  aim === o.id ? 'bg-primary-faint !ring-2 !ring-primary/70' : ''
-                }`}
+                aria-pressed={aim === o.id}
+                className="option"
               >
-                <h3 className="font-semibold">{o.title}</h3>
+                <h3>{o.title}</h3>
                 <p className="mt-1 text-sm text-zinc-400">{o.desc}</p>
               </button>
             ))}
@@ -543,21 +548,19 @@ export default function Onboarding() {
 
       {step === 'path' && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.welcome}</h1>
-          <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">{t.onboarding.pathQuestion}</p>
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.onboarding.pathQuestion}</h1>
           <div className="mt-8 space-y-3">
             <button
               onClick={() => {
                 setPath('thorough')
                 setStep('name')
               }}
-              className={`card w-full text-left transition hover:ring-white/20 active:scale-[0.98] ${
-                path === 'thorough' ? 'bg-primary-faint !ring-2 !ring-primary/70' : ''
-              }`}
+              aria-pressed={path === 'thorough'}
+                className="option"
             >
               <div className="flex items-center gap-2">
-                <h3 className="font-semibold">{t.onboarding.thoroughTitle}</h3>
-                <span className="rounded-full bg-primary-faint px-2 py-0.5 text-xs font-semibold text-primary-light">
+                <h3>{t.onboarding.thoroughTitle}</h3>
+                <span className="text-sm font-semibold text-primary-light">
                   {t.onboarding.thoroughBadge}
                 </span>
               </div>
@@ -570,11 +573,10 @@ export default function Onboarding() {
                 setPath('quick')
                 setStep('name')
               }}
-              className={`card w-full text-left transition hover:ring-white/20 active:scale-[0.98] ${
-                path === 'quick' ? 'bg-primary-faint !ring-2 !ring-primary/70' : ''
-              }`}
+              aria-pressed={path === 'quick'}
+                className="option"
             >
-              <h3 className="font-semibold">{t.onboarding.quickTitle}</h3>
+              <h3>{t.onboarding.quickTitle}</h3>
               <p className="mt-1 text-sm text-zinc-400">
                 {t.onboarding.quickDesc}
               </p>
@@ -586,8 +588,8 @@ export default function Onboarding() {
       {/* Name, age and (optional) weight on one screen (U8). */}
       {step === 'name' && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.nameTitle}</h1>
-          <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">{t.onboarding.nameQuestion}</p>
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.onboarding.nameTitle}</h1>
+          <p className="mt-3 max-w-[46ch] leading-relaxed text-zinc-300">{t.onboarding.nameQuestion}</p>
           <label className="label mt-8" htmlFor="onb-name">{t.onboarding.namePlaceholder}</label>
           <input
             id="onb-name"
@@ -630,7 +632,7 @@ export default function Onboarding() {
               />
             </div>
           </div>
-          <p className="mt-2 text-xs leading-relaxed text-zinc-400">{t.onboarding.bodySubtitle}</p>
+          <p className="mt-2 text-sm leading-relaxed text-zinc-400">{t.onboarding.bodySubtitle}</p>
           <button
             className="btn-primary mt-6 w-full"
             disabled={!name.trim() || !age}
@@ -651,8 +653,8 @@ export default function Onboarding() {
 
       {step === 'level' && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.levelTitle}</h1>
-          <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">{t.onboarding.levelSubtitle}</p>
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.onboarding.levelTitle}</h1>
+          <p className="mt-3 max-w-[46ch] leading-relaxed text-zinc-300">{t.onboarding.levelSubtitle}</p>
           <div className="mt-8 space-y-3">
             {LEVELS.map((l) => (
               <button
@@ -661,11 +663,10 @@ export default function Onboarding() {
                   setLevel(l.id)
                   go(1)
                 }}
-                className={`card w-full text-left transition hover:ring-white/20 active:scale-[0.98] ${
-                  level === l.id ? 'bg-primary-faint !ring-2 !ring-primary/70' : ''
-                }`}
+                aria-pressed={level === l.id}
+                className="option"
               >
-                <h3 className="font-semibold">{l.title}</h3>
+                <h3>{l.title}</h3>
                 <p className="mt-1 text-sm text-zinc-400">{l.desc}</p>
               </button>
             ))}
@@ -675,8 +676,8 @@ export default function Onboarding() {
 
       {step === 'goal' && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.goalTitle}</h1>
-          <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.onboarding.goalTitle}</h1>
+          <p className="mt-3 max-w-[46ch] leading-relaxed text-zinc-300">
             {t.onboarding.goalSubtitle}
           </p>
 
@@ -689,11 +690,8 @@ export default function Onboarding() {
                   key={c.km}
                   type="button"
                   onClick={() => setTargetDistance(String(c.km))}
-                  className={`min-h-[44px] rounded-full px-4 py-2 font-mono text-sm font-semibold transition active:scale-95 ${
-                    Number(targetDistance) === c.km
-                      ? 'bg-primary text-white'
-                      : 'bg-surface-raised text-zinc-300 ring-1 ring-inset ring-white/10 hover:text-white'
-                  }`}
+                  aria-pressed={Number(targetDistance) === c.km}
+                  className="chip"
                 >
                   {c.label}
                 </button>
@@ -721,9 +719,8 @@ export default function Onboarding() {
               <button
                 type="button"
                 onClick={() => setHasDate(true)}
-                className={`min-h-[48px] flex-1 rounded-xl px-3 py-2 text-sm font-semibold transition active:scale-[0.98] ${
-                  hasDate ? 'bg-primary text-white' : 'bg-surface-raised text-zinc-300 ring-1 ring-inset ring-white/10 hover:text-white'
-                }`}
+                aria-pressed={hasDate}
+                className="chip flex-1"
               >
                 {t.onboarding.onADate}
               </button>
@@ -733,9 +730,8 @@ export default function Onboarding() {
                   setHasDate(false)
                   setEventDate('')
                 }}
-                className={`min-h-[48px] flex-1 rounded-xl px-3 py-2 text-sm font-semibold transition active:scale-[0.98] ${
-                  !hasDate ? 'bg-primary text-white' : 'bg-surface-raised text-zinc-300 ring-1 ring-inset ring-white/10 hover:text-white'
-                }`}
+                aria-pressed={!hasDate}
+                className="chip flex-1"
               >
                 {t.onboarding.noDate}
               </button>
@@ -809,8 +805,8 @@ export default function Onboarding() {
 
       {step === 'goals' && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.goals.mainTitle}</h1>
-          <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">{t.goals.mainSubtitle}</p>
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.goals.mainTitle}</h1>
+          <p className="mt-3 max-w-[46ch] leading-relaxed text-zinc-300">{t.goals.mainSubtitle}</p>
           <div className="mt-8 space-y-3">
             {offeredGoals.map((g) => (
               <button
@@ -824,11 +820,9 @@ export default function Onboarding() {
                   }
                 }}
                 aria-pressed={goalMain === g}
-                className={`card w-full text-left transition hover:ring-white/20 active:scale-[0.98] ${
-                  goalMain === g ? 'bg-primary-faint !ring-2 !ring-primary/70' : ''
-                }`}
+                className="option"
               >
-                <h3 className="font-semibold">{t.goals.items[g].label}</h3>
+                <h3>{t.goals.items[g].label}</h3>
                 <p className="mt-1 text-sm text-zinc-400">{t.goals.items[g].desc}</p>
               </button>
             ))}
@@ -837,7 +831,7 @@ export default function Onboarding() {
           {goalChosen && (
             <div className="mt-8">
               <p className="font-semibold">{t.goals.secondaryTitle}</p>
-              <p className="mt-1 text-xs text-zinc-500">{t.goals.secondaryHint}</p>
+              <p className="mt-1 text-sm text-zinc-400">{t.goals.secondaryHint}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {[
                   '',
@@ -846,11 +840,8 @@ export default function Onboarding() {
                   <button
                     key={g || 'none'}
                     onClick={() => setGoalSecondary(g)}
-                    className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-medium transition active:scale-95 ${
-                      goalSecondary === g
-                        ? 'bg-primary text-white'
-                        : 'bg-surface-raised text-zinc-300 ring-1 ring-inset ring-white/10 hover:text-white'
-                    }`}
+                    aria-pressed={goalSecondary === g}
+                  className="chip"
                   >
                     {g ? t.goals.items[g].label : t.goals.noSecondary}
                   </button>
@@ -867,8 +858,8 @@ export default function Onboarding() {
 
       {step === 'block' && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.goals.blockTitle}</h1>
-          <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">{t.goals.blockSubtitle}</p>
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.goals.blockTitle}</h1>
+          <p className="mt-3 max-w-[46ch] leading-relaxed text-zinc-300">{t.goals.blockSubtitle}</p>
           <div className="mt-8 space-y-3">
             {BLOCK_WEEKS.map((w) => (
               <button
@@ -878,11 +869,9 @@ export default function Onboarding() {
                   go(1)
                 }}
                 aria-pressed={blockWeeks === w}
-                className={`card w-full text-left transition hover:ring-white/20 active:scale-[0.98] ${
-                  blockWeeks === w ? 'bg-primary-faint !ring-2 !ring-primary/70' : ''
-                }`}
+                className="option"
               >
-                <h3 className="font-semibold">{t.goals.blockWeeks(w)}</h3>
+                <h3>{t.goals.blockWeeks(w)}</h3>
                 <p className="mt-1 text-sm text-zinc-400">{t.goals.blockHints[w]}</p>
               </button>
             ))}
@@ -892,8 +881,8 @@ export default function Onboarding() {
 
       {step === 'experience' && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.experienceTitle}</h1>
-          <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.onboarding.experienceTitle}</h1>
+          <p className="mt-3 max-w-[46ch] leading-relaxed text-zinc-300">
             {t.onboarding.experienceSubtitle}
           </p>
           <div className="mt-8 space-y-5">
@@ -950,7 +939,7 @@ export default function Onboarding() {
           <button className="btn-primary mt-8 w-full" onClick={() => go(1)}>
             {t.common.continue}
           </button>
-          <p className="mt-3 text-center text-xs text-zinc-400">
+          <p className="mt-3 text-center text-sm text-zinc-400">
             {t.onboarding.experienceHint}
           </p>
         </div>
@@ -958,8 +947,8 @@ export default function Onboarding() {
 
       {step === 'safety' && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.safetyTitle}</h1>
-          <p className="mt-3 rounded-xl bg-surface px-4 py-3 text-xs leading-relaxed text-zinc-400 ring-1 ring-inset ring-surface-line">
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.onboarding.safetyTitle}</h1>
+          <p className="mt-3 text-sm leading-relaxed text-zinc-400">
             {t.onboarding.safetyConsent}
           </p>
           <div className="mt-8 space-y-7">
@@ -1001,7 +990,7 @@ export default function Onboarding() {
 
       {step === 'blocked' && preview?.block && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.planning.gate.title}</h1>
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.planning.gate.title}</h1>
           <div className="card mt-6">
             <p className="text-sm leading-relaxed text-zinc-200">{preview.block.message}</p>
           </div>
@@ -1010,7 +999,7 @@ export default function Onboarding() {
           </button>
           <button
             onClick={() => setStep('safety')}
-            className="mt-4 w-full text-center text-xs text-zinc-500 underline underline-offset-4 hover:text-zinc-300"
+            className="mt-4 w-full text-center min-h-[44px] text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-200"
           >
             {t.onboarding.blockedBack}
           </button>
@@ -1019,24 +1008,21 @@ export default function Onboarding() {
 
       {step === 'days' && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.daysTitle}</h1>
-          <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.onboarding.daysTitle}</h1>
+          <p className="mt-3 max-w-[46ch] leading-relaxed text-zinc-300">
             {t.onboarding.daysSubtitle}
           </p>
 
           <div className="mt-8">
             <label className="label">{t.onboarding.daysPerWeek}</label>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {[2, 3, 4, 5, 6, 7].map((n) => (
+            <div className="mt-2 flex gap-1.5">
+              {[1, 2, 3, 4, 5, 6, 7].map((n) => (
                 <button
                   key={n}
                   type="button"
                   onClick={() => setDaysPerWeek(String(n))}
-                  className={`h-12 w-12 rounded-full font-mono text-base font-semibold transition active:scale-95 ${
-                    Number(daysPerWeek) === n
-                      ? 'bg-primary text-white'
-                      : 'bg-surface-raised text-zinc-300 ring-1 ring-inset ring-white/10 hover:text-white'
-                  }`}
+                  aria-pressed={Number(daysPerWeek) === n}
+                  className="chip display h-12 flex-1 !px-0 text-xl"
                 >
                   {n}
                 </button>
@@ -1058,16 +1044,15 @@ export default function Onboarding() {
                         days.includes(d) ? days.filter((x) => x !== d) : [...days, d]
                       )
                     }
-                    className={`min-h-[44px] rounded-xl text-xs font-semibold transition active:scale-95 ${
-                      on ? 'bg-primary text-white' : 'bg-surface-raised text-zinc-400 ring-1 ring-inset ring-white/10 hover:text-zinc-200'
-                    }`}
+                    aria-pressed={on}
+                    className="chip !rounded-xl !px-0"
                   >
                     {t.onboarding.weekdays[WEEKDAYS.indexOf(d)]}
                   </button>
                 )
               })}
             </div>
-            <p className="mt-2 text-xs text-zinc-400">
+            <p className="mt-2 text-sm text-zinc-400">
               {availableDays.length === 0
                 ? t.onboarding.noDaysPicked
                 : availableDays.length < Number(daysPerWeek || 0)
@@ -1084,8 +1069,8 @@ export default function Onboarding() {
 
       {step === 'runbefore' && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.runBeforeTitle}</h1>
-          <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.onboarding.runBeforeTitle}</h1>
+          <p className="mt-3 max-w-[46ch] leading-relaxed text-zinc-300">
             {t.onboarding.runBeforeSubtitle}
           </p>
           <div className="mt-8 space-y-3">
@@ -1094,23 +1079,21 @@ export default function Onboarding() {
                 setHasRun(true)
                 setStep('runs')
               }}
-              className={`card w-full text-left transition hover:ring-white/20 active:scale-[0.98] ${
-                hasRun === true ? 'bg-primary-faint !ring-2 !ring-primary/70' : ''
-              }`}
+              aria-pressed={hasRun === true}
+                className="option"
             >
-              <h3 className="font-semibold">{t.onboarding.yesRegularly}</h3>
-              <p className="mt-1 text-sm text-zinc-400">{t.onboarding.yesDesc}</p>
+              <h3>{t.onboarding.yesRegularly}</h3>
+              <p className="mt-1 text-sm text-zinc-400">{t.onboarding.yesRecent}</p>
             </button>
             <button
               onClick={() => {
                 setHasRun(false)
                 setStep('gorun')
               }}
-              className={`card w-full text-left transition hover:ring-white/20 active:scale-[0.98] ${
-                hasRun === false ? 'bg-primary-faint !ring-2 !ring-primary/70' : ''
-              }`}
+              aria-pressed={hasRun === false}
+                className="option"
             >
-              <h3 className="font-semibold">{t.onboarding.noBrandNew}</h3>
+              <h3>{t.onboarding.noBrandNew}</h3>
               <p className="mt-1 text-sm text-zinc-400">{t.onboarding.noDesc}</p>
             </button>
           </div>
@@ -1119,26 +1102,26 @@ export default function Onboarding() {
 
       {step === 'runs' && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.runsTitle}</h1>
-          <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">
-            {t.onboarding.runsSubtitle}
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.onboarding.recentTitle}</h1>
+          <p className="mt-3 max-w-[46ch] leading-relaxed text-zinc-300">
+            {t.onboarding.recentSubtitle}
           </p>
           <div className="mt-6 space-y-4">
             {runs.map((r, i) => (
               <div key={i} className="card space-y-3">
                 <div className="flex items-center justify-between">
                   <p className="text-sm font-medium text-zinc-400">{t.onboarding.runLabel(i + 1)}</p>
-                  {i >= 3 && (
+                  {i >= 1 && (
                     <button
                       type="button"
                       onClick={() => setRuns((rs) => rs.filter((_, idx) => idx !== i))}
-                      className="text-xs text-zinc-500 hover:text-rose-400"
+                      className="text-sm text-zinc-400 hover:text-rose-400"
                     >
                       {t.onboarding.remove}
                     </button>
                   )}
                 </div>
-                <div className="grid grid-cols-3 gap-3">
+                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="label">{t.onboarding.distanceKm}</label>
                     <input
@@ -1146,7 +1129,7 @@ export default function Onboarding() {
                       step="0.1"
                       min="0.1"
                       className="input"
-                      placeholder="5.0"
+                      placeholder="5"
                       value={r.distance}
                       onChange={(e) => updateRun(i, { distance: e.target.value })}
                     />
@@ -1172,8 +1155,6 @@ export default function Onboarding() {
                       onChange={(e) => updateRun(i, { date: e.target.value })}
                     />
                   </div>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="label">{t.onboarding.effort}</label>
                     <select
@@ -1183,7 +1164,7 @@ export default function Onboarding() {
                     >
                       {EFFORTS.map((ef) => (
                         <option key={ef.v} value={ef.v}>
-                          {ef.v} — {ef.label}
+                          {ef.label}
                         </option>
                       ))}
                     </select>
@@ -1206,14 +1187,14 @@ export default function Onboarding() {
           </div>
           <button
             type="button"
-            onClick={() => setRuns((rs) => [...rs, emptyRun(0)])}
+            onClick={() => setRuns((rs) => [...rs, emptyRun(2 + rs.length * 3)])}
             className="btn-ghost mt-4 w-full text-sm"
           >
             {t.onboarding.addRun}
           </button>
           <button
             className="btn-primary mt-4 w-full"
-            disabled={runs.slice(0, 3).some((r) => !runValid(r))}
+            disabled={!runs.some(runValid) || runs.some((r) => Boolean(r.distance) !== Boolean(r.duration))}
             onClick={() => go(1)}
           >
             {t.common.continue}
@@ -1223,10 +1204,9 @@ export default function Onboarding() {
 
       {step === 'gorun' && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.testRunTitle}</h1>
-          <div className="card mt-6 !ring-primary/40">
-            <p className="text-xs font-semibold text-primary-light">{t.onboarding.coachSays}</p>
-            <p className="mt-2 leading-relaxed text-zinc-200">
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.onboarding.testRunTitle}</h1>
+          <div className="mt-3">
+            <p className="leading-relaxed text-zinc-200">
               {t.onboarding.testRunBody}
             </p>
           </div>
@@ -1277,7 +1257,7 @@ export default function Onboarding() {
               >
                 {EFFORTS.map((ef) => (
                   <option key={ef.v} value={ef.v}>
-                    {ef.v} — {ef.label}
+                    {ef.label}
                   </option>
                 ))}
               </select>
@@ -1286,7 +1266,7 @@ export default function Onboarding() {
           <button className="btn-primary mt-6 w-full" disabled={!runValid(testRun)} onClick={() => go(1)}>
             {t.common.continue}
           </button>
-          <button onClick={() => go(1)} className="mt-3 w-full text-center text-xs text-zinc-500 hover:text-zinc-300">
+          <button onClick={() => go(1)} className="mt-3 w-full text-center text-sm text-zinc-400 hover:text-zinc-300">
             {t.onboarding.skipTestRun}
           </button>
         </div>
@@ -1294,8 +1274,8 @@ export default function Onboarding() {
 
       {step === 'notes' && (
         <div className="animate-fade-up">
-          <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.notesTitle}</h1>
-          <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">
+          <h1 className="text-[2.5rem] leading-[0.98]">{t.onboarding.notesTitle}</h1>
+          <p className="mt-3 max-w-[46ch] leading-relaxed text-zinc-300">
             {t.onboarding.notesSubtitle}
           </p>
           <textarea
@@ -1336,19 +1316,9 @@ export default function Onboarding() {
 
       {error && <p className="mt-4 rounded-xl bg-rose-500/10 p-3 text-sm text-rose-200 ring-1 ring-inset ring-rose-500/25">{error}</p>}
 
-      {/* Bottom bar: back where it applies, and "skip for now" on every step. */}
-      <div className="mt-auto flex items-center justify-between gap-4 pt-8">
-        {stepIdx > 0 ? (
-          <button onClick={() => go(-1)} className="text-sm text-zinc-500 hover:text-zinc-300">
-            {t.common.back}
-          </button>
-        ) : (
-          <span />
-        )}
-        <button
-          onClick={skip}
-          className="text-xs text-zinc-400 underline underline-offset-4 transition hover:text-zinc-400"
-        >
+      {/* "Skip for now" on every step. */}
+      <div className="mt-auto pt-10 text-center">
+        <button onClick={skip} className="min-h-[44px] text-sm text-zinc-400 underline underline-offset-4 transition hover:text-zinc-200">
           {rebuilding ? t.onboarding.notNow : t.onboarding.skipForNow}
         </button>
       </div>
@@ -1371,9 +1341,8 @@ function Choice({ question, options, value, onChange }) {
           <button
             key={String(o.value)}
             onClick={() => onChange(o.value)}
-            className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-medium transition active:scale-95 ${
-              value === o.value ? 'bg-primary text-white' : 'bg-surface-raised text-zinc-300 ring-1 ring-inset ring-white/10 hover:text-white'
-            }`}
+            aria-pressed={value === o.value}
+                  className="chip"
           >
             {o.label}
           </button>
@@ -1396,23 +1365,20 @@ function ClarifyStep({ preview, answers, onAnswer, onChooseGoal, onOverride, onC
   if (preview.status === 'needs_answers') {
     return (
       <div className="animate-fade-up">
-        <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.clarifyTitle}</h1>
-        <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">{t.onboarding.clarifySubtitle}</p>
+        <h1 className="text-[2.5rem] leading-[0.98]">{t.onboarding.clarifyTitle}</h1>
+        <p className="mt-3 max-w-[46ch] leading-relaxed text-zinc-300">{t.onboarding.clarifySubtitle}</p>
         <div className="mt-8 space-y-8">
           {preview.questions.map((q) => (
             <div key={q.id}>
               <p className="font-semibold">{q.text}</p>
-              <p className="mt-1 text-xs text-zinc-500">{q.why}</p>
+              <p className="mt-1 text-sm text-zinc-400">{q.why}</p>
               <div className="mt-3 flex flex-wrap gap-2">
                 {q.options.map((o) => (
                   <button
                     key={o.value}
                     onClick={() => onAnswer(q.id, o.value)}
-                    className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-medium transition active:scale-95 ${
-                      answers[q.id] === o.value
-                        ? 'bg-primary text-white'
-                        : 'bg-surface-raised text-zinc-300 ring-1 ring-inset ring-white/10 hover:text-white'
-                    }`}
+                    aria-pressed={answers[q.id] === o.value}
+                  className="chip"
                   >
                     {o.label}
                   </button>
@@ -1446,9 +1412,9 @@ function ClarifyStep({ preview, answers, onAnswer, onChooseGoal, onOverride, onC
   if (overriding && canOverride) {
     return (
       <div className="animate-fade-up">
-        <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.overrideButton}</h1>
+        <h1 className="text-[2.5rem] leading-[0.98]">{t.onboarding.overrideButton}</h1>
         <div className="card mt-6">
-          <p className="text-xs font-semibold text-rose-300">{P.verdicts.unsafe}</p>
+          <p className="text-sm font-semibold text-rose-300">{P.verdicts.unsafe}</p>
           <p className="mt-2 text-sm font-medium text-zinc-100">{preview.explain?.original_goal_text}</p>
           <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-zinc-300">
             {risks.map((r) => (
@@ -1478,7 +1444,7 @@ function ClarifyStep({ preview, answers, onAnswer, onChooseGoal, onOverride, onC
             setOverriding(false)
             setConfirmed(false)
           }}
-          className="mt-4 w-full text-center text-xs text-zinc-500 underline underline-offset-4 hover:text-zinc-300"
+          className="mt-4 w-full text-center min-h-[44px] text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-200"
         >
           {t.onboarding.overrideBack}
         </button>
@@ -1488,15 +1454,15 @@ function ClarifyStep({ preview, answers, onAnswer, onChooseGoal, onOverride, onC
 
   return (
     <div className="animate-fade-up">
-      <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{t.onboarding.verdictTitle}</h1>
+      <h1 className="text-[2.5rem] leading-[0.98]">{t.onboarding.verdictTitle}</h1>
       <div className="card mt-6">
-        <p className="text-xs font-semibold text-rose-300">
+        <p className="text-sm font-semibold text-rose-300">
           {P.verdicts.unsafe}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-zinc-200">{preview.explain?.intro}</p>
         {risks.length > 0 && (
           <>
-            <p className="mt-4 text-xs font-semibold text-zinc-400">{t.onboarding.verdictWhy}</p>
+            <p className="mt-4 text-sm font-semibold text-zinc-400">{t.onboarding.verdictWhy}</p>
             <ul className="mt-1.5 space-y-1.5 text-sm leading-relaxed text-zinc-300">
               {risks.map((r) => (
                 <li key={r}>{r}</li>
@@ -1527,15 +1493,15 @@ function ClarifyStep({ preview, answers, onAnswer, onChooseGoal, onOverride, onC
           </button>
         )}
       </div>
-      {!canOverride && <p className="mt-4 text-xs leading-relaxed text-zinc-500">{t.onboarding.overrideNotAllowed}</p>}
+      {!canOverride && <p className="mt-4 text-sm leading-relaxed text-zinc-500">{t.onboarding.overrideNotAllowed}</p>}
       {moreDays && (
-        <p className="mt-4 text-xs text-zinc-500">
+        <p className="mt-4 text-sm text-zinc-400">
           {P.alternative.more_days(P.goal(moreDays.distance_km, moreDays.event_date, false), moreDays.run_days)}
         </p>
       )}
       <button
         onClick={onChangeGoal}
-        className="mt-4 w-full text-center text-xs text-zinc-500 underline underline-offset-4 hover:text-zinc-300"
+        className="mt-4 w-full text-center min-h-[44px] text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-200"
       >
         {t.onboarding.changeGoal}
       </button>

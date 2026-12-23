@@ -4,13 +4,12 @@ import { useAuth } from '../context/AuthContext'
 import { addWorkout, getPlans, getWorkouts, currentWeekNumber, todayISO } from '../core/db'
 import { coachReaction } from '../core/ai'
 import { maybeAdaptPlan, applyTestResult } from '../core/plan'
+import EffortScale from '../components/EffortScale'
 import Spinner from '../components/Spinner'
-import { Check, WarningCircle } from '@phosphor-icons/react'
+import { WarningCircle } from '@phosphor-icons/react'
 import { t } from '../core/strings'
 import { friendlyError } from '../core/errors'
 import { validateLogDate, DEFAULT_EFFORT } from '../core/logging'
-
-const EFFORTS = t.log.efforts
 
 /**
  * Manual workout logging. Quick-log from the dashboard pre-fills distance and
@@ -123,23 +122,25 @@ export default function Log() {
 
   if (done) {
     return (
-      <main className="mx-auto max-w-md px-4 pb-10 pt-[max(3rem,env(safe-area-inset-top))] animate-fade-up sm:px-6">
-        <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-xl bg-emerald-500/15 text-emerald-300">
-          <Check size={28} weight="bold" />
-        </div>
-        <h1 className="text-2xl font-bold tracking-tight">{t.log.doneTitle}</h1>
+      <main className="mx-auto max-w-md px-5 pb-12 pt-[max(3rem,env(safe-area-inset-top))] animate-fade-up sm:px-6">
+        <h1 className="text-5xl leading-[0.95]">{missed ? t.log.missedDone : t.log.doneTitle}</h1>
+        {!missed && (
+          <p className="display mt-4 flex gap-5 text-3xl text-primary-light">
+            <span>{String(distance).replace('.', ',')} km</span>
+            <span>{duration}{isTrial && seconds ? `:${String(seconds).padStart(2, '0')}` : ''} min</span>
+          </p>
+        )}
 
-        <div className="card mt-6">
-          {done.fromCoach && <p className="text-xs font-semibold text-primary-light">{t.chat.title}</p>}
+        <div className="mt-8 border-t border-surface-line pt-5">
+          {done.fromCoach && <p className="font-semibold text-zinc-100">{t.chat.title}</p>}
           {done.pending ? (
-            <p className="text-[15px] leading-relaxed text-zinc-500 animate-pulse-dot">{t.common.thinking}</p>
+            <p className="leading-relaxed text-zinc-500 animate-pulse-dot">{t.common.thinking}</p>
           ) : (
-            <p className={`text-[15px] leading-relaxed text-zinc-100 ${done.fromCoach ? 'mt-1.5' : ''}`}>{done.reaction}</p>
+            <p className={`leading-relaxed text-zinc-200 ${done.fromCoach ? 'mt-1' : ''}`}>{done.reaction}</p>
           )}
+          {done.adapted && <p className="mt-3 leading-relaxed text-zinc-200">{t.log.adapted}</p>}
+          {done.repaced && <p className="mt-3 leading-relaxed text-zinc-200">{done.repaced.faster ? t.log.repacedFaster : t.log.repacedSlower}</p>}
         </div>
-
-        {done.adapted && <p className="mt-4 text-sm text-primary-light">{t.log.adapted}</p>}
-        {done.repaced && <p className="mt-4 text-sm text-primary-light">{done.repaced.faster ? t.log.repacedFaster : t.log.repacedSlower}</p>}
 
         <Link to="/" className="btn-primary mt-8 w-full">
           {t.log.backToDashboard}
@@ -149,40 +150,19 @@ export default function Log() {
   }
 
   return (
-    <main className="mx-auto max-w-md px-4 pb-10 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6">
-      <h1 className="text-[1.75rem] font-bold tracking-tight animate-fade-up">{t.log.title}</h1>
+    <main className="mx-auto max-w-md px-5 pb-12 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6">
+      <h1 className="text-5xl leading-[0.95] animate-fade-up">{missed ? t.log.missedTitle : t.log.title}</h1>
       {plannedDay && (
-        <p className="mt-1 text-sm text-zinc-400 animate-fade-up">
-          {t.log.fromPlan}: <span className="font-medium text-primary-light">{params.get('title') || plannedDay}</span>
+        <p className="mt-3 text-zinc-300 animate-fade-up">
+          {t.log.fromPlan}: {params.get('title') || plannedDay}
         </p>
       )}
 
-      <form onSubmit={submit} className="mt-6 space-y-6 animate-fade-up" style={{ animationDelay: '60ms' }}>
-        {/* Missed: a switch, not a bare checkbox. */}
-        <label className="card flex cursor-pointer items-center justify-between gap-4 py-4">
-          <div className="min-w-0">
-            <p className="font-medium">{t.log.missed}</p>
-            <p className="mt-0.5 text-sm text-zinc-500">{t.log.subtitle}</p>
-          </div>
-          <input
-            type="checkbox"
-            checked={missed}
-            onChange={(e) => setMissed(e.target.checked)}
-            className="peer sr-only"
-            role="switch"
-            aria-checked={missed}
-          />
-          <span
-            aria-hidden
-            className="relative h-7 w-12 shrink-0 rounded-full bg-zinc-700 transition peer-checked:bg-primary peer-focus-visible:ring-2 peer-focus-visible:ring-primary/60
-              after:absolute after:left-0.5 after:top-0.5 after:h-6 after:w-6 after:rounded-full after:bg-white after:transition-transform after:duration-200 peer-checked:after:translate-x-5"
-          />
-        </label>
-
+      <form onSubmit={submit} className="mt-7 space-y-7 animate-fade-up" style={{ animationDelay: '60ms' }}>
         {!missed && (
           <>
             <div className="grid grid-cols-2 gap-3">
-              <div className="col-span-2">
+              <div className="order-last col-span-2">
                 <label htmlFor="log-date" className="label">
                   {t.log.date}
                 </label>
@@ -200,7 +180,7 @@ export default function Log() {
               </div>
               <div>
                 <label htmlFor="log-distance" className="label">
-                  {t.log.distance}
+                  {t.log.distanceLabel}
                 </label>
                 <UnitInput
                   id="log-distance"
@@ -210,14 +190,14 @@ export default function Log() {
                   step="0.1"
                   min="0.1"
                   required
-                  placeholder="5.0"
+                  placeholder="5"
                   value={distance}
                   onChange={(e) => setDistance(e.target.value)}
                 />
               </div>
               <div>
                 <label htmlFor="log-duration" className="label">
-                  {t.log.duration}
+                  {t.log.durationLabel}
                 </label>
                 <UnitInput
                   id="log-duration"
@@ -255,28 +235,7 @@ export default function Log() {
 
             <fieldset>
               <legend className="label">{t.log.effort}</legend>
-              <div className="grid grid-cols-5 gap-1.5 rounded-xl bg-surface p-1.5 ring-1 ring-inset ring-surface-line">
-                {EFFORTS.map((ef) => (
-                  <button
-                    type="button"
-                    key={ef.v}
-                    onClick={() => setEffort(ef.v)}
-                    aria-pressed={effort === ef.v}
-                    className={`flex min-h-[64px] flex-col items-center justify-center gap-1 rounded-xl px-1 transition active:scale-95 ${
-                      effort === ef.v ? 'bg-primary-faint ring-1 ring-inset ring-primary/60' : 'hover:bg-surface-raised'
-                    }`}
-                  >
-                    <span className="text-lg leading-none">{ef.emoji}</span>
-                    <span
-                      className={`text-center text-xs font-medium leading-tight ${
-                        effort === ef.v ? 'text-primary-light' : 'text-zinc-400'
-                      }`}
-                    >
-                      {ef.label}
-                    </span>
-                  </button>
-                ))}
-              </div>
+              <EffortScale value={effort} onChange={setEffort} />
             </fieldset>
           </>
         )}
@@ -312,15 +271,18 @@ export default function Log() {
         <button type="submit" disabled={busy} className="btn-primary w-full">
           {busy ? (
             <>
-              <Spinner className="h-5 w-5 text-white" /> {t.log.saving}
+              <Spinner className="h-5 w-5 text-canvas" /> {t.log.saving}
             </>
           ) : missed ? (
-            t.log.missed
+            t.log.missedSave
           ) : duplicate ? (
             t.log.duplicateConfirm
           ) : (
             t.log.submit
           )}
+        </button>
+        <button type="button" onClick={() => setMissed((m) => !m)} className="link !mt-2 w-full justify-center !text-zinc-300">
+          {missed ? t.log.didRun : t.log.missed}
         </button>
       </form>
     </main>
@@ -331,7 +293,7 @@ export default function Log() {
 function UnitInput({ unit, ...props }) {
   return (
     <div className="relative">
-      <input {...props} className="input pr-12 font-mono text-lg" />
+      <input {...props} className="input display !py-4 pr-16 text-3xl" />
       <span className="pointer-events-none absolute inset-y-0 right-4 flex items-center text-sm text-zinc-500">
         {unit}
       </span>

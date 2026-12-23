@@ -4,6 +4,7 @@ import { supabase } from '../core/supabase'
 import { useAuth } from '../context/AuthContext'
 import { legalAcceptance } from '../core/legal'
 import { signUp, logIn, requestPasswordReset, resendConfirmation, MIN_PASSWORD_LENGTH } from '../core/auth-flows'
+import AuthShell from '../components/AuthShell'
 import Spinner from '../components/Spinner'
 import { t } from '../core/strings'
 
@@ -91,39 +92,16 @@ export default function Auth() {
   const offerReset = failure?.code === 'invalid_credentials' || failure?.code === 'user_exists'
 
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center px-6">
-      <div className="w-full max-w-sm animate-fade-up">
-        <div className="mb-10 text-center">
-          <img src="/runko.svg" alt="" className="mx-auto mb-4 h-16 w-16" />
-          <h1 className="text-4xl font-extrabold tracking-tight">
-            Run<span className="text-primary">ko</span>
-          </h1>
-          <p className="mt-2 text-zinc-400">{t.common.appTagline}</p>
-        </div>
-
+    <AuthShell
+      title={mode === 'signup' ? t.auth.signupTitle : mode === 'forgot' ? t.auth.forgotTitle : t.auth.loginTitle}
+      subtitle={mode === 'signup' ? t.auth.trialNote : mode === 'forgot' ? t.auth.forgotIntro : null}
+    >
         {/* Signed out without asking: say so, once, above the form. */}
         {sessionEnded && !failure && !info && (
           <p className="mb-4 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3 text-sm text-amber-100">
             {t.auth.sessionEnded}
           </p>
         )}
-
-        <div className="mb-6 grid grid-cols-2 rounded-full bg-zinc-900 p-1">
-          {['login', 'signup'].map((m) => (
-            <button
-              key={m}
-              onClick={() => switchTo(m)}
-              className={`rounded-full py-2 text-sm font-semibold capitalize transition ${
-                // 'forgot' is a sub-state of logging in, so keep Log in lit.
-                (mode === 'forgot' ? 'login' : mode) === m
-                  ? 'bg-primary text-white'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              {m === 'login' ? t.auth.login : t.auth.signup}
-            </button>
-          ))}
-        </div>
 
         <form onSubmit={submit} className="space-y-4">
           <div>
@@ -162,18 +140,12 @@ export default function Auth() {
                 <button
                   type="button"
                   onClick={() => switchTo('forgot')}
-                  className="mt-2 text-sm font-medium text-primary underline underline-offset-4 transition hover:text-primary/80"
+                  className="mt-2 text-sm font-medium text-primary-light underline underline-offset-4 transition hover:text-primary"
                 >
                   {t.auth.forgotPassword}
                 </button>
               )}
             </div>
-          )}
-
-          {mode === 'forgot' && (
-            <p className="text-sm leading-relaxed text-zinc-400">
-              {t.auth.forgotIntro}
-            </p>
           )}
 
           {mode === 'signup' && (
@@ -186,9 +158,9 @@ export default function Auth() {
               />
               <span>
                 {t.legal.signupConsentPrefix}
-                <Link to="/pogoji" className="text-primary underline underline-offset-4">{t.legal.terms}</Link>
+                <Link to="/pogoji" className="text-primary-light underline underline-offset-4">{t.legal.termsAccepted}</Link>
                 {t.legal.signupConsentAnd}
-                <Link to="/zasebnost" className="text-primary underline underline-offset-4">{t.legal.privacy}</Link>
+                <Link to="/zasebnost" className="text-primary-light underline underline-offset-4">{t.legal.privacyAccepted}</Link>
                 {t.legal.signupConsentSuffix}
               </span>
             </label>
@@ -201,7 +173,7 @@ export default function Auth() {
                 <button
                   type="button"
                   onClick={() => switchTo('forgot')}
-                  className="mt-2 text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary/80"
+                  className="mt-2 text-sm font-semibold text-primary-light underline underline-offset-4 hover:text-primary"
                 >
                   {t.auth.resetCta}
                 </button>
@@ -211,18 +183,18 @@ export default function Auth() {
                   type="button"
                   onClick={resend}
                   disabled={busy}
-                  className="mt-2 text-sm font-semibold text-primary underline underline-offset-4 hover:text-primary/80"
+                  className="mt-2 text-sm font-semibold text-primary-light underline underline-offset-4 hover:text-primary"
                 >
                   {t.auth.confirmResend}
                 </button>
               )}
             </div>
           )}
-          {info && <p className="text-sm text-emerald-400" role="status">{info}</p>}
+          {info && <p className="text-sm text-zinc-100" role="status">{info}</p>}
 
           <button type="submit" disabled={busy} className="btn-primary w-full">
             {busy ? (
-              <Spinner className="h-5 w-5 text-white" />
+              <Spinner className="h-5 w-5 text-canvas" />
             ) : mode === 'login' ? (
               t.auth.loginButton
             ) : mode === 'forgot' ? (
@@ -236,19 +208,21 @@ export default function Auth() {
             <button
               type="button"
               onClick={() => switchTo('login')}
-              className="w-full pt-1 text-center text-xs text-zinc-500 transition hover:text-zinc-300"
+              className="min-h-[44px] w-full text-center text-sm text-zinc-300 underline underline-offset-4 transition hover:text-canvas"
             >
               {t.auth.backToLogin}
             </button>
           )}
         </form>
 
-        {mode === 'signup' && (
-          <p className="mt-4 text-center text-xs text-zinc-500">
-            {t.auth.trialNote}
+        {mode !== 'forgot' && (
+          <p className="mt-6 text-center text-zinc-300">
+            {mode === 'login' ? t.auth.noAccount : t.auth.haveAccount}{' '}
+            <button type="button" onClick={() => switchTo(mode === 'login' ? 'signup' : 'login')} className="min-h-[44px] font-semibold text-primary-light underline underline-offset-4">
+              {mode === 'login' ? t.auth.signup : t.auth.loginButton}
+            </button>
           </p>
         )}
-      </div>
-    </div>
+    </AuthShell>
   )
 }

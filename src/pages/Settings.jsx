@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { openPortal, formatDateSl, planBuildNote } from '../core/subscription'
 import { getMemories, deleteMemory } from '../core/memory'
-import { goalLabel } from '../core/periodization'
+import { formatDuration } from '../core/periodization'
 import { maxHeartRate } from '../core/heart-rate'
 import { X } from '@phosphor-icons/react'
 import { t } from '../core/strings'
@@ -50,13 +50,13 @@ export default function Settings() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-4 pb-10 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6">
-      <h1 className="text-[1.75rem] font-bold tracking-tight animate-fade-up">{t.settings.title}</h1>
+    <main className="mx-auto max-w-xl px-5 pb-12 pt-[max(1.5rem,env(safe-area-inset-top))] lg:px-0">
+      <h1 className="text-5xl leading-[0.95]">{t.settings.title}</h1>
 
       {/* Profile */}
-      <section className="card mt-6 animate-fade-up" style={{ animationDelay: '50ms' }}>
+      <section className="mt-10 border-t border-surface-line pt-6">
         <div className="mb-4 flex items-center justify-between gap-3">
-          <h2 className="text-base font-semibold text-zinc-100">{t.settings.profile}</h2>
+          <h2 className="display text-2xl">{t.settings.profile}</h2>
           {!editingProfile && (
             <button onClick={() => setEditingProfile(true)} className="min-h-[40px] rounded-full px-3 text-sm font-medium text-primary-light hover:bg-surface-raised">
               {t.settings.editProfile}
@@ -78,7 +78,7 @@ export default function Settings() {
           <Row label={t.settings.age} value={profile.age} />
           <Row label={t.settings.weight} value={profile.weight ? `${profile.weight} kg` : null} />
           <Row label={t.settings.level} value={t.settings.levels[profile.fitness_level]} />
-          <Row label={t.settings.goal} value={goalLabel(profile)} />
+          <Row label={t.settings.goal} value={goalText(profile)} />
           <Row label={t.settings.maxHr} value={maxHeartRate(profile.age) ? `${maxHeartRate(profile.age)} bpm` : null} />
         </dl>
       </section>
@@ -87,11 +87,11 @@ export default function Settings() {
       <HealthProfile profile={profile} onChanged={refreshProfile} />
 
       {/* What the coach remembers */}
-      <section className="card mt-4 animate-fade-up" style={{ animationDelay: '60ms' }}>
-        <h2 className="mb-1 text-base font-semibold text-zinc-100">
+      <section className="mt-10 border-t border-surface-line pt-6">
+        <h2 className="mb-1 display text-2xl">
           {t.settings.memoryTitle}
         </h2>
-        <p className="mb-4 max-w-[60ch] text-sm leading-relaxed text-zinc-500">
+        <p className="mb-5 mt-2 max-w-[60ch] leading-relaxed text-zinc-300">
           {t.settings.memoryBody}
         </p>
 
@@ -100,21 +100,21 @@ export default function Settings() {
             {t.settings.memoryEmpty}
           </p>
         ) : (
-          <ul className="space-y-2">
+          <ul className="border-t border-surface-line">
             {memories.map((m) => (
               <li
                 key={m.id}
-                className="flex items-start gap-3 rounded-xl bg-canvas/70 p-3 animate-fade-in"
+                className="flex items-start gap-3 border-b border-surface-line py-3 animate-fade-in"
               >
-                <span className="mt-0.5 shrink-0 rounded-full bg-primary-faint px-2 py-0.5 text-xs font-semibold text-primary-light">
-                  {t.settings.memoryCategories[m.category] || m.category}
-                </span>
-                <p className="min-w-0 flex-1 text-sm leading-relaxed text-zinc-200">{m.content}</p>
+                <p className="min-w-0 flex-1 leading-relaxed text-zinc-100">
+                  {m.content}
+                  <span className="block text-sm text-zinc-400">{t.settings.memoryCategories[m.category] || m.category}</span>
+                </p>
                 <button
                   onClick={() => forget(m.id)}
                   aria-label={t.settings.forget}
                   title={t.settings.forget}
-                  className="-m-1.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-300"
+                  className="-mr-2.5 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-zinc-500 transition hover:bg-rose-500/10 hover:text-rose-300"
                 >
                   <X size={16} />
                 </button>
@@ -126,16 +126,16 @@ export default function Settings() {
       </section>
 
       {/* Training plan — rebuild any time */}
-      <section className="card mt-4 animate-fade-up" style={{ animationDelay: '75ms' }}>
-        <h2 className="mb-1 text-base font-semibold text-zinc-100">
+      <section className="mt-10 border-t border-surface-line pt-6">
+        <h2 className="mb-1 display text-2xl">
           {t.settings.planTitle}
         </h2>
-        <p className="mb-4 max-w-[60ch] text-sm leading-relaxed text-zinc-500">
+        <p className="mb-5 mt-2 max-w-[60ch] leading-relaxed text-zinc-300">
           {t.settings.planBody}
         </p>
         <button
           onClick={() => navigate('/onboarding?rebuild=1')}
-          className="btn-primary w-full text-sm"
+          className="btn-ghost w-full text-sm"
         >
           {t.settings.createNewPlan}
         </button>
@@ -149,18 +149,20 @@ export default function Settings() {
       {/* Account: the password is changed here, with the current one. The
           email address is shown in the profile above and cannot be changed
           in the app (not supported yet, so there is no control for it). */}
-      <ChangePassword email={session.user.email} />
+      <ChangePassword email={session.user.email}>
+        <button onClick={signOut} className="btn-ghost mt-3 w-full text-sm">{t.settings.signOut}</button>
+        <SignOutEverywhere />
+      </ChangePassword>
 
       {/* Your data: export everything, or delete the account for good (S2). */}
-      <section className="card mt-4 animate-fade-up" style={{ animationDelay: '175ms' }}>
-        <h2 className="text-base font-semibold text-zinc-100">{t.account.sectionTitle}</h2>
+      <section className="mt-10 border-t border-surface-line pt-6">
+        <h2 className="display text-2xl">{t.account.sectionTitle}</h2>
         <h3 className="mt-4 text-sm font-semibold text-zinc-200">{t.account.exportTitle}</h3>
-        <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-zinc-400">{t.account.exportBody}</p>
+        <p className="mt-1 max-w-[60ch] leading-relaxed text-zinc-300">{t.account.exportBody}</p>
         <ExportData className="mt-4" />
         <h3 className="mt-6 text-sm font-semibold text-zinc-200">{t.account.deleteTitle}</h3>
-        <p className="mt-1 max-w-[60ch] text-sm leading-relaxed text-zinc-400">{t.account.deleteBody}</p>
+        <p className="mt-1 max-w-[60ch] leading-relaxed text-zinc-300">{t.account.deleteBody}</p>
         <DeleteAccount className="mt-4" />
-        <SignOutEverywhere />
         <p className="mt-6 flex flex-wrap gap-x-4 gap-y-2 text-sm text-zinc-400">
           <Link to="/zasebnost" className="underline underline-offset-4 hover:text-zinc-200">{t.legal.privacy}</Link>
           <Link to="/pogoji" className="underline underline-offset-4 hover:text-zinc-200">{t.legal.terms}</Link>
@@ -172,15 +174,7 @@ export default function Settings() {
         )}
       </section>
 
-      <button
-        onClick={signOut}
-        className="btn-ghost mt-6 w-full !text-rose-300 hover:!bg-rose-500/10 animate-fade-up"
-        style={{ animationDelay: '200ms' }}
-      >
-        {t.settings.signOut}
-      </button>
-
-      <p className="mt-8 text-center font-mono text-xs text-zinc-400">{t.settings.version}</p>
+      <p className="mt-8 text-center text-sm text-zinc-500">{t.settings.version}</p>
     </main>
   )
 }
@@ -226,12 +220,12 @@ function Subscription({ access }) {
             : null
 
   return (
-    <section className="card mt-4 animate-fade-up" style={{ animationDelay: '100ms' }}>
+    <section className="mt-10 border-t border-surface-line pt-6">
       <div className="mb-3 flex items-center justify-between gap-3">
-        <h2 className="text-base font-semibold text-zinc-100">{B.sectionTitle}</h2>
+        <h2 className="display text-2xl">{B.sectionTitle}</h2>
         {plan && (
-          <span className="rounded-full bg-primary-faint px-2.5 py-1 text-xs font-semibold text-primary-light">
-            {plan}{a.interval && !a.comped && !creator ? ` · ${B.intervals[a.interval]}` : ''}
+          <span className="text-sm font-semibold text-primary-light">
+            {plan}{a.interval && !a.comped && !creator ? `, ${B.intervals[a.interval]}` : ''}
           </span>
         )}
       </div>
@@ -260,7 +254,7 @@ function Subscription({ access }) {
  * messages are core/auth-flows.js changePassword (the current password is
  * checked with the auth server before anything is saved).
  */
-function ChangePassword({ email }) {
+function ChangePassword({ email, children }) {
   const A = t.settings.account
   const [open, setOpen] = useState(false)
   const [current, setCurrent] = useState('')
@@ -286,9 +280,9 @@ function ChangePassword({ email }) {
   }
 
   return (
-    <section className="card mt-4 animate-fade-up" style={{ animationDelay: '150ms' }}>
-      <h2 className="text-base font-semibold text-zinc-100">{A.title}</h2>
-      {done && <p className="mt-3 text-sm text-emerald-400" role="status">{done}</p>}
+    <section className="mt-10 border-t border-surface-line pt-6">
+      <h2 className="display text-2xl">{A.title}</h2>
+      {done && <p className="mt-3 text-sm text-primary-light" role="status">{done}</p>}
       {!open ? (
         <button onClick={() => { setOpen(true); setDone('') }} className="btn-ghost mt-4 w-full text-sm">
           {A.changePassword}
@@ -349,6 +343,7 @@ function ChangePassword({ email }) {
           <p className="text-xs leading-relaxed text-zinc-500">{A.forgot}</p>
         </form>
       )}
+      {!open && children}
     </section>
   )
 }
@@ -430,11 +425,22 @@ function SignOutEverywhere() {
   )
 }
 
+/** "Polmaraton, 19. september 2027, 1:45 h" the way a runner would say it. */
+function goalText(p) {
+  const km = Number(p.target_distance_km)
+  const time = Number(p.target_time_min)
+  return [
+    km > 0 ? t.journey.distance(km) : t.settings.generalGoal,
+    time > 0 && formatDuration(time),
+    p.event_date && formatDateSl(p.event_date),
+  ].filter(Boolean).join(', ')
+}
+
 function Row({ label, value, capitalize }) {
   return (
     <div className="flex justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
-      <dt className="text-zinc-500">{label}</dt>
-      <dd className={`truncate text-right font-medium ${capitalize ? 'capitalize' : ''}`}>{value || '-'}</dd>
+      <dt className="shrink-0 text-zinc-400">{label}</dt>
+      <dd className={`min-w-0 break-words text-right font-medium ${capitalize ? 'capitalize' : ''}`}>{value || '-'}</dd>
     </div>
   )
 }

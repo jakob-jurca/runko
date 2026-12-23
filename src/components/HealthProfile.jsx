@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getHealthProfile, saveHealthProfile, deleteHealthProfile, updateProfile } from '../core/db'
-import { ShieldCheck, Trash } from '@phosphor-icons/react'
+import { Trash } from '@phosphor-icons/react'
 import { t } from '../core/strings'
 import { friendlyError } from '../core/errors'
 import { healthConsentCurrent } from '../core/legal'
@@ -45,6 +45,8 @@ export default function HealthProfile({ profile, onChanged }) {
   const [status, setStatus] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  // Closed until asked for: a long optional form does not belong on every visit.
+  const [open, setOpen] = useState(false)
 
   useEffect(() => {
     let cancelled = false
@@ -123,14 +125,15 @@ export default function HealthProfile({ profile, onChanged }) {
   }
 
   return (
-    <section className="card mt-4 animate-fade-up" style={{ animationDelay: '70ms' }}>
-      <h2 className="mb-1 flex items-center gap-2 text-base font-semibold text-zinc-100">
-        <ShieldCheck size={18} className="text-zinc-400" />
+    <section className="mt-10 border-t border-surface-line pt-6">
+      <h2 className="display text-2xl">
         {H.title}
       </h2>
-      <p className="mb-4 max-w-[60ch] text-sm leading-relaxed text-zinc-500">{H.body}</p>
+      <p className="mb-4 mt-2 max-w-[60ch] leading-relaxed text-zinc-300">{H.body}</p>
 
-      {stored === undefined && !error ? (
+      {!open ? (
+        <button className="btn-ghost w-full text-sm" onClick={() => setOpen(true)}>{stored ? H.openEdit : H.openNew}</button>
+      ) : stored === undefined && !error ? (
         <div className="skeleton h-24" aria-busy="true" />
       ) : !consent ? (
         <div className="space-y-4">
@@ -142,7 +145,7 @@ export default function HealthProfile({ profile, onChanged }) {
         </div>
       ) : (
         <div className="space-y-6">
-          <p className="text-sm text-zinc-500">{H.optionalHint}</p>
+          <p className="text-sm text-zinc-400">{H.optionalHint}</p>
           <Choice label={H.sex} value={form.sex} onChange={set('sex')} options={H.sexOptions} />
           <div>
             <label className="label">{H.height}</label>
@@ -156,7 +159,7 @@ export default function HealthProfile({ profile, onChanged }) {
                 value={form.height_cm}
                 onChange={(e) => set('height_cm')(e.target.value)}
               />
-              <span className="text-sm text-zinc-500">cm</span>
+              <span className="text-sm text-zinc-400">cm</span>
             </div>
           </div>
           <Choice label={H.cardiac} value={form.cardiac_symptoms} onChange={set('cardiac_symptoms')} options={YES_NO} />
@@ -210,14 +213,14 @@ export default function HealthProfile({ profile, onChanged }) {
         </div>
       )}
 
-      <button
+      {open && <button
         onClick={removeAll}
         disabled={busy}
-        className="mt-5 flex min-h-[44px] w-full items-center justify-center gap-1.5 text-center text-sm text-zinc-500 transition hover:text-rose-300 disabled:opacity-50"
+        className="mt-5 flex min-h-[44px] w-full items-center justify-center gap-1.5 text-center text-sm text-zinc-400 transition hover:text-rose-300 disabled:opacity-50"
       >
         <Trash size={16} />
         {H.deleteAll}
-      </button>
+      </button>}
       {status && <p className="mt-3 text-sm text-primary-light" role="status">{status}</p>}
       {error && <p className="mt-3 text-sm text-rose-300" role="alert">{error}</p>}
     </section>
@@ -239,9 +242,7 @@ function Choice({ label, value, onChange, options }) {
             key={String(o.value)}
             onClick={() => onChange(value === o.value ? null : o.value)}
             aria-pressed={value === o.value}
-            className={`min-h-[44px] rounded-full px-4 py-2 text-sm font-medium transition active:scale-95 ${
-              value === o.value ? 'bg-primary text-white' : 'bg-surface-raised text-zinc-300 ring-1 ring-inset ring-white/10 hover:text-white'
-            }`}
+            className="chip"
           >
             {o.label}
           </button>
