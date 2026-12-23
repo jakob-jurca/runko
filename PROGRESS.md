@@ -1,4 +1,26 @@
-# Audit implementation (AUDIT.md, 61 findings) — RESUME HERE
+# Runko 10/10 (branch runko-10) — RESUME HERE
+
+Three phases, from the owner's request of 2026-12-23. Web only; never edit mobile/ code.
+Approved: push branch runko-10 (preview). NOT approved: merging it. main may be pushed and functions
+deployed for Phase 0 only, and only if everything passes.
+
+## Phase 0: ship the audit work — BLOCKED
+- Supabase project `runko` is INACTIVE (paused, checked 2026-12-23), so the live RLS suite and the
+  signed-in flows cannot be checked. Nothing deployed, main not pushed. The owner resumes it in the dashboard.
+- Then: `npm test` (with rls-live), build, main flows at 390 px, verify v11/v12, deploy ai-proxy, entitlement,
+  billing, delete-account (new), and with `--no-verify-jwt` stripe-webhook and trial-reminder; push main
+  (@5a6f864); check runko-omega.vercel.app. Do not set PAYMENTS_ENABLED or run migration_v10_cutover.sql.
+
+## Phase 1: expert plans — DONE on the branch
+- Engine: src/core/planning/season.js; workouts: sessions.js; words: session-text.js, plan-words.js; weekly changes: adapt.js.
+- Expectations docs/PLAN-QUALITY.md, tests/quality.test.mjs; scores docs/PLAN-REVIEW.md; rules DECISIONS.md P1-P4.
+- Read plans: `node tests/quality/print.mjs <id-part> [--full]`.
+
+## Phase 2: redesign — TODO
+- Plan.jsx: styles for speed/threshold/strength/walk_base, journey with block notes; WorkoutCard: `cross_note`.
+- Every screen at 390 px, then desktop.
+
+# Audit implementation (AUDIT.md, 61 findings), finished
 
 Resume with "Resume from PROGRESS.md": this section is enough on its own.
 

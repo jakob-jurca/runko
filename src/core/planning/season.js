@@ -301,6 +301,7 @@ const MILESTONES = [5, 10, 15, 20, 25, 30]
  * @param {number}   [o.qualityFrom]  first week (0-based) with hard sessions; Infinity: never
  * @param {number}   [o.returnWeeks]
  * @param {boolean}  [o.strides]    false: no pick-ups at all
+ * @param {boolean}  [o.keepDays]   a habit: every chosen day, every week, however short
  * @param {boolean}  [o.testsAtEnds] a 5 km test in the first and last week
  * @param {number}   [o.peakWeekly], [o.peakLong] - targets of steady plans
  * @param {Function} o.intentFor
@@ -470,6 +471,10 @@ export function buildSeason(o) {
     long = clamp(Math.min(long, longLimit), Math.min(3, longLimit), Infinity)
     if (n === 1) week = long
     week = Math.min(week, weekLimit)
+    if (o.keepDays && n > 1) {
+      week = Math.max(week, Math.min(weekLimit, Math.max(o.currentWeekly, week), easyMin * n + (w.recovery ? 0 : 1)))
+      long = Math.min(long, Math.max(3, week - easyMin * (n - 1)))
+    }
     // With three runs or more the long run stays in proportion to the week.
     const inProportion = marathon ? (n <= 4 ? 0.57 : 0.53) : LONG_SHARE[clamp(Math.floor(week / 6), 3, Math.min(n, 6))] + (group === 'half' ? 0.04 : 0)
     if (n >= 3 && !taper) long = Math.min(long, Math.max(Math.round(week * inProportion), Math.min(4, long)))
@@ -483,7 +488,7 @@ export function buildSeason(o) {
     const joinAt = Math.max(easyMin, 3)
     // From the fourth run on, each one has to be worth lacing up for.
     const room = Math.max(Math.min(3, 1 + Math.floor((week - long) / joinAt)), 1 + Math.floor((week - long) / Math.max(joinAt, 4)))
-    const count = n === 1 ? 1 : clamp(!w.recovery && !taper ? Math.max(room, Math.min(joined, 1 + Math.ceil((week - long) / Math.max(joinAt, 4)))) : room, 2, n)
+    const count = n === 1 ? 1 : o.keepDays && week >= easyMin * n ? n : clamp(!w.recovery && !taper ? Math.max(room, Math.min(joined, 1 + Math.ceil((week - long) / Math.max(joinAt, 4)))) : room, 2, n)
     if (!w.recovery && !taper) joined = Math.max(joined, count)
     const days = count === n ? o.runDays : fewerDays(o.runDays, count)
     const wantQ = hardOk && !w.recovery ? qualityCount({ days: count, tier, phase: w.phase, age: o.age, group, injuryFree: o.injuryFree }) : Math.min(1, count - 1)
@@ -504,7 +509,7 @@ export function buildSeason(o) {
     // -- sessions ----------------------------------------------------------------------
     const out = new Map()
     const theme = themeOf(w.phase, group)
-    const gentle = o.strides === false ? GENTLE_NO_STRIDES : GENTLE
+    const gentle = o.keepDays && count > 2 ? ['rolling', 'lively'] : o.strides === false ? GENTLE_NO_STRIDES : GENTLE
     let hardLong = false
     const longKind = () => {
       if (n === 1 && o.strides !== false) return onlyRun(w, taper, hardOk && tier !== 'beginner', theme)
@@ -529,7 +534,7 @@ export function buildSeason(o) {
     roles.quality.forEach((day, q) => {
       let kind
       const dist = sizes[q]
-      if (!hardOk) kind = w.recovery || taper ? (o.strides === false ? 'easy' : 'strides') : next('gentle', gentle)
+      if (!hardOk) kind = w.recovery || taper ? (o.keepDays && count > 2 ? 'rolling' : o.strides === false ? 'easy' : 'strides') : next('gentle', gentle)
       else if (firstHard < 2 && lateStart && !w.recovery && !taper) kind = ['fartlek', 'hills'][firstHard++]
       else if (w.recovery) kind = count >= 4 && tier !== 'beginner' ? 'play' : 'strides'
       else if (taper) kind = 'race_pace'

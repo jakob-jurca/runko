@@ -46,3 +46,33 @@ stored, fewer AI calls). Each entry says how to reverse it.
 ## Q8. Desktop layout
 - Choice: phone-first, desktop as a fallback. V6 is not implemented as a two-column layout.
 - Reverse: implement V6 as described in AUDIT.md (two columns on `lg` in Dashboard).
+
+# Decisions for runko-10 (2026-12-23)
+
+Sources are listed in docs/PLAN-QUALITY.md; scores in docs/PLAN-REVIEW.md. [A] study, [B] published
+plan or book, [C] coaching practice only.
+
+## P1. Training rules removed or replaced
+| Old rule | Now | Why |
+|---|---|---|
+| 10 km goal ceiling for 2 days a week, no override | A half is built on 2 days, with honest advice about a third run | Fokkema 2020 [A], FIRST [B]; no controlled study on 2 days exists |
+| Plans capped at 30 weeks, flat "Predpriprava" before | Whole horizon in blocks of 8-10 weeks, each ending in a test or a new distance | Daniels, Higdon [B] |
+| Long-run share caps (36 / 45 / 60%) | 30-day single-run rule and time on feet limit it; from 3 runs a week a wide proportion only | Frandsen 2025 [A]; published plans run from 25 to 70% [B] |
+| No quality on 2 days below intermediate | One quality and one long run a week | FIRST [B] |
+| Stacked intensity caps | One cap per workout type, about a quarter of the week hard from 4 runs up | Muñoz 2014, Festa 2020, Rosenblat 2025 [A] |
+| Next week grew from the capped actual | Weeks follow a planned line to the peak; +20% stays the ceiling | Nielsen 2014, Damsted 2019, Buist 2008 [A] |
+| No quality for complete beginners at all | After about 26 weeks of regular running | [C]; Higdon Novice has none [B] |
+This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
+
+## P2. AI writes less
+- Choice: the one plan call writes the intro and one note per block. All session text comes from
+  `src/core/session-text.js`. The weekly AI check only picks keep / shorter / easier / rest; code rebuilds the run.
+- Reverse: the prompt is in `src/core/ai.js`, the merge in `src/core/plan-words.js`.
+
+## P3. Test results change the paces
+- Choice: a hard test (effort 4 or 5) updates the paces from the next week on, at most 3 VDOT points; a chosen target time stays.
+- Reverse: remove the `applyTestResult` call in `Log.jsx`.
+
+## P4. Phase 0 waits
+- Choice: no function deploy and no push of main while the Supabase project is paused. The live RLS
+  test and the check of the main flows cannot run, and the approval was only for "everything passes".

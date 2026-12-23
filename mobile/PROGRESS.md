@@ -184,3 +184,8 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - F4 (core): planning/move.js moveTargets/moveSession and plan.js moveSessionInWeek; mobile needs the 'Prestavi na drug dan' choice on current-week cards (t.workout.move*).
 - F5: settings profile needs inline edit of name, age, weight (updateProfile, under-15 refused).
 - F9: a finished race plan shows RaceEndCard (t.goals.raceEnd) with recovery / new race / switch.
+
+## To catch up (runko-10, 2026-12-23)
+- Plan screen: phases speed, threshold, strength (SEASON_INTENT) and walk_base need a style; weeks carry `focus` and `block` {index, count, week, weeks, note}.
+- Workout card: show `structure`, `how`, `why` and `cross_note` of a session.
+- Log screen: after a test (`trial_km`) call plan.js applyTestResult and show t.log.repacedFaster / repacedSlower.

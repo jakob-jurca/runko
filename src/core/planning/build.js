@@ -293,6 +293,7 @@ function recreational(ctx) {
     mode: 'steady', phase: mod?.base ? 'base' : 'consistency', totalWeeks: total,
     startWeekly: start, startLong: longStart, peakWeekly, peakLong,
     qualityFrom: Infinity, testsAtEnds: Boolean(mod?.timeTrials),
+    keepDays: Boolean(mod?.forgiving),
   }))
   return { unit: 'distance', weeks: season.weeks, blocks: season.blocks, target_continuous_min: targetContinuousMin }
 }
