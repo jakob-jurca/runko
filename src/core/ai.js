@@ -95,7 +95,7 @@ export function friendlyAiMessage(err) {
  */
 const IN_SLOVENIAN =
   '\n\nWrite your output in SLOVENIAN — natural, idiomatic Slovenian, not a' +
-  ' translation of English phrasing. Never reply in English.'
+  ' translation of English phrasing. Say "ti", never "vi". Never reply in English.'
 
 const DEBUG = IS_DEV
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -812,7 +812,7 @@ THE RUNNER
 - Name: ${profile.name || 'the runner'}
 - Level: ${profile.fitness_level || 'beginner'}
 - Goal: ${goalLine(skeleton)}
-- Estimated VDOT: ${skeleton.vdot} (${skeleton.vdot_source === 'runs' ? 'from their logged runs' : 'estimated from their self-assessed level'})
+- Estimated VDOT: ${skeleton.vdot} (${skeleton.vdot_source === 'runs' ? 'from their logged runs' : skeleton.vdot_source === 'target' ? 'only assumed from their target time; no run is logged, so never call it their proven shape' : 'estimated from their self-assessed level'})
 - Training paces per km: ${Object.entries(skeleton.paces).map(([k, v]) => `${k} ${v.label}`).join(', ')}
 ${skeleton.hr_max ? `- Max HR ${skeleton.hr_max} bpm (Tanaka, from age ${profile.age}); zones are already calculated per workout.` : '- No age given, so no heart-rate targets.'}
 
@@ -840,6 +840,7 @@ RULES
   idiomatic ${languageName}, not a translation. No English terms or
   jargon (not "walk-run", "ladder", "taper", "tempo run" in English) —
   use the ${languageName} words (e.g. hoja-tek, razbremenitev).
+- Speak to the runner directly as one person${language === 'sl' ? ' ("ti", never "vi")' : ''}. Never mention VDOT.
 - DO NOT recite numbers: the app shows distances, paces and dates itself.
 - DO NOT invent sessions, tests or races that are not listed above.${skeleton.unit === 'time' ? `
 - This plan is prescribed in MINUTES (walk-run, then continuous running).
