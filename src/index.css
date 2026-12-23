@@ -1,3 +1,20 @@
+@font-face {
+  font-family: Archivo;
+  font-weight: 400 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  src: url('./assets/fonts/archivo-latin.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+2010-2026, U+20AC, U+2212;
+}
+@font-face {
+  font-family: Archivo;
+  font-weight: 400 800;
+  font-stretch: 75% 100%;
+  font-display: swap;
+  src: url('./assets/fonts/archivo-latin-ext.woff2') format('woff2');
+  unicode-range: U+0100-017F;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -9,18 +26,24 @@
   }
   body {
     @apply bg-canvas text-zinc-100 font-sans antialiased;
-    font-feature-settings: 'ss01', 'cv11';
   }
   /* Numbers line up in columns: distances, paces, times, heart rates. */
   .tabular,
   .font-mono {
     font-variant-numeric: tabular-nums;
   }
+  .font-mono {
+    font-stretch: 88%;
+  }
   h1,
   h2,
   h3 {
     text-wrap: balance;
-    letter-spacing: -0.02em;
+  }
+  h1 {
+    font-stretch: 75%;
+    font-weight: 700;
+    letter-spacing: -0.01em;
   }
   p {
     text-wrap: pretty;
@@ -31,11 +54,24 @@
 }
 
 @layer components {
+  /* Titles and big figures: condensed and heavy. */
+  .display {
+    font-stretch: 75%;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 0.98;
+    font-variant-numeric: tabular-nums;
+  }
+  /* A quiet text action, big enough for a thumb. */
+  .link {
+    @apply inline-flex min-h-[44px] items-center gap-1.5 text-sm font-semibold text-primary-light
+      underline-offset-4 transition hover:underline;
+  }
   /* Primary CTA: the orange pill. No glow; the colour carries it. */
   .btn-primary {
     @apply inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-primary px-6 py-3
-      font-semibold text-white transition duration-200
-      hover:bg-primary-dark active:scale-[0.98] active:translate-y-px
+      font-semibold text-canvas transition duration-200
+      hover:bg-primary-light active:scale-[0.98] active:translate-y-px
       disabled:pointer-events-none disabled:opacity-40;
   }
   .btn-ghost {
@@ -46,6 +82,30 @@
   }
   .card {
     @apply rounded-card bg-surface p-5 ring-1 ring-inset ring-surface-line;
+  }
+  /* One of a few answers, one per row. */
+  .option {
+    @apply block w-full rounded-xl bg-surface px-5 py-4 text-left transition duration-200
+      hover:bg-surface-raised active:scale-[0.99];
+  }
+  .option h3 {
+    @apply text-lg font-semibold leading-snug text-zinc-50;
+  }
+  .option[aria-pressed='true'] {
+    @apply bg-surface-raised ring-2 ring-inset ring-primary;
+  }
+  /* A short answer in a row of short answers. */
+  .chip {
+    @apply min-h-[44px] rounded-full bg-surface-raised px-4 py-2 text-sm font-semibold text-zinc-200
+      transition duration-200 hover:bg-zinc-800 active:scale-95;
+  }
+  [role='dialog'] .chip {
+    @apply bg-canvas/70;
+  }
+  .chip[aria-pressed='true'],
+  [role='dialog'] .chip[aria-pressed='true'],
+  .chip[aria-checked='true'] {
+    @apply bg-zinc-50 text-canvas;
   }
   .input {
     @apply w-full rounded-xl bg-surface-raised px-4 py-3 text-zinc-100 ring-1 ring-inset ring-white/10
@@ -60,7 +120,7 @@
     @apply text-sm font-semibold text-zinc-400;
   }
   .skeleton {
-    @apply rounded-xl bg-[linear-gradient(90deg,#1B1B1F_0%,#26262B_50%,#1B1B1F_100%)] bg-[length:200%_100%] animate-shimmer;
+    @apply rounded-xl bg-[linear-gradient(90deg,#1B1815_0%,#2E2925_50%,#1B1815_100%)] bg-[length:200%_100%] animate-shimmer;
   }
 }
 
@@ -76,7 +136,7 @@ html.motion-seen .animate-fade-up {
   height: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #3f3f46;
+  background: #453E38;
   border-radius: 8px;
 }
 ::-webkit-scrollbar-track {

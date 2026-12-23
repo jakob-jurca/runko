@@ -35,7 +35,7 @@ export const yearlySavingPct = (tier) =>
  */
 export const FEATURES = [
   { key: 'plan', label: 'Osebni načrt s samodejnim prilagajanjem', start: true, pro: true },
-  { key: 'injury', label: 'Gumb »Poškodba / bolezen«', start: true, pro: true },
+  { key: 'injury', label: 'Prilagoditev ob poškodbi ali bolezni', start: true, pro: true },
   { key: 'chat', label: 'Pogovor s trenerjem', start: '10 sporočil na dan', pro: '50 sporočil na dan' },
   { key: 'rebuild', label: 'Nov načrt za nov cilj', start: '1-krat na mesec', pro: 'Neomejeno' },
   { key: 'review', label: 'Tedenski pregled napredka', start: false, pro: true },
