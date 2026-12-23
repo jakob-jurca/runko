@@ -127,10 +127,13 @@ This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
   this is the more careful choice, not the only one. A first 10 km after a break therefore peaks at 9 km; the brief in
   tests/quality/runners.mjs was changed from 10 to 9 km for that reason (Higdon Novice 10K: 8.9 km).
 - **Heavier beginners** have their own ladders: from 30-second bouts at BMI 30, 15 at BMI 35, about 15 minutes of
-  running in the first week, almost every step for two weeks, 15 to 19 weeks after the walking weeks. Sources:
+  running in the first week, almost every step for two weeks, 16 to 20 weeks after the walking weeks. Sources:
   Bertelsen 2018 (RCT), Nielsen 2013 and 2014, as recorded in runko-research p05 (rules 10-14).
 - **A beginner's year** climbs evenly to nine tenths of the peak instead of holding from the middle on; it applies to
   whoever starts below 40% of the peak. A half may reach 2 h 15 of long running when there are 36 weeks or more.
 - **Short plans** (ten weeks or fewer) hold goal pace every other loading week from the second on, unless hard running
   is not allowed for that runner. Too short a run for the first set gets 2 x 1 km.
 - **Slow marathoners** reach their three hours after about 60% of the race block and return to them.
+- After the third review: three-day marathoners run one hard midweek session, 13 km at most, and none beside the longest
+  run. (FIRST prescribes two hard ones; it also asks for two cross-training days, which we cannot count on.) Weekend-only
+  runners never pair a hard Saturday with a full long run. Kept: late first tests, the flatter middle of a year.

@@ -193,3 +193,5 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - Tab labels changed through shared strings: t.nav.home is now 'Danes', t.nav.log 'Vpiši'. Consider a Načrt tab in the same order as web.
 - Log screen: t.log.missed now reads 'Trening je odpadel'; effort scale on web has no emojis (t.log.efforts.emoji is mobile only).
 - Onboarding: one recent run is enough on web (t.onboarding.recentTitle / recentSubtitle / yesRecent); allow 1 day a week.
+- Long run past three hours (DECISIONS.md P8): after a logged run of 170 min or more, ask t.longRunOffer and call plan.js answerLongRunOffer (web: components/LongRunOffer.jsx, wired in Dashboard.jsx). Until then a mobile runner simply stays at three hours. Days carry `long_option` / `extended`; new session kinds `long_walk` and `long_walk_max` get their words from session-text.js.
+- Paces can come from the target time (vdot_source `target`): show them as an estimate, like the ones from level and age.

@@ -542,6 +542,8 @@ export function buildSeason(o) {
     const inProportion = marathon ? (n <= 4 ? 0.57 : 0.53) : LONG_SHARE[clamp(Math.floor(week / 6), 3, Math.min(n, 6))] + (group === 'half' ? 0.04 : 0)
     if (n >= 3 && !taper) long = Math.min(long, Math.max(Math.round(week * inProportion), Math.min(4, long)))
     if (n > 1) long = Math.min(long, Math.max(3, week - easyMin))
+    // Three runs before a marathon: 13 km midweek and an easy one are the most a working week holds beside the long run.
+    if (marathon && n === 3 && !taper) week = Math.min(week, long + 13 + Math.max(easyMin, Math.min(9, Math.round(long * 0.45))))
     const lineRef = Math.max(long, Math.min(lineLong, longLimit) * (w.recovery || taper ? 0.8 : 1))
 
     // -- roles ------------------------------------------------------------------------
@@ -555,22 +557,26 @@ export function buildSeason(o) {
     if (!w.recovery && !taper) joined = Math.max(joined, count)
     const days = count === n ? o.runDays : fewerDays(o.runDays, count)
     // Three runs before a marathon: beside a big long run one hard day is enough.
-    const spare = marathon && count === 3 && bigLong.has(i) ? 1 : Infinity
+    // And beside an easy one too: three big runs a week leave no room for two hard ones.
+    const spare = marathon && count === 3 ? 1 : Infinity
     const wantQ = hardOk && !w.recovery ? Math.min(spare, qualityCount({ days: count, tier, phase: w.phase, age: o.age, group, injuryFree: o.injuryFree })) : Math.min(1, count - 1)
     const roles = placeRoles(days, taper ? Math.min(1, wantQ) : wantQ, gap)
     // Weekend-only: the hard day changes sides from week to week.
-    const swap = roles.squeezed && hardOk && !w.recovery && !taper && (turn.squeeze = (turn.squeeze ?? 0) + 1) % 2 === 0
+    const loadingPair = roles.squeezed && hardOk && !w.recovery && !taper
+    const swap = loadingPair && ((turn.squeeze = (turn.squeeze ?? 0) + 1) % 2 === 0 || i === lastLoading)
+    // Two days in a row: after a hard Saturday the Sunday run is shorter, before a long Sunday the Saturday is.
+    if (loadingPair && !swap) long = Math.max(Math.min(long, 6), Math.round(long * 0.75))
     const easyRoles = easyKinds(roles, count)
     const cap = (f) => Math.max(easyMin, Math.min(long, Math.floor(lineRef * f)))
     const twoRuns = count === 2
     const items = [
-      ...roles.quality.map(() => ({ w: twoRuns ? 1 : count === 3 ? 2 : 1.35, lo: Math.min(qualityMin, Math.max(easyMin, Math.floor((week - long - easyRoles.length * easyMin) / roles.quality.length))), hi: Math.min(16, Math.max(cap(count === 3 ? 0.9 : 0.8), qualityMin, hardOk && !w.recovery ? Math.min(6, lineRef) : 0)) })),
+      ...roles.quality.map(() => ({ w: twoRuns ? 1 : count === 3 ? 2 : 1.35, lo: Math.min(qualityMin, Math.max(easyMin, Math.floor((week - long - easyRoles.length * easyMin) / roles.quality.length))), hi: Math.min(marathon && count === 3 ? 13 : 16, Math.max(cap(count === 3 ? 0.9 : 0.8), qualityMin, hardOk && !w.recovery ? Math.min(6, lineRef) : 0)) })),
       ...easyRoles.map((r) => ({ w: { medium: 1.4, easy: 1, recovery: 0.6 }[r.role], lo: easyMin, hi: cap(r.role === 'medium' ? 0.85 : r.role === 'recovery' ? 0.5 : 0.75) })),
     ]
-    const wanted = twoRuns ? Math.min(week - long, Math.max(easyMin, Math.round(lineRef * (w.recovery ? 0.5 : lerp(0.78, 0.62, (lineRef - 6) / 10))))) : week - long
+    const wanted = twoRuns ? Math.min(week - long, Math.max(easyMin, Math.round(lineRef * (w.recovery ? 0.5 : (swap ? 0.45 : lerp(0.78, 0.62, (lineRef - 6) / 10)))))) : week - long
     const sizes = share(Math.max(wanted, items.length * easyMin), items)
     // Little time to the race: the run at goal pace gets the kilometre, not the second hard one.
-    if (short && i > 2 && i !== easeWeek && hardOk && !w.recovery && roles.quality.length > 1 && sizes[1] >= 6 && sizes[0] === sizes[1]) { sizes[0]++; sizes[1]-- }
+    if (short && i > (total <= 5 ? 0 : 2) && i !== easeWeek && hardOk && !w.recovery && roles.quality.length > 1 && sizes[1] >= 6 && sizes[0] === sizes[1]) { sizes[0]++; sizes[1]-- }
     const weekKm = long + sizes.reduce((a, b) => a + b, 0)
 
     // -- sessions ----------------------------------------------------------------------
@@ -611,6 +617,8 @@ export function buildSeason(o) {
       else if (roles.squeezed) kind = swap ? 'strides' : next(`q:${w.phase}`, theme.single)
       // Two runs, and the long one holds race pace: the other one is easy.
       else if (count === 2 && lk === 'long_race') kind = 'strides'
+      // Three runs a week: beside the longest run before a marathon the rest is easy.
+      else if (marathon && count === 3 && i === lastLoading) kind = 'strides'
       else if (roles.quality.length === 1) kind = next(`q:${w.phase}`, theme.single)
       // Race pace in the long run already is the week's second hard session.
       else if (q === 1 && lk === 'long_race') kind = 'strides'

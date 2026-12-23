@@ -732,6 +732,8 @@ export const t = {
       feasibleUntested: 'Časa je dovolj. Ali je ciljni čas pravi zate, bo pokazal šele prvi preizkus, ker vpisanih tekov še ni.',
       daysJoin: (n) =>
         `Začneš s ${n === 2 ? 'dvema tekoma' : `${n} teki`} na teden, ostali izbrani dnevi se pridružijo, ko je kilometrov dovolj za prave teke.`,
+      daysFewer: (n) =>
+        `Čeprav lahko tečeš večkrat, imaš v načrtu ${n === 2 ? 'dva teka' : n === 3 ? 'tri teke' : 'štiri teke'} na teden: na začetku kite in kosti bolj potrebujejo počitek kot še en tek.`,
       stretchShort: 'Razdaljo že zmoreš, do tekme pa je malo tednov. Zato načrt predvsem izostri formo, ki jo že imaš.',
       longRunGap: (longKm, raceKm) =>
         `Najdaljši tek pred tekmo bo ${kmSl(longKm)} km, približno ${Math.round((longKm / raceKm) * 100)} % razdalje. Zadnji del tekme bo zato nov: začni počasneje, kot se ti zdi treba, in si dovoli kratke postanke za hojo.`,
@@ -763,14 +765,14 @@ export const t = {
         'Če se pojavi bolečina, odstopi: tekem bo še veliko.',
       walkOnly: 'To je načrt hitre hoje brez teka: hodiš 3-5-krat na teden, dolžina sprehodov pa se počasi povečuje do 45-60 minut.',
       walkBase: (weeks) => `Pred prvimi tekaškimi koraki ${weeksSl(weeks)} hitro hodiš (pogovorni tempo), da se kite in sklepi navadijo obremenitve.`,
-      timeThenDistance: (week) =>
-        `Začneš s hojo-tekom po minutah. Ko zmoreš približno 30 minut teka brez premora (predvidoma v ${week - 1}. tednu), načrt preide na kilometre in te postopno pripelje do tekme.`,
+      timeThenDistance: (week, minutes) =>
+        `Začneš s hojo-tekom po minutah. Ko zmoreš približno ${minutes || 30} minut teka brez premora (predvidoma v ${week - 1}. tednu), načrt preide na kilometre in te postopno pripelje do tekme.`,
 approach: {
         complete_beginner: 'Najprej pride rednost, šele potem hitrost. Med teki je vedno vsaj dan počitka.',
         beginner_with_deadline: 'Edini cilj je, da zdravo prideš do konca. Tempo ni pomemben, hoja na tekmi pa je del načrta.',
         recreational: 'Večina teka je lahkotna, raznolikost pa prinesejo kratki pospeški in razgibane poti.',
-        short_race: 'Dolgi tek skrbi za osnovo, s klanci, pragovnimi odseki in intervali pa gradiš tekmovalni tempo.',
-        long_race: 'Temelj je dolgi tek, ki raste počasi. Ob njem gradiš moč in hitrost, proti koncu pa vadiš tempo tekme.',
+        short_race: 'Dolgi tek skrbi za osnovo, s hitrejšimi treningi pa gradiš tekmovalni tempo.',
+        long_race: 'Temelj je dolgi tek, ki raste počasi. Ob njem gradiš moč in vzdržljivost, proti koncu pa vadiš tempo tekme.',
         returning: 'Začneš precej pod nekdanjo ravnjo. Če se oglasi bolečina, narediš korak nazaj.',
         maintenance: 'Obseg ostaja enak, menjajo se le vrste treningov, ena zahtevnejša vadba na teden in občasno živahnejši konec dolgega teka pa ohranjata ostrino.',
       },
@@ -790,6 +792,8 @@ approach: {
     },
     // What the chosen number of days means for the goal (explain.js).
     daysAdvice: {
+      pair:
+        'Tečeš dva dni zapored, to je v tvojem razporedu največje tveganje. Zato je po hitrejšem prvem dnevu dolgi tek krajši, pred najdaljšimi teki pa je prvi dan lahkoten. Če le gre, en tek prestavi med teden.',
       one:
         'En tek na teden formo bolj ohranja, kot jo gradi. Največ bi prinesel drugi lahkoten tek; če zanj ni časa, dvakrat na teden pol ure hitro hodi ali kolesari.',
       twoHalf:

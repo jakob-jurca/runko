@@ -233,6 +233,12 @@ export const SESSION_TEXT = {
     how: 'Pet minut hodi, nato teci v pogovornem tempu. Če potrebuješ minuto hoje, si jo vzemi.',
     why: 'Zdaj tečeš brez premora. Umirjen tempo poskrbi, da bo to ostalo prijetno.',
   },
+  time_milestone: {
+    title: 'Mejnik: tek brez premora',
+    purpose: 'prvič ves čas v teku',
+    how: 'Pet minut hodi, nato teci zelo počasi do konca. Če moraš vmes hoditi, hodi minuto in nadaljuj, tudi to šteje.',
+    why: 'Do sem so te pripeljali vsi tedni izmenjevanja teka in hoje. Od tu naprej se daljša le še čas teka.',
+  },
   time_short: {
     title: 'Kratek lahkoten tek',
     purpose: 'ohrani ritem, ne utrudi',

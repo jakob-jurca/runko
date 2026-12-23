@@ -12,6 +12,7 @@ import { racePaceFrom } from '../src/core/periodization.js'
 import { check as suiteCheck, summary } from './harness.mjs'
 
 let passed = 0
+const DAY_ORDER = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 const failures = []
 const check = (id, label, ok, detail = '') => {
   if (ok) passed++
@@ -53,7 +54,7 @@ for (const r of RUNNERS) {
   if (want.blocks) check(id, 'phases', new Set(weeks.map((w) => w.phase)).size >= want.blocks, new Set(weeks.map((w) => w.phase)).size)
   if (want.kinds) check(id, 'kinds of session', new Set(all.map(kindOf)).size >= want.kinds, new Set(all.map(kindOf)).size)
   if (want.milestones) {
-    const n = all.filter((d) => ['test', 'milestone', 'goal_day'].includes(kindOf(d))).length
+    const n = all.filter((d) => ['test', 'milestone', 'time_milestone', 'goal_day'].includes(kindOf(d))).length
     check(id, 'milestones', n >= want.milestones, n)
   }
   if (want.race) check(id, 'ends on race day after a taper', race && weeks.at(-1).phase === 'taper')
@@ -201,6 +202,22 @@ for (const r of RUNNERS) {
   if (id.startsWith('maintain')) check(id, 'one hard session a week', training.every((w) => runs(w).filter((d) => HARD_KINDS.has(d.kind)).length <= 1))
   // No sentence in the intro sells what the plan does not hold.
   if (raceKm > 30 && p.verdict !== 'unsafe' && Math.max(...training.map(longOf)) < 0.6 * raceKm) check(id, 'says how far the longest run is', /Najdaljši tek/.test(p.planning.explain.intro))
+  // Two days in a row: a hard first day never goes with a full long run, and the runner is told why.
+  const at = [...new Set(training.filter((w) => runs(w).length === 2).flatMap((w) => runs(w).map((d) => DAY_ORDER.indexOf(d.day))))].sort((a, b) => a - b)
+  if (want.days === 2 && at.length === 2 && at[1] - at[0] === 1) {
+    const top = Math.max(...training.map(longOf))
+    const both = training.filter((w) => runs(w).length === 2 && isHard(runs(w)[0]) && longOf(w) > 0.8 * top)
+    check(id, 'no hard Saturday before a full long run', !both.length, both.map((w) => w.week_number).join())
+    check(id, 'says what two days in a row cost', /dva dni zapored/.test(p.planning.explain.intro))
+  }
+  // Three runs before a marathon: one hard run beside the long one, and none beside the longest.
+  if (raceKm > 30 && want.days === 3) {
+    const midweek = (w) => runs(w).filter((d) => d.day !== 'Sunday')
+    check(id, 'one hard midweek run at most', training.every((w) => midweek(w).filter(isHard).length <= 1))
+    check(id, 'midweek runs stay under 14 km', training.every((w) => midweek(w).every((d) => d.distance_km < 14)))
+    const biggest = training.reduce((a, b) => (longOf(b) > longOf(a) ? b : a))
+    check(id, 'the longest run stands alone', !midweek(biggest).some(isHard))
+  }
   // Every session can say what it is for.
   check(id, 'every session has a purpose', all.every((d) => d.purpose && d.why), all.filter((d) => !d.purpose || !d.why).map(kindOf).slice(0, 3).join())
   check(id, 'no empty run', all.every((d) => d.time_based || d.distance_km >= 2))

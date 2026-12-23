@@ -9,6 +9,7 @@
  */
 import { t } from '../strings.js'
 import { adjustmentText } from './goals.js'
+import { DAYS } from '../periodization.js'
 
 const P = t.planning
 
@@ -74,8 +75,12 @@ function againstAdviceNotices(record, original) {
  * What the chosen days can and cannot do for this distance, and what would
  * help most. Advice only: the plan is the best one for the days they have.
  */
-function daysNotice(plan, goal) {
+function daysNotice(plan, goal, chosen = null) {
   const days = plan.run_days?.length ?? 0
+  const running = plan.weeks.map((w) => w.days.filter((d) => !['rest', 'walk'].includes(d.type)).length)
+  const most = Math.max(0, ...running)
+  const at = (plan.run_days ?? []).map((d) => DAYS.indexOf(d)).sort((a, b) => a - b)
+  const pair = at.length === 2 && [1, 6].includes(at[1] - at[0])
   const km = goal.distance_km ?? 0
   const text =
     !km || plan.walk_only ? null
@@ -85,11 +90,18 @@ function daysNotice(plan, goal) {
             : null
   const first = plan.weeks.find((w) => w.unit === 'distance')?.days.filter((d) => d.type !== 'rest').length ?? days
   return [
+    // Two days in a row are the runner's choice, and its price is said out loud.
+    ...(pair && !plan.walk_only ? [{ id: 'days_pair', text: P.daysAdvice.pair, rule: 'PLAN-QUALITY 11' }] : []),
+    ...(plan.unit !== 'distance' && !plan.walk_only && most >= 2 && most < Math.max(days, chosen ?? 0) ? [{ id: 'days_fewer', text: P.intro.daysFewer(most), rule: 'PLAN-QUALITY 1' }] : []),
     ...(text ? [{ id: 'days_advice', text, rule: 'PLAN-QUALITY 11' }] : []),
     // A chosen day that only joins later is explained, not left out silently.
     ...(plan.unit === 'distance' && days >= 3 && first < days ? [{ id: 'days_join', text: P.intro.daysJoin(first), rule: 'PLAN-QUALITY 1' }] : []),
   ]
 }
+
+/** Minutes of running without a break at the end of the weeks prescribed by time. */
+const longestBout = (plan) =>
+  Math.max(0, ...plan.weeks.flatMap((w) => w.days.map((d) => d.walk_run?.continuous_min ?? 0)))
 
 /** The longest run stays well under the race distance: said, not left to be found out. */
 function longRunNotice(plan, goal) {
@@ -172,7 +184,7 @@ export function explainPlan({ classification, feasibility, plan, notices = [], g
   const adopted = feasibility.adopted_goal
   const original = feasibility.original_goal
   const others = feasibility.alternatives.filter((a) => a.id !== adopted.alternative_id)
-  notices = [...notices, ...daysNotice(plan, adopted), ...(againstAdvice ? [] : longRunNotice(plan, adopted)), ...pacesNotice(plan, assessment), ...againstAdviceNotices(againstAdvice, original)]
+  notices = [...notices, ...daysNotice(plan, adopted, feasibility.run_days), ...(againstAdvice ? [] : longRunNotice(plan, adopted)), ...pacesNotice(plan, assessment), ...againstAdviceNotices(againstAdvice, original)]
 
   const parts = [P.intro.opening(plan.weeks.length, adopted.distance_km)]
   if (!original.distance_km) { /* no goal to judge */ }
@@ -190,14 +202,15 @@ export function explainPlan({ classification, feasibility, plan, notices = [], g
   }
   if (plan.walk_only) parts.push(P.intro.walkOnly)
   if (plan.walk_base_weeks) parts.push(P.intro.walkBase(plan.walk_base_weeks))
-  if (plan.distance_from_week) parts.push(P.intro.timeThenDistance(plan.distance_from_week))
-  if (againstAdvice && others.length) parts.push(P.intro.otherOption(alternativeText(others[0])))
+  if (plan.distance_from_week) parts.push(P.intro.timeThenDistance(plan.distance_from_week, longestBout(plan)))
   // What the text promises has to be in the plan: no hard sessions, no talk of them.
   const hard = plan.weeks.some((w) => w.days.some((d) => ['tempo', 'interval', 'repetition'].includes(d.type)))
   const approach = againstAdvice ? 'beginner_with_deadline' : scenario === 'short_race' && !hard ? 'recreational' : scenario
   parts.push(P.intro.approach[approach])
   // Safety notices (see a doctor first, limited support) close the intro.
   for (const n of notices) parts.push(n.text)
+  // Only after the runner has read that this goal is not safe.
+  if (againstAdvice && others.length) parts.push(P.intro.otherOption(alternativeText(others[0])))
 
   return {
     scenario,

@@ -56,7 +56,7 @@ Tekač, 27 let, teče 18 mesecev, zdaj okrog 16 km na teden, najdaljši tek 8 km
 
 Tempi (na km): lahkoten tek 6:14, zmeren (maratonski) 5:37, prag 5:12, intervali 4:46, ponovitve 4:31, ciljni tempo 5:22.
 
-Kaj aplikacija pove tekaču: »Pred tabo je 52 tednov priprave na polmaraton. Časa imaš dovolj in cilj je dosegljiv, omejuje te le število tekov na teden. Temelj je dolgi tek, ki raste počasi. Ob njem gradiš moč in hitrost, proti koncu pa vadiš tempo tekme. Dva teka na teden sta dovolj, da polmaraton dobro odtečeš, za boljši čas pa sta malo. Največ bi pomagal tretji lahkoten tek, 30 do 40 minut; namesto njega je dobro tudi kolo ali plavanje. Tvojih hitrosti še ne poznam, zato so tempi samo izhodišče. Če se ti zdijo prehitri ali prepočasni, teci po občutku; po prvem preizkusu se popravijo sami.«
+Kaj aplikacija pove tekaču: »Pred tabo je 52 tednov priprave na polmaraton. Časa imaš dovolj in cilj je dosegljiv, omejuje te le število tekov na teden. Temelj je dolgi tek, ki raste počasi. Ob njem gradiš moč in vzdržljivost, proti koncu pa vadiš tempo tekme. Dva teka na teden sta dovolj, da polmaraton dobro odtečeš, za boljši čas pa sta malo. Največ bi pomagal tretji lahkoten tek, 30 do 40 minut; namesto njega je dobro tudi kolo ali plavanje. Tvojih hitrosti še ne poznam, zato so tempi samo izhodišče. Če se ti zdijo prehitri ali prepočasni, teci po občutku; po prvem preizkusu se popravijo sami.«
 
 | Teden | Blok | km | Treningi |
 |---|---|---|---|
@@ -119,7 +119,7 @@ Tekač, 36 let, teče 8 mesecev, zdaj okrog 14 km na teden, najdaljši tek 6 km.
 
 Tempi (na km): lahkoten tek 7:17, zmeren (maratonski) 6:34, prag 6:05, intervali 5:35, ponovitve 5:17, ciljni tempo 6:02.
 
-Kaj aplikacija pove tekaču: »Pred tabo je 12 tednov priprave na tek na 10 km. Časa je dovolj in cilj je dosegljiv brez bližnjic. Dolgi tek skrbi za osnovo, s klanci, pragovnimi odseki in intervali pa gradiš tekmovalni tempo. Tvojih hitrosti še ne poznam, zato so tempi samo izhodišče. Če se ti zdijo prehitri ali prepočasni, teci po občutku; po prvem preizkusu se popravijo sami.«
+Kaj aplikacija pove tekaču: »Pred tabo je 12 tednov priprave na tek na 10 km. Časa je dovolj in cilj je dosegljiv brez bližnjic. Dolgi tek skrbi za osnovo, s hitrejšimi treningi pa gradiš tekmovalni tempo. Tvojih hitrosti še ne poznam, zato so tempi samo izhodišče. Če se ti zdijo prehitri ali prepočasni, teci po občutku; po prvem preizkusu se popravijo sami.«
 
 | Teden | Blok | km | Treningi |
 |---|---|---|---|
@@ -142,7 +142,7 @@ Tekač, 52 let, teče 48 mesecev, zdaj okrog 38 km na teden, najdaljši tek 18 k
 
 Tempi (na km): lahkoten tek 7:52, zmeren (maratonski) 7:06, prag 6:35, intervali 6:04, ponovitve 5:44, ciljni tempo 7:31.
 
-Kaj aplikacija pove tekaču: »Pred tabo je 24 tednov priprave na maraton. Cilj je dosegljiv, a zahteven. Če bo šlo težje, je dober rezervni cilj tudi udobno priti do cilja na 42,2 km, brez ciljnega časa. Temelj je dolgi tek, ki raste počasi. Ob njem gradiš moč in hitrost, proti koncu pa vadiš tempo tekme. Najdaljši tek pred tekmo bo 22 km, približno 52 % razdalje. Zadnji del tekme bo zato nov: začni počasneje, kot se ti zdi treba, in si dovoli kratke postanke za hojo. Pri tvojem tempu daljši tek pomeni več kot tri ure na nogah, zato ga načrt tam ustavi: utrujenost in tveganje za poškodbo od tam naprej hitro rasteta. Ko opraviš tek, dolg tri ure, te vprašam, ali te je kaj bolelo. Če te ni, lahko največ dva dolga teka podaljšam do treh ur in pol, z načrtovano hojo. Tvojih hitrosti še ne poznam, zato so tempi samo izhodišče. Če se ti zdijo prehitri ali prepočasni, teci po občutku; po prvem preizkusu se popravijo sami.«
+Kaj aplikacija pove tekaču: »Pred tabo je 24 tednov priprave na maraton. Cilj je dosegljiv, a zahteven. Če bo šlo težje, je dober rezervni cilj tudi udobno priti do cilja na 42,2 km, brez ciljnega časa. Temelj je dolgi tek, ki raste počasi. Ob njem gradiš moč in vzdržljivost, proti koncu pa vadiš tempo tekme. Najdaljši tek pred tekmo bo 22 km, približno 52 % razdalje. Zadnji del tekme bo zato nov: začni počasneje, kot se ti zdi treba, in si dovoli kratke postanke za hojo. Pri tvojem tempu daljši tek pomeni več kot tri ure na nogah, zato ga načrt tam ustavi: utrujenost in tveganje za poškodbo od tam naprej hitro rasteta. Ko opraviš tek, dolg tri ure, te vprašam, ali te je kaj bolelo. Če te ni, lahko največ dva dolga teka podaljšam do treh ur in pol, z načrtovano hojo. Tvojih hitrosti še ne poznam, zato so tempi samo izhodišče. Če se ti zdijo prehitri ali prepočasni, teci po občutku; po prvem preizkusu se popravijo sami.«
 
 | Teden | Blok | km | Treningi |
 |---|---|---|---|
@@ -183,7 +183,7 @@ Kaj aplikacija pove tekaču: »Pred tabo je 24 tednov priprave na maraton. Cilj 
    lahkoten. Je tega dovolj, preveč ali prepozno (tedni 42, 48 in 50)?
 5. **Začetnik na 10 km.** V drugem načrtu ima tekač z osmimi meseci izkušenj en hitrejši trening na teden. So vrste in
    količina pravi zanj? Kaj bi črtal najprej?
-6. **Težji začetnik.** Pri indeksu telesne mase nad 30: trije tedni hoje, nato 15 tednov izmenjevanja teka in hoje od 30 sekund do 9 minut in pol.
+6. **Težji začetnik.** Pri indeksu telesne mase nad 30: trije tedni hoje, nato 16 tednov izmenjevanja teka in hoje od 30 sekund do 9 minut in pol.
    Je to prav, prepočasi ali še vedno prehitro? Po čem bi se odločil, da tekač stopnjo ponovi?
 7. **Tempi brez podatkov.** Če tekač še nima vpisanih tekov, tempe ocenimo iz ciljnega časa ali iz starosti, izkušenj in kilometrov.
    Bi v prvih tednih raje predpisal samo občutek in tempe pokazal šele po prvem preizkusu?

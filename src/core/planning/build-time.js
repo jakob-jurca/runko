@@ -74,6 +74,7 @@ export const LADDERS = {
     { repeats: 3, run: 360, walk: 90 },
     { repeats: 3, run: 360, walk: 90 },
     { repeats: 2, run: 570, walk: 90 },
+    { repeats: 2, run: 570, walk: 90 },
     { continuous: 20 },
   ],
   // BMI 35-39.9: 15-second bouts first (Galloway 2016), then the same road.
@@ -96,6 +97,7 @@ export const LADDERS = {
     { repeats: 4, run: 240, walk: 90 },
     { repeats: 3, run: 360, walk: 90 },
     { repeats: 3, run: 360, walk: 90 },
+    { repeats: 2, run: 570, walk: 90 },
     { repeats: 2, run: 570, walk: 90 },
     { continuous: 20 },
   ],
@@ -333,7 +335,7 @@ function buildTimeCore({
       // Three sessions, three jobs: learn the new step, repeat the one you
       // already know, then do the new step again, this time with confidence.
       // A step done for a second week: the one in the middle is simply shorter.
-      const known = i === 0 ? fewer(lastRung) : again ? { ...lastRung, repeats: lastRung.repeats - 1 } : steps[i - 1]
+      const known = i === 0 ? fewer(lastRung) : again ? (lastRung.repeats > 2 ? { ...lastRung, repeats: lastRung.repeats - 1 } : { ...lastRung, run: Math.round((lastRung.run * 0.75) / 60) * 60 }) : steps[i - 1]
       days = DAYS.map((day) => {
         const n = runDays.indexOf(day)
         if (n === -1) return rest(day)
@@ -385,7 +387,7 @@ function buildTimeCore({
         const short = !isLong && sessions > 2 && runDays.indexOf(day) % 2 === 1 && easy >= 18
         return named(sessionDay({
           day, rung: { continuous: isLong ? Math.max(long, easy) : short ? easy - 5 : easy - (sessions > 2 && long <= easy ? 2 : 0) }, kind: isLong ? 'long' : 'easy', age, runPace,
-        }), isLong ? 'time_long' : short ? 'time_short' : 'time_easy')
+        }), isLong ? (continuousWeeks === 1 ? 'time_milestone' : 'time_long') : short ? 'time_short' : 'time_easy')
       })
     }
 

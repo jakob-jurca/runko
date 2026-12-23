@@ -16,7 +16,7 @@ import {
 } from './rules.js'
 
 /** Weeks of walk-run before a complete beginner runs 20 minutes non-stop. */
-export const WALK_RUN_WEEKS = { standard: 8, gentle: 10, heavy: 16, heavier: 20 }
+export const WALK_RUN_WEEKS = { standard: 8, gentle: 10, heavy: 17, heavier: 21 }
 
 /**
  * Which walk-run ladder a new runner climbs. The walking weeks in front of it
