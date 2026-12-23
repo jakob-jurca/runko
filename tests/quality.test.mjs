@@ -61,6 +61,23 @@ for (const r of RUNNERS) {
   if (want.quality === 'gentle') check(id, 'no hard training', !hardRuns.filter((d) => !['test', 'goal_day'].includes(d.kind)).length, hardRuns.map(kindOf).join())
   if (want.quality === 'full') check(id, 'real quality work', new Set(hardRuns.map(kindOf)).size >= 3, [...new Set(hardRuns.map(kindOf))].join())
   if (want.racePace) check(id, 'practises race pace', all.some((d) => ['race_pace', 'long_race'].includes(kindOf(d))))
+  // A long horizon is used, not stretched: whoever can already run half the
+  // peak is at three quarters of it by the middle of the year at the latest,
+  // and no quarter of a year goes by without a new longest run before the race.
+  if (want.race && weeks.length >= 36 && want.days > 1) {
+    const longs = training.map(longOf)
+    const peak = Math.max(...longs)
+    const at = (share) => longs.findIndex((v) => v >= share * peak) + 1
+    const from = weeks.findIndex((w) => w.unit !== 'time' && longOf(w) >= 3)
+    check(id, 'the long run grows from the start', at(0.6) - from <= 21, `60% of ${peak} km in week ${at(0.6)}`)
+    check(id, 'long run at 75% of its peak in time', at(0.75) <= weeks.length * (from > 0 || longs[0] < 0.4 * peak ? 0.75 : 0.5), `week ${at(0.75)} of ${weeks.length}`)
+    let best = 0
+    let since = 0
+    let dry = 0
+    longs.forEach((v) => { if (v > best) { best = v; since = 0 } else since++; if (best < peak) dry = Math.max(dry, since) })
+    // For a 5 or 10 km race the long run is not what decides the result; it may be held.
+    if (r.profile.target_distance_km > 15) check(id, 'no stretch without a new longest run', dry <= 15, `${dry} weeks`)
+  }
   if (want.advice === 'days') check(id, 'says the chosen days limit the goal', /tek(a|e|i|ov)? na teden|(tretji|še en|drugi) (lahkoten )?tek/i.test(p.planning?.explain?.intro ?? ''))
 
   // --- true of every plan -------------------------------------------------------------

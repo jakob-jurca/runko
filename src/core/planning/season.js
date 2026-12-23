@@ -277,6 +277,12 @@ function share(total, items) {
  */
 const LONG_SHARE = { 3: 0.5, 4: 0.42, 5: 0.37, 6: 0.32 }
 
+/** The long run (and week) held between races, as a share of the peak. */
+const STANDING_LONG = { 5: 0.85, 10: 0.85, half: 0.78, marathon: 0.72 }
+/** Growth per loading week on the way there: well inside the 10% single-run limit. */
+const LONG_CLIMB_KM = 0.6
+const WEEK_CLIMB = 0.045
+
 const TEST_KM = { base: 5, strength: 5, speed: 5, threshold: 10 }
 const TUNE_UP = { 5: 3, 10: 5, half: 10, marathon: 21 }
 const MILESTONES = [5, 10, 15, 20, 25, 30]
@@ -345,6 +351,12 @@ export function buildSeason(o) {
         longMaxKm: o.longMaxKm, weeklyMaxKm: L.weeklyMaxKm,
       })
     : { weekly: Math.min(o.peakWeekly, L.weeklyMaxKm ?? Infinity), long: Math.min(o.peakLong, o.longMaxKm) }
+  // Most of a year leaves room for one more step in the long run (Fokkema 2020:
+  // longer long runs, faster half marathons, no more injuries).
+  if (o.mode === 'race' && total >= 36 && !marathon) {
+    target.long = Math.min(o.longMaxKm, target.long + (group === '5' ? 2 : 1))
+    if (group !== 'half') target.weekly = Math.min(L.weeklyMaxKm ?? Infinity, Math.round(target.weekly * 1.1))
+  }
   // One run a week has nothing beside it: half a kilometre a week is plenty.
   if (o.runDays.length === 1) target.long = Math.min(target.long, Math.round(startLong + 0.5 * loading))
   // From 50 on the peak is a little lower, the lighter weeks do the rest.
@@ -354,19 +366,34 @@ export function buildSeason(o) {
   if (o.mode === 'race') target.weekly = Math.max(o.startWeekly, Math.round(target.weekly * ageFactor * daysFactor))
   target.long = Math.max(startLong, target.long)
   const lead = blocks.reduce((s, b) => s + (b.cycle || b.phase === 'return' ? b.weeks : 0), 0)
-  // Cycles before the race block go part of the way; the race block does the rest.
+  // Cycles before the race block. A long run that the runner can already build
+  // to in three or four months is not spread over a year: it climbs at an
+  // ordinary coaching pace to a "standing" long run, holds there in waves while
+  // the cycles change what the hard day does, and the race block adds the rest
+  // (DECISIONS.md P6; Higdon HM3: 10 to 16 km in 11 weeks; his base plan holds).
+  const standing = STANDING_LONG[group ?? '10']
   const mid = lead && o.mode === 'race'
     ? {
-        long: Math.max(startLong, Math.min(target.long, Math.max(0.72 * target.long, lerp(startLong, target.long, 0.5)))),
-        weekly: Math.max(o.startWeekly, Math.min(target.weekly, Math.max(0.7 * target.weekly, lerp(o.startWeekly, target.weekly, 0.5)))),
+        long: Math.max(startLong, Math.min(target.long, Math.max(standing * target.long, lerp(startLong, target.long, 0.5)))),
+        weekly: Math.max(o.startWeekly, Math.min(target.weekly, Math.max(standing * target.weekly, lerp(o.startWeekly, target.weekly, 0.5)))),
       }
     : null
+  const pace = (tier === 'beginner' ? 0.7 : 1) * ((o.age ?? 0) >= 60 ? 0.8 : 1)
   const end = total - taperWeeks // first taper week
   const lastLoading = plan.reduce((m, w, i) => (i < end && !w.recovery ? i : m), 0)
   const trend = (i, key, from) => {
     const to = target[key]
     if (o.mode === 'maintain') return to
-    if (mid && i < lead) return lerp(from, mid[key], (i / Math.max(1, lead - 1)) ** 0.85)
+    if (mid && i < lead) {
+      const evenly = lerp(from, mid[key], (i / Math.max(1, lead - 1)) ** 0.85)
+      if (o.runDays.length === 1) return evenly // the run itself changes, not its length
+      const done = plan.slice(0, i).filter((w) => !w.recovery && w.phase !== 'return').length
+      const climb = key === 'long' ? from + LONG_CLIMB_KM * pace * done : from * (1 + WEEK_CLIMB * pace) ** done
+      // With months to spare every cycle stands a step higher than the one
+      // before; the race block then starts a little lower and builds past it.
+      const rise = lead >= 16 ? (key === 'long' ? [0.9, 1.13] : [0.93, 1.06]) : [0.95, 1]
+      return Math.max(Math.min(evenly, mid[key]), Math.min(climb, to * 0.94, mid[key] * lerp(...rise, i / Math.max(1, lead - 1))))
+    }
     if (mid) return lerp(mid[key], to, (i - lead + 1) / Math.max(1, lastLoading - lead + 1))
     return lerp(from, to, i / Math.max(1, lastLoading))
   }
