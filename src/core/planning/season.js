@@ -203,7 +203,9 @@ function buildSession(o, weekKm) {
   let d = sessionDay(o)
   const cap = HARD_CAP[d.kind]
   if (!cap) return d
-  const max = Math.max(cap[0] * weekKm, cap[1])
+  // With two or three runs a week the one hard run may hold more (FIRST: 5-8 km of tempo).
+  const few = o.runs <= 3 && ['cruise', 'tempo', 'vo2', 'race_pace'].includes(d.kind) ? 1.35 : 1
+  const max = Math.max(cap[0] * weekKm, cap[1] * few)
   for (let s = d.step - 1; s >= 0 && d.hard_km > max; s--) d = sessionDay({ ...o, step: s })
   return d
 }
@@ -346,7 +348,9 @@ export function buildSeason(o) {
   if (o.runDays.length === 1) target.long = Math.min(target.long, Math.round(startLong + 0.5 * loading))
   // From 50 on the peak is a little lower, the lighter weeks do the rest.
   const ageFactor = (o.age ?? 0) >= 60 ? 0.92 : (o.age ?? 0) >= 50 ? 0.95 : 1
-  if (o.mode === 'race') target.weekly = Math.max(o.startWeekly, Math.round(target.weekly * ageFactor))
+  // Marathon peaks are published for five or six runs; three or four carry a little less.
+  const daysFactor = marathon && o.runDays.length <= 4 && tier !== 'beginner' ? 0.94 : 1
+  if (o.mode === 'race') target.weekly = Math.max(o.startWeekly, Math.round(target.weekly * ageFactor * daysFactor))
   target.long = Math.max(startLong, target.long)
   const lead = blocks.reduce((s, b) => s + (b.cycle || b.phase === 'return' ? b.weeks : 0), 0)
   // Cycles before the race block go part of the way; the race block does the rest.
@@ -386,10 +390,14 @@ export function buildSeason(o) {
   const weeks = []
   const longs = [] // longest training run of each week
   const volumes = [] // loading weeks
+  // Speed is new to them: it starts by feel, not by the watch.
+  const lateStart = qualityFrom > 0 && Number.isFinite(qualityFrom)
+  let firstHard = 0
+  let joined = 0 // most run days a loading week has had
   const steps = {} // appearances of each workout
   const turn = {} // rotation counters
   const reached = new Set(MILESTONES.filter((m) => m <= startLong))
-  const easyMin = Math.max(tier === 'beginner' ? 2 : 3, Math.ceil(20 / o.paces.easy))
+  const easyMin = Math.max(tier === 'beginner' ? 2 : 3, Math.round(20 / o.paces.easy))
   const next = (key, list) => { const i = turn[key] ?? 0; turn[key] = i + 1; return list[i % list.length] }
   const step = (kind) => {
     const n = steps[kind] ?? FIRST_STEP[tier]
@@ -397,7 +405,7 @@ export function buildSeason(o) {
     return n
   }
   const make = (day, kind, distance, weekKm, opts = {}) => buildSession({
-    day, kind, km: distance, step: opts.step ?? step(kind), paces: o.paces, age: o.hrAge, raceKm: o.raceKm,
+    day, kind, km: distance, step: opts.step ?? step(kind), paces: o.paces, age: o.hrAge, raceKm: o.raceKm, runs: o.runDays.length,
   }, weekKm)
 
   /** One run a week: the run itself has to change. */
@@ -463,7 +471,7 @@ export function buildSeason(o) {
     if (n === 1) week = long
     week = Math.min(week, weekLimit)
     // With three runs or more the long run stays in proportion to the week.
-    const inProportion = marathon ? 0.53 : LONG_SHARE[clamp(Math.floor(week / 6), 3, Math.min(n, 6))] + (group === 'half' ? 0.04 : 0)
+    const inProportion = marathon ? (n <= 4 ? 0.57 : 0.53) : LONG_SHARE[clamp(Math.floor(week / 6), 3, Math.min(n, 6))] + (group === 'half' ? 0.04 : 0)
     if (n >= 3 && !taper) long = Math.min(long, Math.max(Math.round(week * inProportion), Math.min(4, long)))
     if (n > 1) long = Math.min(long, Math.max(3, week - easyMin))
     const lineRef = Math.max(long, Math.min(lineLong, longLimit) * (w.recovery || taper ? 0.8 : 1))
@@ -471,8 +479,12 @@ export function buildSeason(o) {
     // -- roles ------------------------------------------------------------------------
     // Days join as the week grows: three real runs beat five short jogs.
     const qualityMin = hardOk && !w.recovery ? Math.min(tier === 'beginner' ? 5 : 6 + (tier === 'advanced' ? 1 : 0) + (w.phase === 'sharpen' ? 1 : 0) + clamp(Math.floor((week - 30) / 10), 0, 3), Math.max(easyMin, week - long)) : easyMin
-    const joinAt = Math.max(easyMin, tier === 'beginner' ? 3 : 3.5)
-    const count = n === 1 ? 1 : clamp(1 + Math.floor((week - long) / joinAt), 2, n)
+    // A day that has joined stays: a runner's week does not change shape back and forth.
+    const joinAt = Math.max(easyMin, 3)
+    // From the fourth run on, each one has to be worth lacing up for.
+    const room = Math.max(Math.min(3, 1 + Math.floor((week - long) / joinAt)), 1 + Math.floor((week - long) / Math.max(joinAt, 4)))
+    const count = n === 1 ? 1 : clamp(!w.recovery && !taper ? Math.max(room, Math.min(joined, 1 + Math.ceil((week - long) / Math.max(joinAt, 4)))) : room, 2, n)
+    if (!w.recovery && !taper) joined = Math.max(joined, count)
     const days = count === n ? o.runDays : fewerDays(o.runDays, count)
     const wantQ = hardOk && !w.recovery ? qualityCount({ days: count, tier, phase: w.phase, age: o.age, group, injuryFree: o.injuryFree }) : Math.min(1, count - 1)
     const roles = placeRoles(days, taper ? Math.min(1, wantQ) : wantQ, gap)
@@ -482,7 +494,7 @@ export function buildSeason(o) {
     const cap = (f) => Math.max(easyMin, Math.min(long, Math.floor(lineRef * f)))
     const twoRuns = count === 2
     const items = [
-      ...roles.quality.map(() => ({ w: twoRuns ? 1 : 1.35, lo: Math.min(qualityMin, Math.max(easyMin, Math.floor((week - long - easyRoles.length * easyMin) / roles.quality.length))), hi: Math.min(16, Math.max(cap(0.8), qualityMin, hardOk && !w.recovery ? Math.min(6, lineRef) : 0)) })),
+      ...roles.quality.map(() => ({ w: twoRuns ? 1 : count === 3 ? 2 : 1.35, lo: Math.min(qualityMin, Math.max(easyMin, Math.floor((week - long - easyRoles.length * easyMin) / roles.quality.length))), hi: Math.min(16, Math.max(cap(count === 3 ? 0.9 : 0.8), qualityMin, hardOk && !w.recovery ? Math.min(6, lineRef) : 0)) })),
       ...easyRoles.map((r) => ({ w: { medium: 1.4, easy: 1, recovery: 0.6 }[r.role], lo: easyMin, hi: cap(r.role === 'medium' ? 0.85 : r.role === 'recovery' ? 0.5 : 0.75) })),
     ]
     const wanted = twoRuns ? Math.min(week - long, Math.max(easyMin, Math.round(lineRef * (w.recovery ? 0.5 : lerp(0.78, 0.62, (lineRef - 6) / 10))))) : week - long
@@ -497,7 +509,7 @@ export function buildSeason(o) {
     const longKind = () => {
       if (n === 1 && o.strides !== false) return onlyRun(w, taper, hardOk && tier !== 'beginner', theme)
       if (o.strides === false) return next('longEasy', ['long', 'long_rolling'])
-      if (!hardOk || w.recovery || taper) return w.recovery || taper ? 'long' : next('longGentle', GENTLE_LONG)
+      if (!hardOk || w.recovery || taper) return taper ? 'long' : w.recovery ? next('longLighter', ['long', 'long', 'long_rolling']) : next('longGentle', GENTLE_LONG)
       if (roles.squeezed) return swap ? next(`long:${w.phase}`, theme.long.includes('long_race') ? ['long_race', 'long_steady'] : ['long_steady']) : 'long'
       if (marathon && i >= lead && !bigLong.has(i) && !behind) return 'long'
       const kind = next(`long:${w.phase}`, theme.long)
@@ -508,7 +520,7 @@ export function buildSeason(o) {
     const newMilestone = MILESTONES.filter((m) => long === m || (long > m && !reached.has(m))).pop()
     if (newMilestone && !reached.has(newMilestone) && !w.recovery && !taper) {
       MILESTONES.filter((m) => m <= newMilestone).forEach((m) => reached.add(m))
-      out.set(roles.long, make(roles.long, long === newMilestone ? 'milestone' : lk, long, weekKm, { step: 0 }))
+      out.set(roles.long, make(roles.long, long === newMilestone ? 'milestone' : lk, long, weekKm))
     } else {
       out.set(roles.long, make(roles.long, long < 4 ? 'long' : lk, long, weekKm))
     }
@@ -518,12 +530,13 @@ export function buildSeason(o) {
       let kind
       const dist = sizes[q]
       if (!hardOk) kind = w.recovery || taper ? (o.strides === false ? 'easy' : 'strides') : next('gentle', gentle)
+      else if (firstHard < 2 && lateStart && !w.recovery && !taper) kind = ['fartlek', 'hills'][firstHard++]
       else if (w.recovery) kind = count >= 4 && tier !== 'beginner' ? 'play' : 'strides'
       else if (taper) kind = 'race_pace'
       else if (roles.squeezed) kind = swap ? 'strides' : next(`q:${w.phase}`, theme.single)
       else if (roles.quality.length === 1) kind = next(`q:${w.phase}`, theme.single)
       else kind = next(`q${q}:${w.phase}`, q === 0 ? theme.a : theme.b)
-      const others = HARD_KINDS.has(kind) ? [...(roles.quality.length === 1 ? theme.single : q === 0 ? theme.a : theme.b), 'tempo', 'fartlek', 'hills', 'vo2'].filter((k) => k !== kind && ![...out.values()].some((d) => d.kind === k)) : []
+      const others = taper && HARD_KINDS.has(kind) ? ['sharpen'] : HARD_KINDS.has(kind) ? [...(roles.quality.length === 1 ? theme.single : q === 0 ? theme.a : theme.b), 'tempo', 'fartlek', 'hills', 'vo2'].filter((k) => k !== kind && ![...out.values()].some((d) => d.kind === k)) : []
       out.set(day, makeQuality(day, [kind, ...others], dist, weekKm, kind === 'race_pace' && taper ? { step: Math.max(0, (steps.race_pace ?? 2) - 2) } : {}))
     })
     // One hard thing too many: a steady finish does not follow two quality days.
@@ -552,8 +565,10 @@ export function buildSeason(o) {
       const dist = sizes[roles.quality.length + e]
       // A medium-long run has to be longer than an easy one to deserve the name.
       let kind = r.role === 'medium' && dist < Math.max(7, long * 0.5) ? 'easy' : r.role
-      if (kind === 'easy' && stridesLeft && hardOk && !hardIdx.includes(idx(r.day) + 1) && dist >= 4) { kind = i % 3 === 1 || taken.has('strides') ? 'rolling' : 'strides'; stridesLeft-- }
+      if (kind === 'easy' && stridesLeft && hardOk && !hardIdx.includes(idx(r.day) + 1) && dist >= 3) { kind = i % 3 === 1 || taken.has('strides') ? 'rolling' : 'strides'; stridesLeft-- }
       else if (kind === 'easy' && count >= 3 && !hardOk && e === 0 && o.strides !== false && i % 2 === 1 && dist >= 3 && !taken.has('rolling')) kind = 'rolling'
+      // Lighter weeks are not copies of each other either.
+      else if (kind === 'easy' && w.recovery && count >= 3 && e === 0 && o.strides !== false && (turn.lighter = (turn.lighter ?? 0) + 1) % 2 === 0) kind = 'rolling'
       out.set(r.day, make(r.day, kind, dist, weekKm, kind === 'strides' ? { step: Math.min(3, 1 + Math.floor(i / 6)) } : {}))
     })
 
@@ -669,9 +684,9 @@ function raceWeekOf(o, { i, w, factor, peakRef, hardOk, easyMin, make, peakLong 
   const each = Math.max(3, easyMin)
   days = days.slice(-Math.max(1, Math.min(days.length, Math.floor(budget / each) || 1)))
   const sizes = share(Math.max(budget, days.length * each), days.map((d) => ({
-    w: raceIdx - idx(d) === 1 ? 0.5 : 1, lo: raceIdx - idx(d) === 1 ? 3 : each, hi: raceIdx - idx(d) === 1 ? 4 : Math.max(each, Math.min(10, Math.round(peakLong * 0.45))),
+    w: raceIdx - idx(d) === 1 ? 0.5 : 1, lo: raceIdx - idx(d) === 1 ? 3 : each, hi: raceIdx - idx(d) === 1 ? 4 : raceIdx - idx(d) === 2 ? 5 : Math.max(each, Math.min(10, Math.round(peakLong * 0.45))),
   })))
-  const sharpDay = hardOk && !o.race.walkBreaks ? days.find((d) => raceIdx - idx(d) >= Math.min(lastQualityDaysBeforeRace(o.raceKm), 5)) : null
+  const sharpDay = hardOk && !o.race.walkBreaks ? days.findLast((d) => raceIdx - idx(d) >= Math.min(lastQualityDaysBeforeRace(o.raceKm), 4)) : null
   const out = new Map()
   days.forEach((d, k) => {
     const near = raceIdx - idx(d)

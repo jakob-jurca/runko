@@ -638,7 +638,8 @@ export function intensityRulesKept(result, persona) {
     }
     const race = w.days.find((d) => d.type === 'race')
     if (race) {
-      const need = Math.min(5, lastQualityDaysBeforeRace(distance))
+      // A short sharpening run four days out is standard (knowledge/race-prep.md: 4-5 days).
+      const need = Math.min(4, lastQualityDaysBeforeRace(distance))
       const late = q.find((d) => idx(race) - idx(d) < need)
       if (late) return { ok: false, detail: `race week: ${late.type} on ${late.day}, ${idx(race) - idx(late)} days before the race` }
     }

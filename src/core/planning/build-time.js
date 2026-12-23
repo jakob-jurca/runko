@@ -332,7 +332,7 @@ function buildTimeCore({
         const isLong = day === longDay && sessions > 1
         const short = !isLong && sessions > 2 && runDays.indexOf(day) % 2 === 1 && easy >= 18
         return named(sessionDay({
-          day, rung: { continuous: isLong ? long : short ? easy - 5 : easy }, kind: isLong ? 'long' : 'easy', age, runPace,
+          day, rung: { continuous: isLong ? Math.max(long, easy) : short ? easy - 5 : easy - (sessions > 2 && long <= easy ? 2 : 0) }, kind: isLong ? 'long' : 'easy', age, runPace,
         }), isLong ? 'time_long' : short ? 'time_short' : 'time_easy')
       })
     }
