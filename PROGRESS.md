@@ -4,24 +4,29 @@ Three phases, from the owner's request of 2026-12-23. Web only; never edit mobil
 Approved: push branch runko-10 (preview). NOT approved: merging it. main may be pushed and functions
 deployed for Phase 0 only, and only if everything passes.
 
-## Phase 0: ship the audit work — BLOCKED
-- Supabase project `runko` is INACTIVE (paused, checked 2026-12-23), so the live RLS suite and the
-  signed-in flows cannot be checked. Nothing deployed, main not pushed. The owner resumes it in the dashboard.
-- Then: `npm test` (with rls-live), build, main flows at 390 px, verify v11/v12, deploy ai-proxy, entitlement,
-  billing, delete-account (new), and with `--no-verify-jwt` stripe-webhook and trial-reminder; push main
-  (@5a6f864); check runko-omega.vercel.app. Do not set PAYMENTS_ENABLED or run migration_v10_cutover.sql.
+## Phase 0: ship the audit work — DONE and live (2026-12-23)
+- main 5a6f864 is on runko-omega.vercel.app. Functions deployed: ai-proxy, entitlement, billing, delete-account,
+  stripe-webhook, trial-reminder. rls-live 77/77. PAYMENTS_ENABLED not set, migration_v10_cutover.sql not run.
+
+## Preview
+- https://runko-git-runko-10-jakob-42e4.vercel.app (always the latest runko-10 commit; the only preview origin the
+  functions accept). Asks for a Vercel login once. Reset e-mails open the live site until the owner adds this
+  address to Supabase -> Authentication -> URL Configuration -> Redirect URLs.
 
 ## Phase 1: expert plans — DONE on the branch
 - Engine: src/core/planning/season.js; workouts: sessions.js; words: session-text.js, plan-words.js; weekly changes: adapt.js.
 - Expectations docs/PLAN-QUALITY.md, tests/quality.test.mjs; scores docs/PLAN-REVIEW.md; rules DECISIONS.md P1-P4.
 - Read plans: `node tests/quality/print.mjs <id-part> [--full]`.
 
+- Independent reviews 2026-12-23: scores 4 to 8.5, open points listed in docs/PLAN-REVIEW.md (DECISIONS P6, P7).
+
 ## Phase 2: redesign — DONE on the branch
 - Design system: DECISIONS.md P5. Shared pieces: components/Ridge.jsx (session and season profile),
   core/session-shape.js, core/journey.js (stages, milestones), WorkoutCard.jsx (SessionBody + day row),
   AuthShell.jsx, EffortScale.jsx; classes .display .option .chip .link in index.css.
 - Every screen viewed at 390 px, main ones at 1280 px, in headless Chrome against a FAKE backend (the real
-  one is paused). Still to do with the real backend: sign-up, plan build with AI text, chat, reset e-mail.
+  one is paused). Checked with the real
+  backend since: plan build with AI text, today, done, chat, history. Not checked: typing a password, reset e-mail.
 - Tests: tests/journey.test.mjs (new), visual/ui-states describe the new design.
 
 # Audit implementation (AUDIT.md, 61 findings), finished

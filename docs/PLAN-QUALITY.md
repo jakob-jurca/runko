@@ -58,7 +58,7 @@ book by a recognised coach, **C** common coaching practice only.
 |---|---|---|
 | Long-run share of the week | Daniels, Hansons 25-30%; Higdon novice 45-50%; FIRST 60-70% | No share cap. The share follows from the number of runs; time on feet and the 30-day rule limit the long run |
 | Longest marathon run | Hansons 26 km; Higdon 32 km; Daniels 150 min; Pfitzinger 35 km | Up to 32 km (34 advanced), never past 3 hours |
-| Longest half run | Higdon novice 16 km; Fokkema's faster runners over 21 km | 16-19 km for finishing, 20-24 km for trained runners |
+| Longest half run | Higdon novice 16 km; Fokkema's faster runners over 21 km | About two hours: 16-19 km for finishing, 20-24 km for trained runners |
 | Beginner intensity | Higdon none; Daniels strides | Strides and hills early, threshold after about 6 months |
 
 ## Sources
@@ -69,6 +69,8 @@ book by a recognised coach, **C** common coaching practice only.
 - Buist et al. 2008, Am J Sports Med 36:33; Nielsen et al. 2014, JOSPT 44:739; Damsted et al. 2019, JOSPT
 - Muñoz et al. 2014, IJSPP 9:265; Festa et al. 2020, Front Sports Act Living 1:70; Rosenblat et al. 2025, Sports Med
 - Higdon, Half Marathon Novice 1 and Intermediate 2, halhigdon.com (read 2026-12-23); Marathon Novice 1, 5K and 10K plans (runko-research m07)
+- Higdon, Half Marathon Novice 2 and 3, Novice Base and Intermediate Base, halhigdon.com (read 2026-12-23)
+- Hickson et al. 1985, J Appl Physiol 58:492 (reduced training intensity)
 - Daniels, Running Formula, 4th ed. 2022 (runko-research m01); Pfitzinger, Advanced Marathoning and Faster Road Racing (m02)
 - Pierce, Murr, Moss, The Less-Is-More Marathon Plan, Furman FIRST (p07)
 - NHS Couch to 5K; Clark 1996 (m09); Galloway run-walk (m08)

@@ -595,6 +595,8 @@ export function buildSeason(o) {
       else if (w.recovery) kind = count >= 4 && tier !== 'beginner' ? 'play' : 'strides'
       else if (taper) kind = 'race_pace'
       else if (roles.squeezed) kind = swap ? 'strides' : next(`q:${w.phase}`, theme.single)
+      // Two runs, and the long one holds race pace: the other one is easy.
+      else if (count === 2 && lk === 'long_race') kind = 'strides'
       else if (roles.quality.length === 1) kind = next(`q:${w.phase}`, theme.single)
       // Race pace in the long run already is the week's second hard session.
       else if (q === 1 && lk === 'long_race') kind = 'strides'
@@ -750,6 +752,8 @@ function raceWeekOf(o, { i, w, factor, peakRef, hardOk, easyMin, make, peakLong,
   let days = o.runDays.filter((d) => idx(d) < raceIdx && (raceIdx - idx(d) >= 2 || n >= 5))
   // Lighter than the week before, run for run (Bosquet 2007: volume keeps falling to race day).
   const lastWeek = (before?.days ?? []).filter((d) => km(d) > 0)
+  // Race week never brings a day the runner has not been running.
+  if (lastWeek.length > 1) days = days.slice(-(lastWeek.length - 1))
   const otherRuns = lastWeek.filter((d) => d.type !== 'long').map(km)
   const most = otherRuns.length ? Math.max(...otherRuns) : 10
   // Weekend-only runners: a few easy kilometres the day before beat a week off.

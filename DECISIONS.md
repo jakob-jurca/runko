@@ -73,9 +73,10 @@ This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
 - Choice: a hard test (effort 4 or 5) updates the paces from the next week on, at most 3 VDOT points; a chosen target time stays.
 - Reverse: remove the `applyTestResult` call in `Log.jsx`.
 
-## P4. Phase 0 waits
-- Choice: no function deploy and no push of main while the Supabase project is paused. The live RLS
-  test and the check of the main flows cannot run, and the approval was only for "everything passes".
+## P4. Phase 0 shipped (2026-12-23)
+- Supabase was active again, every check passed, so the functions were deployed and main pushed (5a6f864).
+- `APP_ORIGINS` allows production, localhost and the runko-10 branch address. Payments stay off, v10 cutover not run.
+- Vercel's login in front of previews stays on: turning it off is the owner's decision.
 
 ## P5. Redesign: the ridge line
 - The logo is a ridge, so effort is drawn as one: a session as effort over minutes, the season as load over
@@ -88,3 +89,25 @@ This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
 - Onboarding: one recent run is enough (three were required, 15 fields); one day a week can be chosen.
 - The race is not counted as training load in the season drawing, so the taper is visible.
 - Health profile in Settings is closed until opened; consent rules are unchanged.
+
+## P6. The long run climbs at a coaching pace
+- Was: on long horizons the long run crept in a nearly straight line to 72% of its peak (9 km in week 10, 13 in
+  week 40). Partly right (nobody holds a race peak for a year), mostly leftover caution.
+- Sources: Higdon Half Marathon 3 goes from about 10 to 16 km in 11 weeks, Novice 2 from 4 to 12 miles, his
+  base plan holds 6-8 miles outside race preparation. Frandsen 2025 limits the single run (10% over the 30-day
+  longest) and found no link with week-to-week change. Fokkema 2020: longer long runs, faster halves, no more injuries.
+- Now: about 0.6 km per loading week up to a standing long run (78% of the peak for a half, 85% for 5/10 km, 72%
+  for a marathon), then cycles that each stand a little higher, then the race block. Reverse: `trend` in season.js.
+
+## P7. What two independent reviews changed
+- Paces without logged runs: from the target time (1.5% under it, bounded by level), else level, weekly volume and
+  age. Before, the label alone set them and they contradicted the goal. The intro says they are an estimate.
+- A test runs at race pace over its distance, by effort, and is repaced after a result.
+- Half marathon tune-up only for advanced marathoners; 10 km tests only when the long run is past 12 km.
+- Longest run about two weeks before 5 and 10 km races, unless the race distance has not been covered yet.
+- Race week: no run longer than the longest easy run of the week before (volume keeps falling, Bosquet 2007).
+- Keeping form: one hard session a week up to five runs (Hickson 1985: intensity holds form at reduced volume) [C].
+- Peak long run of a half is about two hours: 16-17 km for slow runners, 19-20 for faster ones (Higdon Novice: 16 km).
+- Kept against the review: 3 hours as the longest marathon run (owner, 2026-09-26), so slow marathoners stop at
+  22-24 km; the plan says so. The standing long run in the middle of a year (P6). The NHS walk-run ladder without
+  lighter weeks. Marathons on three days, halves on two.

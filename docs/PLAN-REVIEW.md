@@ -1,64 +1,65 @@
 # Head-coach review of the generated plans
 
-Read week by week on 2026-12-23 (`node tests/quality/print.mjs <id>`), against the briefs in
-`tests/quality/runners.mjs`. The scores are the reviewer's own (Claude, using the sources in
-PLAN-QUALITY.md). No human coach has checked them yet.
-10 = nothing I would change. 9 = I would give it as it is; the note says what I would still watch.
+Scores of 2026-12-23 by an independent reviewer: a fresh Claude agent that saw only the exported plans, no
+earlier scores, rules or reasons. They replace the uniform 9s given here before, which were the author's own.
+Median 7, range 4 to 8.5. No human coach has checked the plans yet.
+10 = hand over unchanged, 7 = good with small edits, 5 = needs real rework.
+Two earlier strict reads the same day led to DECISIONS.md P7. After this last one only three clear errors were
+fixed (extra day in race week, two hard runs beside a race-pace long run on two days a week, a grammar slip);
+the scores were left as given.
 
-| Runner | Score | Why |
+| Runner | Score | Weakest part |
 |---|---|---|
-| half-52w-2d (the owner's case) | 9 | Quality day and long day never alike; five cycles with 5 and 10 km tests; long run 8 to 18 km. Two runs limit the time goal, and the plan says so. |
-| half-52w-2d-beginner | 9 | Half a year of easy running, strides and rolling routes, then fartlek and hills, then faster work. |
-| half-16w-2d | 9 | Simple and specific. Little room for anything but the two key runs. |
-| half-52w-4d | 9 | Two quality runs in the right blocks, a peak at 20 km. The second hard run changes size when the long run is hard too: intended, but not a smooth line. |
-| 5k-zero-12w | 9 | Run-walk ladder to 30 minutes without a break. Race week has two equal 11-minute jogs. |
-| 5k-zero-26w | 9 | Same ladder with time to spare; gentle variety afterwards, no hard work. |
-| 5k-4w-sharpen | 9 | Four weeks only sharpen what is there: intervals, reps, race pace, taper. |
-| 5k-10w-sub25 | 9 | Hills and fartlek, then intervals, then race pace. One threshold run only. |
-| 5k-10w-advanced | 9 | Two quality days, medium-long run, clear taper. |
-| 5k-40w-3d | 9 | Was the weakest (short quality runs, stalled sets). Now four cycles with tests every 8 weeks. Volume climbs slowly for 24 weeks. |
-| 5k-8w-1d | 9 | The best that one run a week allows, and it says so. |
-| 10k-12w-novice | 9 | Hills, threshold, intervals, race pace; long run to 13 km. |
-| 10k-12w-sub45 | 9 | Race-pace sets 4, 5, 6 km with threshold beside them. |
-| 10k-20w-2d | 9 | Three blocks and two tests on two days. |
-| 10k-14w-advanced-7d | 9 | Seven days with real differences: recovery 5 km, medium-long 16 km. |
-| 10k-zero-30w | 9 | Ladder, then easy variety, 10 km first run four weeks before the race. |
-| 10k-6w-short | 9 | Short time used for race pace; no invented base phase. |
-| half-12w-3d | 9 | Classic three key runs; long run with race pace to 18 km. |
-| half-14w-140 | 9 | Threshold and race pace build to 9 km; 20 km long run. |
-| half-10w-thin | 9 | Honest stretch: long run reaches 13 km by safe steps, not by a jump. |
-| half-zero-52w | 9 | 5 km in week 13, 10 km in week 29, 15 km in week 44, then the half. |
-| half-5w-zero | 9 | The goal is unsafe, so the plan builds a first run-walk event and explains why. |
-| half-24w-masters62 | 9 | One hard run a week, lighter weeks more often, long run to 19 km. |
-| half-16w-advanced | 9 | 80 km peak, 9 km at race pace, 24 km long run. |
-| half-52w-1d | 9 | One run cannot carry a safe half: it builds a 10 km and offers a second day. The run changes every week. |
-| mar-18w-first | 9 | 30 km long run, tune-up half, big and small long runs alternate; no hills in the taper any more. |
-| mar-52w-beginner | 9 | A year of half-size steps before marathon work. The longest run is 24 km because time on feet is limited to 3 hours. |
-| mar-18w-advanced | 9 | Long runs with 10 and 12 km at race pace; 34 km peak. |
-| mar-24w-slow | 9 | Limited by time on feet, not distance; the finish comes from weekly volume. |
-| mar-20w-3d | 9 | The FIRST idea: three key runs, no filler. Demanding, cross-training is advised. |
-| mar-20w-2d | 9 | Two days do not carry a safe marathon: the plan leads to a half and says so. |
-| fit-12w-3d | 9 | Easy, clearly different runs; first 10 km in week 11. |
-| speed-12w-4d | 9 | 5 km test at both ends; intervals, reps and race pace progress between them. |
-| health-8w-3d | 9 | Easy and varied, a lighter week every third. |
-| habit-8w-3d | 9 | Failed first (two runs for someone who chose three). Now three short runs on the same days every week. |
-| base-12w-5d | 9 | Volume up 40%, medium-long run, strides and hills only. |
-| maintain-12w-5d | 9 | Flat volume, but the workouts rotate. |
-| open-10k-4d | 9 | Ends in its own 10 km. The fourth run joins when the week is big enough. |
-| senior-70-3d | 9 | Three easy runs with a purpose, lighter every third week. |
-| return-16w-10k | 9 | Five weeks of run-walk, then a build to a tuned 10 km. |
-| teen-16-10k | 9 | One hard run a week, never inside the long run. |
-| bmi33-5k-26w | 9 | Walking first, then the ladder, then easy variety. |
-| weekend-only-half | 9 | Back-to-back days: the hard day changes sides, so there are never two hard days in a row. |
-| against-advice-mar | 9 | Safest possible version of a bad idea: no hard work, 16 km long run, a clear warning. |
+| against-advice-mar | 4 | 16 km longest run before 42.2 km; no detail fixes that. Run-walk is asked for without a ratio. |
+| mar-24w-slow | 5 | Long run only 18 to 22 km in 24 weeks. The intro admits it. |
+| return-16w-10k | 5 | Peak week and first 10 km one week before the race (the extra race-week day was removed after the review). |
+| mar-52w-beginner | 5 | A year ends at 24 km; long run stalls at 17-20 km in weeks 24-41. |
+| half-52w-2d-beginner | 5.5 | 13 km in week 18, still 14 in week 45; week 50 was about 40% hard (fixed after the review). |
+| bmi33-5k-26w | 5.5 | Same walk-run ladder as everyone, no repeat week, 4:40 to 8 min in one step. |
+| 10k-6w-short | 6 | One race-pace session (3 x 1 km), paces are guesses. |
+| half-10w-thin | 6 | Longest run 13 km; intervals and a test cost longer runs. |
+| half-52w-1d | 6 | One race-pace session all year; every type on one run, little accumulates. |
+| mar-20w-3d | 6 | Weeks 16-17 too hard for three runs; 18 km a week before the race. |
+| 10k-20w-2d | 6.5 | Intervals one week out; the limit of two runs is not mentioned. |
+| half-52w-2d (the owner's case) | 6.5 | 15 km in week 18, still 15-17 through week 45; week 50 had 12.4 of 31 km hard (now 7). |
+| half-zero-52w | 6.5 | Quality day nearly as long as the long run; no half pace in it. |
+| open-10k-4d | 6.5 | Week 7 is wasted; one race-pace session. |
+| weekend-only-half | 6.5 | 32 km within a day at the peak, no warning. |
+| 5k-10w-sub25 | 7 | Peak week holds only 1.2 km of fast running. |
+| 5k-4w-sharpen | 7 | One 5 km pace session, peak volume the week before. |
+| 5k-40w-3d | 7 | Threshold missing in weeks 16-33. |
+| 5k-8w-1d | 7 | Hardly any 5 km rhythm. |
+| 5k-zero-12w | 7 | Walk-run step 4:40 to 8 min, no repeat week. |
+| 5k-zero-26w | 7 | Weeks 11-25 rotate without a direction. |
+| 10k-zero-30w | 7 | No 10 km rhythm in the last block. |
+| half-5w-zero | 7 | Three of four chosen days, not explained. |
+| 10k-12w-novice | 7 | Week 10: top volume, intervals and longest run together. |
+| half-16w-2d | 7 | Both runs often hard (less so after the fix for week 50 above). |
+| half-52w-4d | 7 | Threshold work does not progress. |
+| senior-70-3d | 7 | Sharp volume swings, ends on its peak. |
+| fit-12w-3d | 7 | Four rising weeks at the end. |
+| mar-18w-first | 7.5 | Weeks 11-15 dense; 18 km a week before the race. |
+| half-12w-3d | 7.5 | Race pace stalls at 6 km. |
+| half-16w-advanced | 7.5 | Threshold and half pace nearly the same. |
+| mar-20w-2d | 7.5 | 17 km by week 6, 19 km only by week 14. |
+| teen-16-10k | 7.5 | 20 to 29 km in week 10. |
+| habit-8w-3d | 7.5 | Lighter week is not lighter. |
+| base-12w-5d | 7.5 | Ends on its peak. |
+| speed-12w-4d | 7.5 | Race pace 4, 3, 5 km; heaviest week before the final test. |
+| mar-18w-advanced | 8 | All-out half in a lighter week. |
+| 10k-14w-advanced-7d | 8 | Race pace steps back at the peak. |
+| 10k-12w-sub45 | 8 | No race-pace repeats longer than 1 km. |
+| 5k-10w-advanced | 8 | Real VO2 work only once. |
+| half-14w-140 | 8 | Race pace stuck at 6 km. |
+| half-24w-masters62 | 8 | Peak 57% above the start. |
+| health-8w-3d | 8 | Week 6 drops a run. |
+| maintain-12w-5d | 8.5 | Week 10 heavier than keeping form needs. |
 
-No plan gets a 10. That would need a coach who sees how the runner responds.
-
-## What the review changed
-- Three-day plans: the key run grew (5 to 9 km), sets no longer stall, and there is one run fewer of 3 km.
-- A run day that has joined the week stays; the fourth run waits until it is at least 4 km.
-- Marathon taper: no hill workout two weeks before the race.
-- Late starters meet speed by feel (fartlek, hills) before intervals.
-- Lighter weeks are no longer copies of each other.
-- Marathon peaks are about 6% lower on three or four days than on five or six [C].
-- Habit goal: every chosen day, every week.
+## Open, in order of harm
+1. Slow marathoners stop at 22-24 km because of the 3-hour cap (owner decision). The reviewer wants 26-28 km with
+   walk breaks. Changing it is a risk decision for the owner.
+2. The middle of year-long plans: the long run and threshold work grow little for about 25 weeks. Partly on purpose
+   (P6); an own 10 km race in the middle would be better than flat cycles.
+3. One walk-run ladder for every new runner: no repeat weeks, a big step from 4:40 to 8 minutes, too fast at high weight.
+4. Race-pace work that is thin (short plans) or does not grow (half-14w-140, half-12w-3d).
+5. Blocks without a race end on their biggest week.

@@ -717,7 +717,7 @@ export const t = {
     // Built-in intro, used whenever the AI does not write one.
     intro: {
       opening: (weeks, km) =>
-        `Pred tabo ${weeks % 100 === 2 ? 'sta' : [3, 4].includes(weeks % 100) ? 'so' : 'je'} ${weeksSl(weeks)} ` +
+        `Pred tabo ${weeks % 100 === 2 ? 'sta' : [3, 4].includes(weeks % 100) ? 'so' : 'je'} ${weeks} ${weeks % 100 === 1 ? 'teden' : weeks % 100 === 2 ? 'tedna' : [3, 4].includes(weeks % 100) ? 'tedni' : 'tednov'} ` +
         `${km ? `priprave na ${raceSl(km)}` : 'teka brez tekme in brez pritiska'}.`,
       feasible: 'Časa je dovolj in cilj je dosegljiv brez bližnjic.',
       stretchDays: 'Časa imaš dovolj in cilj je dosegljiv, omejuje te le število tekov na teden.',
