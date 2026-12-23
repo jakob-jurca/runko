@@ -48,11 +48,9 @@ import { shouldExtractMemories } from './memory-signals.js'
  */
 const API_URL = `${SUPABASE_URL}/functions/v1/ai-proxy`
 // Groq models, tried in order — a 404 (retired slug) falls through to the next.
-// NOTE: llama-3.3-70b-versatile currently 404s on this account's key (Groq has
-// retired the slug; it is not in GET /openai/v1/models). It stays first so the
-// app picks it up again if it returns; the gpt-oss models below are what
-// actually serves requests today.
-const MODELS = ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b']
+// llama-3.3-70b-versatile is gone from Groq: trying it first cost every message a
+// failed call, which also counted towards the runner's hourly limit.
+const MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']
 
 /**
  * Groq's free tier caps tokens-per-minute PER REQUEST, and the figure it
