@@ -3,7 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { addWorkout, getPlans, getWorkouts, currentWeekNumber, todayISO } from '../core/db'
 import { coachReaction } from '../core/ai'
-import { maybeAdaptPlan } from '../core/plan'
+import { maybeAdaptPlan, applyTestResult } from '../core/plan'
 import Spinner from '../components/Spinner'
 import { Check, WarningCircle } from '@phosphor-icons/react'
 import { t } from '../core/strings'
@@ -92,6 +92,7 @@ export default function Log() {
   const followUp = async (workout) => {
     let reaction = missed ? t.log.fallbackMissed : t.log.fallbackReaction
     let adapted = null
+    let repaced = null
     let fromCoach = false
     try {
       const [plans, recent] = await Promise.all([
@@ -102,18 +103,22 @@ export default function Log() {
       // AI INTEGRATION POINT — coach reaction + plan adaptation.
       const [reactionRes, adaptedRes] = await Promise.allSettled([
         coachReaction(profile, plan, { distance: workout.distance, duration: workout.duration, effort: workout.effort, notes }),
-        maybeAdaptPlan(profile, plans, workout, recent),
+        // A test is meant to be hard: it moves the paces, not the week.
+        isTrial && !missed ? applyTestResult(profile, plans, workout) : maybeAdaptPlan(profile, plans, workout, recent),
       ])
       if (reactionRes.status === 'fulfilled') {
         reaction = reactionRes.value.trim()
         // A canned line is not shown under the coach's name as though he had replied.
         fromCoach = true
       }
-      if (adaptedRes.status === 'fulfilled') adapted = adaptedRes.value
+      if (adaptedRes.status === 'fulfilled') {
+        if (isTrial && !missed) repaced = adaptedRes.value
+        else adapted = adaptedRes.value
+      }
     } catch {
       /* the run is saved; the fallback line stands */
     }
-    setDone({ reaction, adapted: Boolean(adapted), fromCoach, pending: false })
+    setDone({ reaction, adapted: Boolean(adapted), repaced, fromCoach, pending: false })
   }
 
   if (done) {
@@ -134,6 +139,7 @@ export default function Log() {
         </div>
 
         {done.adapted && <p className="mt-4 text-sm text-primary-light">{t.log.adapted}</p>}
+        {done.repaced && <p className="mt-4 text-sm text-primary-light">{done.repaced.faster ? t.log.repacedFaster : t.log.repacedSlower}</p>}
 
         <Link to="/" className="btn-primary mt-8 w-full">
           {t.log.backToDashboard}

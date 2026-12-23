@@ -21,7 +21,7 @@
  */
 import { DAYS, makeDay, restDay } from '../periodization.js'
 import { heartRateFor } from '../heart-rate.js'
-import { sessionDay, testDay, HARD_KINDS } from '../sessions.js'
+import { sessionDay, testDay, HARD_KINDS, raceZoneKey } from '../sessions.js'
 import { SESSION_TEXT } from '../session-text.js'
 import { hardGapDays, lastQualityDaysBeforeRace, qualityCap } from './intensity.js'
 import { DEFAULT_LOAD, nextWeeklyLoad, nextLongRun } from './rules.js'
@@ -687,7 +687,7 @@ function raceDay(o) {
   const key = o.paces.goal && !o.race.walkBreaks ? 'goal' : 'easy'
   const text = SESSION_TEXT.race
   const base = makeDay({ day: o.race.day, type: 'race', distanceKm: o.raceKm, paceKey: key, paces: o.paces, intensity: 'race' })
-  const hr = heartRateFor(o.hrAge, { paceKey: key })
+  const hr = heartRateFor(o.hrAge, { paceKey: key === 'goal' ? raceZoneKey(o.raceKm) : key })
   const d = { ...base, kind: 'race', hr, segments: [], is_segmented: false, purpose: text.purpose, how: text.how, why: text.why }
   if (!o.race.walkBreaks) return { ...d, duration_range: { min: Math.round(d.duration_min * 0.96), max: Math.round(d.duration_min * 1.08) } }
   const duration = Math.round(o.raceKm * o.paces.easy * 1.1)

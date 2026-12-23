@@ -42,13 +42,13 @@ export const SESSION_TEXT = {
   easy: {
     title: 'Lahkoten tek',
     purpose: 'aerobna osnova brez utrujenosti',
-    how: 'Teci tako počasi, da bi lahko ves čas klepetal(a). Če loviš sapo, upočasni ali za minuto hodi.',
+    how: 'Teci tako počasi, da lahko ves čas klepetaš. Če loviš sapo, upočasni ali minuto hodi.',
     why: 'Lahkotni kilometri krepijo srce, kite in sklepe, noge pa ostanejo sveže za ključna treninga v tednu.',
   },
   recovery: {
     title: 'Regeneracijski tek',
     purpose: 'sprosti noge po težjem dnevu',
-    how: 'Najpočasnejši tek v tednu. Naj bo občutek, da bi lahko tekel(la) še dvakrat toliko.',
+    how: 'Najpočasnejši tek v tednu. Končaj z občutkom, da je v nogah še veliko moči.',
     why: 'Kratek in počasen tek pospeši prekrvavitev in ohranja navado, novega napora pa ne dodaja.',
   },
   medium: {
@@ -78,7 +78,7 @@ export const SESSION_TEXT = {
   play: {
     title: 'Igra hitrosti po občutku',
     purpose: 'nežen uvod v menjavo ritma',
-    how: 'Med lahkotnim tekom večkrat malo pospeši, a le toliko, da bi še lahko rekel(la) kratek stavek. Potem se vrni v miren ritem.',
+    how: 'Med lahkotnim tekom večkrat malo pospeši, a le toliko, da še lahko izrečeš kratek stavek. Potem se vrni v miren ritem.',
     why: 'Telo spozna različne ritme, tek je bolj zabaven, obremenitev pa ostane nizka.',
   },
   lively: {
@@ -108,7 +108,7 @@ export const SESSION_TEXT = {
   cruise: {
     title: 'Pragovni intervali',
     purpose: 'dvigne laktatni prag',
-    how: 'Odseke teci v tempu, ki bi ga zdržal(a) približno eno uro. Naporno, a pod nadzorom: iz tebe pridejo le še posamezne besede.',
+    how: 'Odseke teci v tempu, kakršnega lahko držiš približno eno uro. Naporno, a pod nadzorom: govoriš le še v posameznih besedah.',
     why: 'Kratki premori omogočijo več časa ob pragu, zato hitrejši tempo postopoma postane vzdržen.',
   },
   tempo: {
@@ -133,12 +133,12 @@ export const SESSION_TEXT = {
     title: 'Ciljni tempo',
     purpose: 'vaja za tempo tekme',
     how: 'Odseke odteci točno v ciljnem tempu, tudi če se prvi zdijo prelahki. Zapomni si občutek in dihanje.',
-    why: 'Na tekmi boš ta tempo prepoznal(a) brez ure in ne boš začel(a) prehitro.',
+    why: 'Na tekmi tako prepoznaš tempo tudi brez ure in ne začneš prehitro.',
   },
   sharpen: {
     title: 'Kratko in živahno',
     purpose: 'svežina pred tekmo',
-    how: 'Malo hitrega teka, veliko počitka. Končaj z občutkom, da bi z veseljem dodal(a) še nekaj ponovitev.',
+    how: 'Malo hitrega teka, veliko počitka. Končaj, ko je moči še za nekaj ponovitev.',
     why: 'V razbremenitvi pade količina teka, nekaj hitrosti pa ostane, da noge ne postanejo težke.',
   },
   long: {
@@ -156,7 +156,7 @@ export const SESSION_TEXT = {
   long_lively: {
     title: 'Dolgi tek z živahnim koncem',
     purpose: 'vzdržljivost in občutek za tempo',
-    how: 'Večji del zelo lahkotno, zadnje minute malo hitreje. Na koncu bi moral(a) imeti še nekaj moči.',
+    how: 'Večji del zelo lahkotno, zadnje minute malo hitreje. Na koncu naj ti ostane še nekaj moči.',
     why: 'Navadiš se, da na koncu pospešiš namesto da popustiš.',
   },
   long_steady: {
@@ -169,7 +169,7 @@ export const SESSION_TEXT = {
     title: 'Dolgi tek s ciljnim tempom',
     purpose: 'ciljni tempo v dolgem teku',
     how: 'Po lahkotnem uvodu odteci predpisane kilometre v ciljnem tempu, nato se umiri. Preizkusi tudi pijačo in hrano za tekmo.',
-    why: 'To je najbolj podoben trening tekmi: vadiš tempo, prehrano in zbranost, ko si že utrujen(a).',
+    why: 'To je najbolj podoben trening tekmi: vadiš tempo, prehrano in zbranost, ko je telo že utrujeno.',
   },
   milestone: {
     title: 'Mejnik',
@@ -181,12 +181,12 @@ export const SESSION_TEXT = {
     title: 'Preizkus',
     purpose: 'pokaže, kje si',
     how: 'Dobro se ogrej, nato teci enakomerno in odločno. Prvi kilometer naj bo zadržan. Lahko je tudi lokalna tekma.',
-    why: 'Čas pove, kaj je prinesel zadnji blok, in poskrbi, da so tempi v naslednjem pravi.',
+    why: 'Čas pove, kaj je prinesel zadnji blok. Ko ga vpišeš, se po njem uravnajo tempi v preostanku načrta.',
   },
   goal_day: {
     title: 'Tvoj dan',
     purpose: 'cilj tega načrta',
-    how: 'Izberi pot, ki jo imaš rad(a), začni mirno in uživaj. Čas je le spomin na dan.',
+    how: 'Izberi svojo najljubšo pot, začni mirno in uživaj. Čas je le spomin na dan.',
     why: 'Načrt brez datuma tekme si vseeno zasluži pravi konec.',
   },
   walk: {
@@ -222,8 +222,8 @@ export const SESSION_TEXT = {
   time_short: {
     title: 'Kratek lahkoten tek',
     purpose: 'ohrani ritem, ne utrudi',
-    how: 'Najkrajši tek v tednu. Končaj, ko bi še z veseljem nadaljeval(a).',
-    why: 'Krajši tek med daljšima pomeni, da greš v dolgega spočit(a).',
+    how: 'Najkrajši tek v tednu. Končaj, ko ti je še prijetno.',
+    why: 'Krajši tek med daljšima poskrbi, da v dolgega vstopiš s spočitimi nogami.',
   },
   time_long: {
     title: 'Daljši tek',
@@ -240,7 +240,7 @@ export const SESSION_TEXT = {
   race: {
     title: 'Dan tekme',
     purpose: 'ciljna tekma',
-    how: 'Prvi del teci zadržano, srednji enakomerno, na koncu pa daj, kar je ostalo. Nič novega v obleki, hrani ali obutvi.',
+    how: 'Prvi del teci zadržano, srednji enakomerno, na koncu pa daj vse, kar je ostalo. Nič novega v obleki, hrani ali obutvi.',
     why: 'Vse delo je opravljeno. Danes ga samo še pokažeš.',
   },
 }
@@ -249,3 +249,39 @@ export const milestoneTitle = (km) => `Mejnik: prvih ${km} km`
 export const testTitle = (km) => `Preizkus na ${km} km`
 export const goalDayTitle = (km) => `Tvoj dan: ${kmText(km)}`
 export const longRaceNote = (km) => `Zadnjih ${km} km v ciljnem tempu.`
+
+/** The first runs after a break (health-break.js). */
+export const RETURN_WHY = 'Po premoru se telo najprej spet navadi na tek. Zahtevnejši treningi se vrnejo, ko bodo ti teki lahki.'
+
+/** What each part of the season builds (shown on the plan, told to the coach). */
+export const BLOCK_TEXT = {
+  walk: 'Hodiš odločno in redno. Kite in sklepi se navajajo na obremenitev, še preden začneš teči.',
+  walk_base: 'Hodiš odločno in redno. Kite in sklepi se navajajo na obremenitev, še preden začneš teči.',
+  walk_run: 'Izmenjuješ hojo in tek. Odseki teka se daljšajo, dokler ne tečeš pol ure brez premora.',
+  return: 'Telo se spet navaja na tek. Vse je lahkotno, razdalje rastejo počasi, da jim sledijo tudi kite in kosti.',
+  consistency: 'Redni, prijetni teki brez pritiska. Navada je pomembnejša od hitrosti.',
+  base: 'Temelj za vse, kar pride: lahkotni kilometri, vse daljši dolgi tek, prvi klanci in igra hitrosti.',
+  speed: 'Hitri odseki in kratke ponovitve. Korak postane lažji, zato te bo tudi počasnejši tempo pozneje stal manj moči.',
+  threshold: 'Tempo, ki je naporen, a ga držiš dalj časa. Z njim hitrejši tek postane vzdržen.',
+  strength: 'Klanci in tek na utrujenih nogah. Tu nastane moč, ki se pokaže v zadnji tretjini tekme.',
+  build: 'Obseg in zahtevnost rasteta proti vrhuncu. To so tedni, ki najbolj premaknejo formo.',
+  sharpen: 'Treningi postanejo podobni tekmi: ciljni tempo, dolgi teki s hitrejšim koncem in zadnji preizkus.',
+  taper: 'Tečeš manj, a ostaneš v ritmu. Utrujenost izgine, forma pa ostane za dan tekme.',
+  maintain: 'Obseg ostaja enak, menjajo se le vrste treningov. Forma ostane, glava pa se spočije.',
+  foundation: 'Miren uvod pred pripravami na tekmo.',
+}
+
+/** The line at the top of a week (plan-words.js). */
+export const WEEK_LINES = {
+  race: 'Teden tekme. Treninga skoraj ni več, naloga je priti na start s svežimi nogami.',
+  goalDay: 'Zadnji teden načrta in tvoj dan.',
+  test: (km) => `Lažji teden s preizkusom na ${km} km. Pokazal bo, kaj je prinesel zadnji blok.`,
+  taper: 'Manj kilometrov, nekaj kratkega v ciljnem tempu. Utrujenost odteka, forma ostaja.',
+  recovery: 'Lažji teden. Zdaj telo sprejme delo zadnjih tednov, zato ne dodajaj ničesar.',
+  minutes: (min) => (min ? `Ta teden skupaj ${min} minut. Štejejo minute, ne razdalja.` : 'Štejejo minute, ne razdalja.'),
+  milestone: (km) => `Ta teden te čaka nova razdalja: ${kmText(km)}.`,
+  pair: (key, longKm, hardLong) =>
+    `Glavna treninga tedna: ${key.charAt(0).toLowerCase()}${key.slice(1)} in dolgi tek, ${kmText(longKm)}${hardLong ? ' s hitrejšim koncem' : ''}.`,
+  long: (km) => `Glavni trening tedna je dolgi tek, ${kmText(km)}. Vse drugo je lahkotno.`,
+  easy: 'Miren teden lahkotnega teka.',
+}

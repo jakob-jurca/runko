@@ -70,17 +70,6 @@ function againstAdviceNotices(record, original) {
   return [{ id: 'against_advice', text: parts.join(' '), rule: 'runner override' }]
 }
 
-/** The plan's phases in order with their length, neighbours of one name joined. */
-export function roadStages(weeks) {
-  const out = []
-  for (const w of weeks) {
-    const last = out[out.length - 1]
-    if (last?.phase === w.phase) last.weeks++
-    else out.push({ phase: w.phase, weeks: 1 })
-  }
-  return out
-}
-
 /**
  * What the chosen days can and cannot do for this distance, and what would
  * help most. Advice only: the plan is the best one for the days they have.
@@ -123,7 +112,6 @@ function explainGoalPlan({ goalPlan, classification, feasibility, plan, notices 
   parts.push(...adjustments)
   if (plan.walk_only) parts.push(P.intro.walkOnly)
   if (plan.walk_base_weeks) parts.push(P.intro.walkBase(plan.walk_base_weeks))
-  parts.push(P.intro.priorities(priorities))
   for (const n of notices) parts.push(n.text)
   return {
     scenario: classification.scenario,
@@ -155,21 +143,22 @@ export function explainPlan({ classification, feasibility, plan, notices = [], g
   const others = feasibility.alternatives.filter((a) => a.id !== adopted.alternative_id)
   notices = [...notices, ...daysNotice(plan, adopted), ...againstAdviceNotices(againstAdvice, original)]
 
-  const parts = [P.intro.opening(P.scenarios[scenario], plan.weeks.length)]
-  if (!original.distance_km) parts.push(P.intro.noGoal)
+  const parts = [P.intro.opening(plan.weeks.length, adopted.distance_km)]
+  if (!original.distance_km) { /* no goal to judge */ }
   else if (verdict === 'feasible') parts.push(P.intro.feasible)
   else if (verdict === 'stretch' && onlyDaysLimit(feasibility)) parts.push(P.intro.stretchDays)
   else if (verdict === 'stretch') parts.push(P.intro.stretch(fallbackText(feasibility.fallback_target)))
   else if (!againstAdvice) {
-    parts.push(P.intro.unsafe(goalText({ ...original, walk_breaks: false }), goalText(adopted)))
+    // The days, not the time, may be what rules the goal out.
+    const daysOnly = feasibility.risks?.length > 0 && feasibility.risks.every((x) => x.kind === 'days')
+    const wanted = goalText({ ...original, walk_breaks: false })
+    parts.push(daysOnly ? P.intro.unsafeDays(feasibility.run_days, wanted, goalText(adopted)) : P.intro.unsafe(wanted, goalText(adopted)))
     if (others.length) parts.push(P.intro.otherOption(alternativeText(others[0])))
   }
   if (plan.walk_only) parts.push(P.intro.walkOnly)
   if (plan.walk_base_weeks) parts.push(P.intro.walkBase(plan.walk_base_weeks))
   if (plan.distance_from_week) parts.push(P.intro.timeThenDistance(plan.distance_from_week))
-  const stages = roadStages(plan.weeks)
-  if (stages.length >= 4) parts.push(P.intro.road(stages.map((s) => P.stage(t.plan.phases[s.phase], s.weeks))))
-  parts.push(P.intro.priorities(priorities))
+  parts.push(P.intro.approach[againstAdvice ? 'beginner_with_deadline' : scenario])
   // Safety notices (see a doctor first, limited support) close the intro.
   for (const n of notices) parts.push(n.text)
 

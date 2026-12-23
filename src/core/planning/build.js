@@ -11,7 +11,7 @@
  * (adopted.against_advice): the plan then stays easy, the long run grows as far
  * as the weeks allow, and the race day is run-walk.
  */
-import { pacesFromVdot, predictRaceTime, PHASE_INTENT, DAYS } from '../periodization.js'
+import { pacesFromVdot, predictRaceTime, PHASE_INTENT, SEASON_INTENT, DAYS } from '../periodization.js'
 import {
   SCENARIO_RULES, DEFAULT_LOAD, OPEN_GOAL_WEEKS, openGoalMaxWeeks, OLDER_RUNNER_AGE, GENTLE_START_AGE,
   readinessFor, taperFor, longRunDurationCapKm, longRunMaxMinutes, WALK_BASE_30, WALK_BASE_35,
@@ -40,7 +40,7 @@ const CONTINUOUS_TARGET_MIN = 30
 function intentFor(phase, isRecovery, testKm = null) {
   if (testKm) return 'lažji teden s preizkusom, ki pokaže, kaj je prinesel zadnji blok'
   if (isRecovery) return 'vsrkavanje zadnjih tednov treninga, da bo naslednji blok lahko trši'
-  return PHASE_INTENT[phase] || PHASE_INTENT.base
+  return SEASON_INTENT[phase] || PHASE_INTENT[phase] || PHASE_INTENT.base
 }
 
 /** Everything a builder needs about the runner's week and the adopted goal. */

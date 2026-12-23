@@ -18,6 +18,14 @@
 const weeksSl = (n) =>
   `${n} ${n % 100 === 1 ? 'teden' : n % 100 === 2 ? 'tedna' : n % 100 === 3 || n % 100 === 4 ? 'tedne' : 'tednov'}`
 const kmSl = (km) => String(km).replace('.', ',')
+const MONTHS_OF = ['januarja', 'februarja', 'marca', 'aprila', 'maja', 'junija', 'julija', 'avgusta', 'septembra', 'oktobra', 'novembra', 'decembra']
+/** "2027-09-19" -> "19. septembra 2027" */
+const dateSl = (iso) => {
+  const [y, m, d] = String(iso).split('-').map(Number)
+  return `${d}. ${MONTHS_OF[m - 1]} ${y}`
+}
+/** What a runner calls the distance, in the accusative: "priprava na polmaraton". */
+const raceSl = (km) => (km > 42 && km < 42.3 ? 'maraton' : km > 21 && km < 21.2 ? 'polmaraton' : `tek na ${kmSl(km)} km`)
 
 /**
  * Slovenian plural by count: [1, 2, 3-4, 5+], with 101, 102, 103 as 1, 2, 3.
@@ -217,7 +225,7 @@ export const t = {
       rest: 'počitek',
       walk_run: 'hoja-tek',
       walk: 'hitra hoja',
-      time_trial: 'preizkus 5 km',
+      time_trial: 'preizkus',
     },
   },
 
@@ -327,6 +335,8 @@ export const t = {
     saving: 'Shranjujem…',
     doneTitle: 'Tek shranjen!',
     adapted: '📋 Trener je to opazil in prilagodil naslednji teden.',
+    repacedFaster: 'Napredek se pozna. Od naslednjega tedna so tempi v načrtu uravnani po tem preizkusu.',
+    repacedSlower: 'Tempi od naslednjega tedna so uravnani po tem preizkusu, da bodo treningi spet pravi zate.',
     backToDashboard: 'Nazaj na pregled',
     fallbackReaction: 'Tek shranjen. Kar tako naprej! 💪',
     fallbackMissed: 'Zabeleženo. En izpuščen tek še nikogar ni ustavil, prilagodimo in gremo naprej.',
@@ -610,13 +620,13 @@ export const t = {
       long_race: [
         'dolgi tek kot temelj',
         'postopna rast obsega',
-        'faze: osnova, nadgradnja, ostrenje, razbremenitev',
+        'hitrost in moč pred posebno pripravo',
         'tempo tekme v zadnjem delu',
       ],
       returning: [
         'začetek precej pod prejšnjo ravnjo',
         'previden porast',
-        'prvih 6 tednov brez intenzivnih treningov',
+        'intenzivnost šele, ko je osnova spet trdna',
         'bolečina pomeni korak nazaj, ne naprej',
       ],
       maintenance: [
@@ -629,7 +639,7 @@ export const t = {
     goal: (km, date, walkBreaks) => {
       if (!km) return 'rednost in splošno kondicijo'
       const d = String(km).replace('.', ',')
-      const base = date ? `${d} km dne ${date}` : `${d} km`
+      const base = date ? `${d} km ${dateSl(date)}` : `${d} km`
       return walkBreaks ? `${base} (s hojo po potrebi)` : base
     },
     time: (minutes) => {
@@ -642,14 +652,19 @@ export const t = {
 
     // Built-in intro, used whenever the AI does not write one.
     intro: {
-      opening: (scenario, weeks) => `${scenario}: ${weeks}-tedenski načrt.`,
-      feasible: 'Cilj je v razpoložljivem času dosegljiv brez bližnjic.',
-      stretchDays: 'Časa imaš dovolj in cilj je dosegljiv. Omejuje te le število tekov na teden.',
+      opening: (weeks, km) =>
+        `Pred tabo ${weeks % 100 === 2 ? 'sta' : [3, 4].includes(weeks % 100) ? 'so' : 'je'} ${weeksSl(weeks)} ` +
+        `${km ? `priprave na ${raceSl(km)}` : 'teka brez tekme in brez pritiska'}.`,
+      feasible: 'Časa je dovolj in cilj je dosegljiv brez bližnjic.',
+      stretchDays: 'Časa imaš dovolj in cilj je dosegljiv, omejuje te le število tekov na teden.',
       stretch: (fallback) =>
-        `Cilj je izziv: dosegljiv je, a brez rezerve. Če bo šlo težje, je povsem dober rezervni cilj ${fallback}.`,
+        `Cilj je izziv: dosegljiv je, a brez rezerve. Če bo šlo težje, je dober rezervni cilj tudi ${fallback}.`,
       unsafe: (original, adopted) =>
-        `Tvoj prvotni cilj (${original}) v tem času ni varen, srce in pljuča bi zmogla, kite in kosti pa potrebujejo več časa. ` +
+        `Tvoj prvotni cilj (${original}) v tem času ni varen: srce in pljuča bi zmogla, kite in kosti pa potrebujejo več časa. ` +
         `Zato je načrt zgrajen za ${adopted}.`,
+      unsafeDays: (days, original, adopted) =>
+        `${['', 'En tek', 'Dva teka', 'Trije teki', 'Štirje teki'][days] ?? `${days} tekov`} na teden za tvoj cilj (${original}) ` +
+        `${days === 1 ? 'ne zadošča' : days === 2 ? 'ne zadoščata' : 'ne zadoščajo'}, zato je načrt zgrajen za ${adopted}.`,
       otherOption: (option) => `Druga varna možnost: ${option}.`,
       // A plan built against advice (the runner confirmed the risk).
       againstAdvice: (goal) =>
@@ -662,13 +677,19 @@ export const t = {
       raceDayRunWalk:
         'Na dan tekme od prvega kilometra izmenjuj tek in hojo, drži pogovorni tempo in se ne oziraj na čas. ' +
         'Če se pojavi bolečina, odstopi: tekem bo še veliko.',
-      priorities: (list) => `Načrt daje prednost temu: ${list.join(', ')}.`,
-      noGoal: 'Brez tekme in brez ciljne razdalje, gradiva rednost in veselje do teka.',
       walkOnly: 'To je načrt hitre hoje brez teka: hodiš 3-5-krat na teden, dolžina sprehodov pa se počasi povečuje do 45-60 minut.',
       walkBase: (weeks) => `Pred prvimi tekaškimi koraki ${weeksSl(weeks)} hitro hodiš (pogovorni tempo), da se kite in sklepi navadijo obremenitve.`,
       timeThenDistance: (week) =>
         `Začneš s hojo-tekom po minutah. Ko zmoreš približno 30 minut teka brez premora (predvidoma v ${week - 1}. tednu), načrt preide na kilometre in te postopno pripelje do tekme.`,
-      road: (stages) => `Pot do cilja ima več delov in vsak gradi nekaj svojega: ${stages.join(', ')}.`,
+approach: {
+        complete_beginner: 'Najprej pride rednost, šele potem hitrost. Med teki je vedno vsaj dan počitka.',
+        beginner_with_deadline: 'Edini cilj je, da zdravo prideš do konca. Tempo ni pomemben, hoja na tekmi pa je del načrta.',
+        recreational: 'Večina teka je lahkotna, raznolikost pa prinesejo kratki pospeški in razgibane poti.',
+        short_race: 'Dolgi tek skrbi za osnovo, med tednom pa s klanci, pragovnimi odseki in intervali gradiš tekmovalni tempo.',
+        long_race: 'Temelj je dolgi tek, ki raste počasi. Med tednom gradiš moč in hitrost, proti koncu pa vadiš tempo tekme.',
+        returning: 'Začneš precej pod nekdanjo ravnjo. Če se oglasi bolečina, narediš korak nazaj.',
+        maintenance: 'Obseg ostaja enak, menjajo se le vrste treningov, ena zahtevnejša vadba na teden pa ohranja ostrino.',
+      },
     },
     // Why a goal is unsafe (feasibility.risks), shown with the verdict.
     risk: {
@@ -681,9 +702,8 @@ export const t = {
       days: (have, need) =>
         `Tečeš ${have}-krat na teden, ta razdalja pa zahteva vsaj ${need === 2 ? '2 teka' : `${need} teke`} na teden.`,
       ceiling: (maxKm) =>
-        `Za tvojo starost ali tvoj tedenski urnik je najdaljša razdalja, za katero Runko sestavi načrt, ${kmSl(maxKm)} km.`,
+        `Za tvojo starost je najdaljša razdalja, za katero Runko sestavi načrt, ${kmSl(maxKm)} km.`,
     },
-    stage: (name, weeks) => `${name.toLowerCase()} (${weeksSl(weeks)})`,
     // What the chosen number of days means for the goal (explain.js).
     daysAdvice: {
       one:

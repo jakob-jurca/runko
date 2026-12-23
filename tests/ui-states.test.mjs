@@ -92,8 +92,8 @@ for (const [fn, kind] of [['savePlan', 'plans'], ['replacePlan', 'plans'], ['add
   check(`${fn} drops cached ${kind}`, (fnOf(fn).match(new RegExp(`invalidateReads\\('${kind}'`, 'g')) || []).length >= 2)
 }
 check('every write to plans/workouts goes through a function that invalidates',
-  ['savePlan', 'replacePlan', 'addWorkout', 'updateWorkout', 'deleteWorkout'].every((fn) => /invalidateReads\(/.test(fnOf(fn))) &&
-    (db3.match(/from\('(training_plans|workouts)'\)\s*\.(insert|upsert|update|delete)/g) || []).length <= 6)
+  ['savePlan', 'savePlanWeeks', 'replacePlan', 'addWorkout', 'updateWorkout', 'deleteWorkout'].every((fn) => /invalidateReads\(/.test(fnOf(fn))) &&
+    (db3.match(/from\('(training_plans|workouts)'\)\s*\.(insert|upsert|update|delete)/g) || []).length <= 7)
 check('sign-out clears the cache', /SIGNED_OUT[\s\S]{0,40}clearReadCache\(\)/.test(read('src/context/AuthContext.jsx')))
 check('Dashboard has one visibility listener, no focus listener', !/addEventListener\('focus'/.test(dash) || !/addEventListener\('focus'/.test(read('src/pages/Dashboard.jsx')))
 

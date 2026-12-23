@@ -53,7 +53,7 @@ const RACE_SETS = [
 const raceSets = (km) => RACE_SETS.find((r) => (km || 10) <= r.upTo).sets
 
 /** The training effort a goal pace corresponds to, for the heart-rate range. */
-const raceZoneKey = (km) => (!km || km <= 7 ? 'interval' : km <= 30 ? 'threshold' : 'marathon')
+export const raceZoneKey = (km) => (!km || km <= 7 ? 'interval' : km <= 30 ? 'threshold' : 'marathon')
 
 const speedText = (paces, key) => paceRange(paces[key] ?? paces.easy, key).label
 

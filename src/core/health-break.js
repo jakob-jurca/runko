@@ -24,6 +24,7 @@
 import { addDaysISO } from './dates.js'
 import { returnStartFactor } from './planning/returning.js'
 import { enrichDays, formatPace, roundKm } from './periodization.js'
+import { SESSION_TEXT, RETURN_WHY } from './session-text.js'
 
 export const BREAK_KINDS = ['injury', 'illness', 'other']
 export const MIN_BREAK_DAYS = 1
@@ -98,6 +99,11 @@ function easyDay(day, km, paces, age) {
     intensity: 'easy',
     segments: [],
     is_segmented: false,
+    kind: 'easy',
+    step: 0,
+    purpose: SESSION_TEXT.easy.purpose,
+    how: SESSION_TEXT.easy.how,
+    why: RETURN_WHY,
     health_break: 'return',
   }
   if (!easyMin) return base

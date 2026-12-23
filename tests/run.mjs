@@ -46,6 +46,7 @@ const SUITES = [
   './goals.test.mjs',
   './knowledge-scenarios.test.mjs',
   './plan-guard.test.mjs',
+  './plan-words.test.mjs',
   './privacy.test.mjs',
   './legal.test.mjs',
   './account-deletion.test.mjs',

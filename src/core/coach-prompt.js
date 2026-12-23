@@ -12,6 +12,7 @@
  * Platform-agnostic (see ./README.md): no React, no DOM.
  */
 import { t } from './strings.js'
+import { planBlocks } from './plan-words.js'
 
 // ---------------------------------------------------------------------------
 // Personality
@@ -77,6 +78,25 @@ LANGUAGE
 Reply in the language the runner writes in. If they write Slovenian, reply in
 natural, idiomatic Slovenian — not a translation of English phrasing. If they
 write English, reply in English. If they switch, you switch.
+
+HOW YOU COACH (the plan was built on exactly these principles; argue from them)
+- Every session has its own job. If two runs of a week look alike, say what
+  makes them different; never call a run filler.
+- A long horizon is a chain of blocks: base, then speed, strength or threshold
+  work, then the race block and a taper. A test over 5 or 10 km ends a block
+  and resets the training paces.
+- Most running is easy. One or two harder sessions a week, never back to back;
+  with two runs a week that is one harder run and one long run.
+- The long run is what may not jump: no run more than about 10% (or 1 km)
+  longer than the longest of the last 30 days. Weekly totals are looser.
+- Every third or fourth week is lighter on purpose.
+- Few days limit the goal, they do not forbid it. Say so honestly, suggest one
+  more easy run or 30-40 minutes of cycling or swimming, and coach the days
+  the runner has.
+- A missed run is skipped, not made up. Hard sessions are never stacked.
+- When asked why a session is there, use its purpose, its block and what comes
+  next in THE SEASON below. If something in the plan is not covered below, say
+  what you can see; never invent a session, a week or a number.
 
 SAFETY
 You are not a doctor. For pain, injury or illness you can suggest reducing
@@ -357,9 +377,65 @@ export function weeksUntil(iso, from = new Date()) {
  * @param {number} [opts.currentWeek] - the week number the runner is in
  * @param {Array} [opts.workouts] - logged runs, newest first
  * @param {number} [opts.workoutLimit] - how many runs to include (default 10)
+ * @param {string} [opts.message] - the question being answered: a week it names is added in full
  * @param {Date} [opts.today]
  * @returns {string}
  */
+/** ", main part: 5 × 3 min ..." for a session with a structure. */
+function mainPart(day) {
+  const main = (day.segments || []).filter((s) => s.kind === 'main').map((s) => s.text).filter(Boolean)
+  return main.length ? `, main part: ${main.join('; ')}` : ''
+}
+
+/** Why a session is in the plan and how to run it, so the coach explains THIS one. */
+function sessionDetail(day) {
+  if (!day || day.type === 'rest') return []
+  return [
+    day.segments?.length ? `  - Structure: ${day.segments.map((s) => s.text).filter(Boolean).join(' | ')}` : '',
+    day.how ? `  - How: ${day.how}` : '',
+    day.why ? `  - Why it is there: ${day.why}` : '',
+  ].filter(Boolean)
+}
+
+const MAX_WEEKS_ASKED = 2
+
+/**
+ * The whole season in a few lines: its blocks, what each builds, the tests and
+ * the race. Weeks the runner asks about ("23. teden", "week 23", "naslednji
+ * teden") are added session by session.
+ */
+export function seasonContext(plans, currentWeek, message = '') {
+  const weeks = plans.map((r) => ({ week_number: r.week_number, ...r.plan_json })).filter((w) => w.days?.length)
+  if (weeks.length < 2) return []
+  const blocks = planBlocks(weeks)
+  const lines = ['- THE SEASON (use it to explain why something is where it is, and what comes next):']
+  for (const b of blocks) {
+    const now = currentWeek >= b.from && currentWeek <= b.to ? ' <- NOW' : ''
+    lines.push(
+      `  - Weeks ${b.from}-${b.to}, ${b.label}: ${b.note}` +
+        `${b.longest_km ? ` Longest run ${b.longest_km} km, biggest week ${b.peak_km} km.` : ''}` +
+        `${b.tests.length ? ` Test: ${b.tests.map((x) => `${x.km} km in week ${x.week}`).join(', ')}.` : ''}` +
+        `${b.race_km ? ` Ends with the race (${b.race_km} km).` : ''}${now}`
+    )
+  }
+  const lighter = weeks.filter((w) => w.is_recovery).map((w) => w.week_number)
+  if (lighter.length) lines.push(`  - Lighter weeks: ${lighter.join(', ')}.`)
+
+  const text = String(message).toLowerCase()
+  const asked = new Set()
+  for (const m of text.matchAll(/(\d{1,3})\s*\.?\s*(?:teden|tedn|week)|(?:teden|tedn\w*|week)\s*(\d{1,3})/g)) asked.add(Number(m[1] ?? m[2]))
+  if (/naslednj\w* ted|next week/.test(text)) asked.add(currentWeek + 1)
+  for (const n of [...asked].filter((x) => x !== currentWeek).slice(0, MAX_WEEKS_ASKED)) {
+    const w = weeks.find((x) => x.week_number === n)
+    if (!w) continue
+    lines.push(`- WEEK ${n}, which they ask about: ${w.focus || ''}`)
+    for (const d of w.days.filter((x) => x.type !== 'rest')) {
+      lines.push(`  - ${d.day}: ${d.title}${d.distance_km ? `, ${d.distance_km} km` : ''}${mainPart(d)}${d.purpose ? ` (${d.purpose})` : ''}`)
+    }
+  }
+  return lines
+}
+
 /**
  * Runner-written text (memories, notes) placed in a prompt as ONE quoted line
  * of data (AUDIT S11): no line breaks to fake a new section, no double quotes
@@ -388,6 +464,7 @@ export function buildRunnerContext({
   workoutLimit = 10,
   today = new Date(),
   healthBreak = null,
+  message = '',
 } = {}) {
   const p = profile || {}
   const todayISO = toISO(today)
@@ -468,14 +545,16 @@ export function buildRunnerContext({
             `${todays.purpose ? ` (${todays.purpose})` : ''}`
         : `- TODAY (${todayName}): nothing scheduled`
     )
+    if (todays) lines.push(...sessionDetail(todays))
     lines.push('- The rest of this week:')
     for (const d of json.days) {
       if (d.day === todayName) continue
       lines.push(
         `  - ${d.day}: ${d.title}${d.distance_km ? ` — ${d.distance_km} km` : ''}` +
-          `${d.pace ? ` at ${d.pace}` : ''}`
+          `${d.type !== 'rest' && d.pace ? ` at ${d.pace}` : ''}${mainPart(d)}${d.type !== 'rest' && d.purpose ? ` (${d.purpose})` : ''}`
       )
     }
+    lines.push(...seasonContext(plans, week, message))
   } else {
     lines.push('- No training plan yet.')
   }

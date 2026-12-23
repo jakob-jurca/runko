@@ -482,9 +482,6 @@ export const PHASES = ['base', 'build', 'sharpen', 'taper']
 export const PHASE_INTENT = {
   foundation: 'stabilen, varen obseg do začetka priprav na tekmo',
   base: 'gradnjo aerobne osnove in navajanje telesa na reden tek',
-  speed: 'hitrost in ekonomičen korak, da bo ciljni tempo lažji',
-  threshold: 'tempo, ki ga zdržiš dlje časa, in daljši dolgi teki',
-  strength: 'moč nog v klancih in vzdržljivost na utrujenih nogah',
   build: 'dvig vzdržne hitrosti s pragovnim delom, medtem ko obseg raste',
   sharpen: 'tekmovalno hitrost in vadbo ciljnega tempa',
   taper: 'odpravljanje utrujenosti ob ohranjanju ostrine za dan tekme',
@@ -494,6 +491,13 @@ export const PHASE_INTENT = {
   return: 'ponovno navajanje kit, kosti in sklepov na tek, brez intenzivnosti',
   consistency: 'rednost in užitek v teku, večinoma lahkotno',
   maintain: 'ohranjanje forme brez nadgradnje obsega',
+}
+
+/** The development blocks of a long season, before the race block (planning/season.js). */
+export const SEASON_INTENT = {
+  speed: 'hitrost in ekonomičen korak, da bo ciljni tempo lažji',
+  threshold: 'tempo, ki ga zdržiš dlje časa, in daljši dolgi teki',
+  strength: 'moč nog v klancih in vzdržljivost na utrujenih nogah',
 }
 
 export const TAPER_WEEKS = 2
