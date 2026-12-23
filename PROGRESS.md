@@ -18,7 +18,10 @@ deployed for Phase 0 only, and only if everything passes.
 - Expectations docs/PLAN-QUALITY.md, tests/quality.test.mjs; scores docs/PLAN-REVIEW.md; rules DECISIONS.md P1-P4.
 - Read plans: `node tests/quality/print.mjs <id-part> [--full]`.
 
-- Independent reviews 2026-12-23: scores 4 to 8.5, open points listed in docs/PLAN-REVIEW.md (DECISIONS P6, P7).
+- Third independent review 2026-12-23: median 7.5, 4 to 8.5; fixes after it were not scored again (docs/PLAN-REVIEW.md).
+- Owner's rulings on 3.5 h, race proximity, heavy beginners, short plans: DECISIONS P8. Coach model and prompt: P9.
+- docs/COACH-REVIEW.md is ready to send to a human coach. After an engine change: `node tests/quality/coach-review.mjs`.
+- Open for the owner: human coach, Groq limits before launch, reset e-mail redirect URL, legal texts, merging runko-10.
 
 ## Phase 2: redesign — DONE on the branch
 - Design system: DECISIONS.md P5. Shared pieces: components/Ridge.jsx (session and season profile),

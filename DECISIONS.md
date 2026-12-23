@@ -137,3 +137,16 @@ This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
 - After the third review: three-day marathoners run one hard midweek session, 13 km at most, and none beside the longest
   run. (FIRST prescribes two hard ones; it also asks for two cross-training days, which we cannot count on.) Weekend-only
   runners never pair a hard Saturday with a full long run. Kept: late first tests, the flatter middle of a year.
+
+## P9. The coach keeps gpt-oss-120b; the prompt changed instead
+- 20 realistic questions, live on Groq with the app's own prompt and invented runners, on the three usable chat models.
+  Judged by Claude, not by a native speaker.
+- gpt-oss-20b: out. Says "vi", invents words and long runs that are not in the plan, one empty answer.
+- qwen3.8-27b: stays closest to the plan and is short, but breaks basic words ("Vemš", "delavaš", "klanecov"). Also a
+  preview model, dearer (about 0.29 cents an answer against 0.12) and would need an ai-proxy deployment.
+- gpt-oss-120b: most correct Slovenian of the three, still not flawless: now and then a wrong ending or a gendered form.
+- Prompt: rules on facts (no calories or diets, food, gels, ice, knee, shoes, no invented distances) after the old one
+  advised 1300-1500 kcal a day and 300-400 g of carbohydrate; word rules; temperature 0.3, was 0.8. Example sentences
+  were tried and removed: the model copied them into its answers.
+- Limits seen on the project's own key: 100 requests a day and 8000 tokens a minute per model. That is about two chat
+  answers a minute for all users together. The production secret was not read, so its limits are not confirmed.

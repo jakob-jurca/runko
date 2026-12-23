@@ -167,7 +167,8 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
       const body = {
         model,
         messages: apiMessages,
-        temperature: json ? 0.4 : 0.8,
+        // Low: at 0.8 the small models invent Slovenian words (DECISIONS.md P9).
+        temperature: json ? 0.4 : 0.3,
         max_tokens: budget,
         // Groq's OpenAI-compatible JSON mode — the model can only emit a
         // valid JSON object, which kills the "here's your plan:" preamble
