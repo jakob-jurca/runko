@@ -189,3 +189,7 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - Plan screen: phases speed, threshold, strength (SEASON_INTENT) and walk_base need a style; weeks carry `focus` and `block` {index, count, week, weeks, note}.
 - Workout card: show `structure`, `how`, `why` and `cross_note` of a session.
 - Log screen: after a test (`trial_km`) call plan.js applyTestResult and show t.log.repacedFaster / repacedSlower.
+- Redesign (web, DECISIONS.md P5): new tokens, Archivo, ridge profiles. core/journey.js and core/session-shape.js are pure and can be reused; t.journey and t.today hold the words.
+- Tab labels changed through shared strings: t.nav.home is now 'Danes', t.nav.log 'Vpiši'. Consider a Načrt tab in the same order as web.
+- Log screen: t.log.missed now reads 'Trening je odpadel'; effort scale on web has no emojis (t.log.efforts.emoji is mobile only).
+- Onboarding: one recent run is enough on web (t.onboarding.recentTitle / recentSubtitle / yesRecent); allow 1 day a week.

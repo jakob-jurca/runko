@@ -16,9 +16,13 @@ deployed for Phase 0 only, and only if everything passes.
 - Expectations docs/PLAN-QUALITY.md, tests/quality.test.mjs; scores docs/PLAN-REVIEW.md; rules DECISIONS.md P1-P4.
 - Read plans: `node tests/quality/print.mjs <id-part> [--full]`.
 
-## Phase 2: redesign — TODO
-- Plan.jsx: styles for speed/threshold/strength/walk_base, journey with block notes; WorkoutCard: `cross_note`.
-- Every screen at 390 px, then desktop.
+## Phase 2: redesign — DONE on the branch
+- Design system: DECISIONS.md P5. Shared pieces: components/Ridge.jsx (session and season profile),
+  core/session-shape.js, core/journey.js (stages, milestones), WorkoutCard.jsx (SessionBody + day row),
+  AuthShell.jsx, EffortScale.jsx; classes .display .option .chip .link in index.css.
+- Every screen viewed at 390 px, main ones at 1280 px, in headless Chrome against a FAKE backend (the real
+  one is paused). Still to do with the real backend: sign-up, plan build with AI text, chat, reset e-mail.
+- Tests: tests/journey.test.mjs (new), visual/ui-states describe the new design.
 
 # Audit implementation (AUDIT.md, 61 findings), finished
 

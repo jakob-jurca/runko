@@ -76,3 +76,15 @@ This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
 ## P4. Phase 0 waits
 - Choice: no function deploy and no push of main while the Supabase project is paused. The live RLS
   test and the check of the main flows cannot run, and the approval was only for "everything passes".
+
+## P5. Redesign: the ridge line
+- The logo is a ridge, so effort is drawn as one: a session as effort over minutes, the season as load over
+  weeks with the runner on it. The drawings are computed from the plan, never decoration.
+- One accent (orange = do this, or done). Phases and session types no longer have their own colours.
+- Warm greys instead of cold zinc. One typeface, Archivo (SIL OFL, self-hosted, 75 KB), condensed for titles.
+  Text on orange is dark: white on orange has too little contrast (about 2.8:1).
+- Bottom nav: Danes, Načrt, Vpiši, Trener, Nastavitve. Replaces Q4 (Plan was reachable only through a card).
+- Today shows the session itself, not a card about it. Past and future weeks are on Načrt, no week arrows.
+- Onboarding: one recent run is enough (three were required, 15 fields); one day a week can be chosen.
+- The race is not counted as training load in the season drawing, so the taper is visible.
+- Health profile in Settings is closed until opened; consent rules are unchanged.
