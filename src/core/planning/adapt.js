@@ -9,6 +9,7 @@
  */
 import { sessionDay, testDay, isKnownKind, HARD_KINDS } from '../sessions.js'
 import { heartRateFor } from '../heart-rate.js'
+import { extendedDay } from './long-extension.js'
 import { restDay, vdotFromRace, pacesFromVdot, predictRaceTime, paceRange, racePaceFrom, formatPace, VDOT_MIN, VDOT_MAX } from '../periodization.js'
 
 const kmOf = (d) => Number(d?.distance_km) || 0
@@ -22,7 +23,9 @@ export const isLibraryDay = (day) => Boolean(day?.kind) && !day.time_based && !F
 export function rebuildDay(day, { kind = day.kind, km = kmOf(day), step = day.step ?? 0, paces, age = null, raceKm = day.race_km ?? null }) {
   const built = sessionDay({ day: day.day, kind, step, km, paces: plain(paces), age, raceKm })
   const { strength_note, cross_note, moved_from, health_break, optional_variety } = day
-  const kept = Object.fromEntries(Object.entries({ strength_note, cross_note, moved_from, health_break, optional_variety }).filter(([, v]) => v !== undefined))
+  // A shortened long run is no longer one that may grow past three hours.
+  const long_option = day.long_option && km === kmOf(day) ? true : undefined
+  const kept = Object.fromEntries(Object.entries({ strength_note, cross_note, moved_from, health_break, optional_variety, long_option }).filter(([, v]) => v !== undefined))
   return { ...built, ...kept }
 }
 
@@ -101,6 +104,7 @@ export function repaceWeeks(rows, { fromWeek, distanceKm, minutes, age = null })
             }
           }
           if (d.kind === 'test') return testDay({ day: d.day, testKm: d.trial_km, totalKm: kmOf(d), paces, age })
+          if (d.extended) return extendedDay(d, kmOf(d), paces, age)
           return isLibraryDay(d) && d.health_break !== 'return' ? rebuildDay(d, { paces, age, raceKm: d.race_km ?? goalKm }) : d
         }),
       },
@@ -111,6 +115,7 @@ export function repaceWeeks(rows, { fromWeek, distanceKm, minutes, age = null })
 /** Heart rates for a stored day built before the runner's age was known. */
 export function withHeartRates(day, { paces, age }) {
   if (!age || day.hr || day.type === 'rest') return day
+  if (day.extended) return extendedDay(day, kmOf(day), paces, age)
   if (isLibraryDay(day)) return rebuildDay(day, { paces, age })
   return { ...day, hr: heartRateFor(age, { paceKey: day.pace_key, intensity: day.intensity }) }
 }

@@ -159,6 +159,44 @@ for (const r of RUNNERS) {
     const first = before.findIndex((w) => longOf(w) === peak)
     if (peak > raceKm) check(id, 'longest run about two weeks out', first < before.length - 1, `week ${before[first].week_number}`)
   }
+  // Nothing new right before the race: the biggest week and the longest run are at
+  // least two weeks behind it, however short the plan is.
+  if (race && weeks.length >= 4) {
+    const size = (w) => (w.unit === 'time' ? 0 : volume(w))
+    const lastWeek = weeks.at(-2)
+    const earlier = weeks.slice(0, -2)
+    if (lastWeek.unit === 'time') {
+      const minutes = (w) => runs(w).reduce((s, d) => s + d.duration_min, 0)
+      const top = (w) => Math.max(0, ...runs(w).map((d) => d.walk_run?.run_min_total ?? 0))
+      check(id, 'week before the race is not the biggest', minutes(lastWeek) < Math.max(...earlier.map(minutes)), minutes(lastWeek))
+      check(id, 'nothing new the week before the race', top(lastWeek) <= Math.max(...earlier.map(top)), top(lastWeek))
+    } else {
+      check(id, 'week before the race is not the biggest', size(lastWeek) < Math.max(...earlier.map(size)), size(lastWeek))
+      check(id, 'no longest run the week before the race', longOf(lastWeek) < Math.max(...earlier.map(longOf)) || longOf(lastWeek) <= 5, longOf(lastWeek))
+    }
+  }
+  // Ten weeks or fewer: the race pace is practised, by whoever may run hard.
+  if (race && weeks.length <= 10 && want.quality === 'full' && want.days > 1) {
+    const n = weeks.slice(0, -1).filter((w) => runs(w).some((d) => ['race_pace', 'long_race'].includes(kindOf(d)))).length
+    check(id, 'race pace in a short plan', n >= Math.min(3, Math.floor(weeks.length / 2)), `${n} weeks`)
+  }
+  // A new runner's year keeps moving: never two months without a longer long run.
+  if (weeks.length >= 40 && raceKm > 15 && ['half-52w-2d-beginner', 'mar-52w-beginner', 'half-zero-52w'].includes(id)) {
+    let best = 0, since = 0, dry = 0
+    const upTo = Math.max(...training.map(longOf))
+    training.forEach((w) => { const v = longOf(w); if (v > best) { best = v; since = 0 } else since++; if (best < upTo - 1) dry = Math.max(dry, since) })
+    check(id, 'the long run never stalls for two months', dry <= 8, `${dry} weeks`)
+  }
+  // BMI 30 and over (Bertelsen 2018, Nielsen 2013): a small first week and small steps.
+  const bmi = r.profile.weight / (r.profile.height_cm / 100) ** 2
+  if (bmi >= 30 && weeks.some((w) => w.phase === 'walk_run')) {
+    const ladder = weeks.filter((w) => w.phase === 'walk_run')
+    const minutes = (w) => runs(w).reduce((s, d) => s + (d.walk_run?.run_min_total ?? 0), 0)
+    const bout = (w) => Math.max(...runs(w).map((d) => d.walk_run?.run_sec ?? 0))
+    check(id, 'at most 25 minutes of running in the first week', minutes(ladder[0]) <= 25, minutes(ladder[0]))
+    check(id, 'bouts grow by two minutes at most until six', ladder.slice(1).every((w, i) => bout(w) > 360 || bout(w) - bout(ladder[i]) <= 120))
+    check(id, 'steps are repeated', new Set(ladder.map(bout)).size <= ladder.length * 0.65, `${new Set(ladder.map(bout)).size} steps in ${ladder.length} weeks`)
+  }
   // Keeping form is one hard session and the long run, not three.
   if (id.startsWith('maintain')) check(id, 'one hard session a week', training.every((w) => runs(w).filter((d) => HARD_KINDS.has(d.kind)).length <= 1))
   // No sentence in the intro sells what the plan does not hold.

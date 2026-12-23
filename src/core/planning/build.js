@@ -17,8 +17,10 @@ import {
   readinessFor, taperFor, longRunDurationCapKm, longRunMaxMinutes, WALK_BASE_30, WALK_BASE_35,
 } from './rules.js'
 import { pickRunDays } from './days.js'
-import { buildTimePlan, buildWalkingPlan } from './build-time.js'
+import { buildTimePlan, buildWalkingPlan, ladderLength } from './build-time.js'
 import { buildSeason, tierOf } from './season.js'
+import { beginnerLadderName } from './progression.js'
+import { markExtensions } from './long-extension.js'
 import { goalModifiers, trialWeeksFor } from './goals.js'
 import { withGoal } from './collect.js'
 import { postRaceClocks } from './intensity.js'
@@ -155,7 +157,7 @@ const endsOnGoalDay = (ctx) => !ctx.hasEvent && ctx.goal.distanceKm > 0 && ctx.g
 
 const beginnerLadder = (ctx) => ({
   runPace: Math.max(ctx.paces.easy, BEGINNER_RUN_PACE),
-  ladder: (ctx.age ?? 0) >= GENTLE_START_AGE ? 'gentle' : 'standard',
+  ladder: beginnerLadderName({ walkBaseWeeks: ctx.limits.walkBaseWeeks ?? 0, gentle: (ctx.age ?? 0) >= GENTLE_START_AGE }),
 })
 
 function completeBeginner(ctx) {
@@ -168,7 +170,8 @@ function completeBeginner(ctx) {
   // "5 km comfortably" means a session that long, non-stop; otherwise 30 min.
   const targetLongMin = ctx.goal.distanceKm ? clamp(round(ctx.goal.distanceKm * runPace), 30, 45) : 30
   const draft = buildTimePlan({
-    totalWeeks: OPEN_GOAL_WEEKS.max, ladder, runDayCount: ctx.runDays.length, available: ctx.runDays,
+    // A heavier runner's ladder is longer (p05: 16-24 weeks), so the plan is too.
+    totalWeeks: OPEN_GOAL_WEEKS.max + (ctx.walkBase ? ctx.walkBase.minutes.length + ladderLength(ladder) - ladderLength('standard') : 0), ladder, runDayCount: ctx.runDays.length, available: ctx.runDays,
     runPace, age: ctx.hrAge, targetLongMin, targetEasyMin: 30, walkBase: ctx.walkBase,
   })
   // Stop the week after the target is first reached: that is the programme.
@@ -402,6 +405,10 @@ export function buildPlan(scenario, inputs, assessment, feasibility, restriction
     intent: w.intent || intentFor(w.phase, w.is_recovery),
     allow_hard: Boolean(w.allow_hard),
   }))
+  weeks = markExtensions(weeks, {
+    raceKm: ctx.goal.distanceKm, hasRace: ctx.hasEvent, longMaxMinutes: ctx.longMaxMinutes, longMaxKm: ctx.longMaxKm,
+    againstAdvice: Boolean(ctx.adopted.against_advice),
+  })
   weeks = addOptionalWork(weeks, { level: ctx.level, age: inputs.age, runDays: ctx.runDays.length })
   // Pick-ups in a goal block are a choice, never a duty.
   if (ctx.goalMods?.strides === 'optional') {

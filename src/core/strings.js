@@ -157,6 +157,14 @@ export const t = {
   // -------------------------------------------------------------------------
   // Dashboard
   // -------------------------------------------------------------------------
+  longRunOffer: {
+    title: 'Te je pri triurnem teku kaj bolelo?',
+    body: (date, n) =>
+      `Tvoj tek (${date}) je trajal tri ure. Če je minil brez bolečin, tudi naslednji dan, ${n === 1 ? 'lahko še en dolgi tek podaljšam' : 'lahko dva dolga teka podaljšam'} ` +
+      'do največ treh ur in pol, z načrtovano hojo. Tako se bolj približaš maratonu, po njih pa bodo noge potrebovale več počitka. Če te je bolelo, načrt ostane pri treh urah.',
+    painFree: 'Nič me ni bolelo',
+    hurt: 'Bolelo me je',
+  },
   dashboard: {
     ringLabel: 'ta teden',
     todayTitle: 'Danes',
@@ -727,6 +735,9 @@ export const t = {
       stretchShort: 'Razdaljo že zmoreš, do tekme pa je malo tednov. Zato načrt predvsem izostri formo, ki jo že imaš.',
       longRunGap: (longKm, raceKm) =>
         `Najdaljši tek pred tekmo bo ${kmSl(longKm)} km, približno ${Math.round((longKm / raceKm) * 100)} % razdalje. Zadnji del tekme bo zato nov: začni počasneje, kot se ti zdi treba, in si dovoli kratke postanke za hojo.`,
+      longRunClock:
+        'Pri tvojem tempu daljši tek pomeni več kot tri ure na nogah, zato ga načrt tam ustavi: utrujenost in tveganje za poškodbo od tam naprej hitro rasteta. ' +
+        'Ko opraviš tek, dolg tri ure, te vprašam, ali te je kaj bolelo. Če te ni, lahko največ dva dolga teka podaljšam do treh ur in pol, z načrtovano hojo.',
       pacesGuess: (fromTarget, tested) =>
         `${fromTarget ? 'Tempe sem izračunal iz tvojega ciljnega časa, ker še ni vpisanih tekov.' : 'Tvojih hitrosti še ne poznam, zato so tempi samo izhodišče.'} ` +
         `Če se ti zdijo prehitri ali prepočasni, teci po občutku${tested ? '; po prvem preizkusu se popravijo sami' : ''}.`,

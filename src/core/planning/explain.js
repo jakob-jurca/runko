@@ -97,7 +97,9 @@ function longRunNotice(plan, goal) {
   const runs = plan.weeks.flatMap((w) => w.days.filter((d) => !['rest', 'race'].includes(d.type)))
   const longest = Math.max(0, ...runs.map((d) => Number(d.distance_km) || 0))
   if (km <= 15 || !longest || longest >= km * (km > 30 ? 0.65 : 0.72)) return []
-  return [{ id: 'long_run_share', text: P.intro.longRunGap(longest, km), rule: 'DECISIONS P7' }]
+  // Held short by the three-hour limit: say so, and what may still change it.
+  const grows = runs.some((d) => d.long_option)
+  return [{ id: 'long_run_share', text: P.intro.longRunGap(longest, km) + (grows ? ` ${P.intro.longRunClock}` : ''), rule: 'DECISIONS P7' }]
 }
 
 /** Paces without a single logged run behind them are a starting point, and are called that. */

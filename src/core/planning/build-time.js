@@ -53,6 +53,52 @@ export const LADDERS = {
     { repeats: 2, run: 600, walk: 60 },
     { continuous: 20 },
   ],
+  // BMI 30-34.9 (p05 section 5, r10-14): 30-second bouts, about 15 minutes of
+  // running in the whole first week, every step from the third on done for two
+  // weeks, and never more than two minutes added to a bout until the last few.
+  // Bertelsen 2018 (RCT, BMI 30-35): 3 km in week one instead of 6, 10.5% vs
+  // 26.8% injured. Nielsen 2013: BMI over 30 means more injuries in beginners.
+  heavy: [
+    { repeats: 10, run: 30, walk: 90 },
+    { repeats: 9, run: 45, walk: 90 },
+    { repeats: 8, run: 60, walk: 90 },
+    { repeats: 8, run: 60, walk: 90 },
+    { repeats: 7, run: 90, walk: 90 },
+    { repeats: 7, run: 90, walk: 90 },
+    { repeats: 6, run: 120, walk: 90 },
+    { repeats: 6, run: 120, walk: 90 },
+    { repeats: 5, run: 180, walk: 90 },
+    { repeats: 5, run: 180, walk: 90 },
+    { repeats: 4, run: 240, walk: 90 },
+    { repeats: 4, run: 240, walk: 90 },
+    { repeats: 3, run: 360, walk: 90 },
+    { repeats: 3, run: 360, walk: 90 },
+    { repeats: 2, run: 570, walk: 90 },
+    { continuous: 20 },
+  ],
+  // BMI 35-39.9: 15-second bouts first (Galloway 2016), then the same road.
+  heavier: [
+    { repeats: 17, run: 15, walk: 45 },
+    { repeats: 17, run: 20, walk: 40 },
+    { repeats: 12, run: 30, walk: 60 },
+    { repeats: 12, run: 30, walk: 60 },
+    { repeats: 9, run: 45, walk: 75 },
+    { repeats: 9, run: 45, walk: 75 },
+    { repeats: 8, run: 60, walk: 75 },
+    { repeats: 8, run: 60, walk: 75 },
+    { repeats: 7, run: 90, walk: 90 },
+    { repeats: 7, run: 90, walk: 90 },
+    { repeats: 6, run: 120, walk: 90 },
+    { repeats: 6, run: 120, walk: 90 },
+    { repeats: 5, run: 180, walk: 90 },
+    { repeats: 5, run: 180, walk: 90 },
+    { repeats: 4, run: 240, walk: 90 },
+    { repeats: 4, run: 240, walk: 90 },
+    { repeats: 3, run: 360, walk: 90 },
+    { repeats: 3, run: 360, walk: 90 },
+    { repeats: 2, run: 570, walk: 90 },
+    { continuous: 20 },
+  ],
   // Goom 2019 postpartum table (p03 section 2.8), three sessions a week:
   // 8 x 1 / 1.5, 6 x 1.5 / 2, then on to 20 minutes non-stop. Weeks 3 and 6
   // of the research table (5 x 2 + 1 x 3 = 13 run minutes; 2 x 8 = 16) are
@@ -256,6 +302,8 @@ function buildTimeCore({
   for (let i = 0; i < totalWeeks; i++) {
     const isRaceWeek = Boolean(race) && i === totalWeeks - 1
     const onLadder = i < steps.length && !steps[i].continuous
+    // The week before the event nothing is new and nothing is the longest.
+    const easeIn = Boolean(race) && i === totalWeeks - 2 && i > 0
     let days
     let phase
     let isRecovery = false
@@ -278,22 +326,26 @@ function buildTimeCore({
     } else if (onLadder) {
       // On the walk-run ladder: time stays put, the running share climbs.
       phase = ladderPhase
-      lastRung = steps[i]
+      const prior = lastRung
+      lastRung = easeIn ? steps[i - 1] : steps[i]
+      const fewer = (rung) => ({ ...rung, repeats: Math.max(2, Math.round(rung.repeats * 0.75)) })
+      const again = i > 0 && prior.run === lastRung.run && prior.walk === lastRung.walk
       // Three sessions, three jobs: learn the new step, repeat the one you
       // already know, then do the new step again, this time with confidence.
-      const known = i > 0 ? steps[i - 1] : { ...steps[0], repeats: Math.max(2, Math.round(steps[0].repeats * 0.75)) }
+      // A step done for a second week: the one in the middle is simply shorter.
+      const known = i === 0 ? fewer(lastRung) : again ? { ...lastRung, repeats: lastRung.repeats - 1 } : steps[i - 1]
       days = DAYS.map((day) => {
         const n = runDays.indexOf(day)
         if (n === -1) return rest(day)
         const last = n === runDays.length - 1
         const role = last ? 'confirm' : n % 2 === 1 || runDays.length === 2 ? 'repeat' : 'learn'
-        return named(sessionDay({ day, rung: role === 'repeat' ? known : lastRung, age, runPace }), `walk_run_${role}`)
+        return named(sessionDay({ day, rung: role === 'repeat' ? known : easeIn && last ? fewer(lastRung) : lastRung, age, runPace }), `walk_run_${role}`)
       })
     } else {
       phase = 'base'
       const sessions = runDays.length
       continuousWeeks++
-      isRecovery = continuousWeeks > 1 && continuousWeeks % SAFE.recoveryEvery === 0
+      isRecovery = continuousWeeks > 1 && (easeIn || (continuousWeeks % SAFE.recoveryEvery === 0 && !(race && i === totalWeeks - 3)))
       let easy = easyMin
       let long = longMin
       if (continuousWeeks === 1) {

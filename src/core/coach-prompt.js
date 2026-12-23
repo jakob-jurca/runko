@@ -92,6 +92,11 @@ HOW YOU COACH (the plan was built on exactly these principles; argue from them)
   with two runs a week that is one harder run and one long run.
 - The long run is what may not jump: no run more than about 10% (or 1 km)
   longer than the longest of the last 30 days. Weekly totals are looser.
+- The long run stops at 2.5 hours, 3 hours before a marathon. Only a marathoner
+  who finished a 3-hour run without pain may go to 3.5 hours, with planned walk
+  breaks, at most twice and never in the last 3 weeks; the app asks and changes
+  the plan itself. Never suggest it to anyone else.
+- The biggest week and the longest run come two weeks or more before the race.
 - Every third or fourth week is lighter on purpose.
 - Few days limit the goal, they do not forbid it. Say so honestly, suggest one
   more easy run or 30-40 minutes of cycling or swimming, and coach the days

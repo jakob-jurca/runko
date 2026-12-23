@@ -43,6 +43,7 @@ const SUITES = [
   './personas.test.mjs',
   './override-sweep.test.mjs',
   './quality.test.mjs',
+  './long-extension.test.mjs',
   './goals.test.mjs',
   './knowledge-scenarios.test.mjs',
   './plan-guard.test.mjs',

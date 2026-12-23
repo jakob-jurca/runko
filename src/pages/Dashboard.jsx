@@ -14,12 +14,14 @@ import {
 import { weekdayDateSl, weekdayLongSl, fullDateSl } from '../core/dates'
 import { plannedWorkoutRow } from '../core/logging'
 import { motivationalMessage } from '../core/ai'
-import { adaptCurrentWeekIfNeeded, getHydratedPlans, moveSessionInWeek } from '../core/plan'
+import { adaptCurrentWeekIfNeeded, answerLongRunOffer, getHydratedPlans, moveSessionInWeek } from '../core/plan'
+import { extensionOffer } from '../core/planning/long-extension.js'
 import { moveTargets } from '../core/planning/move.js'
 import { journey, daysBetween } from '../core/journey'
 import { trialDaysLeft, isTrial, planBuildNote } from '../core/subscription'
 import { SeasonRidge } from '../components/Ridge'
 import { HealthBreakButton, HealthBreakNotice } from '../components/HealthBreak'
+import LongRunOffer from '../components/LongRunOffer'
 import WeeklyReview from '../components/WeeklyReview'
 import WorkoutCard, { SessionBody, sessionSize } from '../components/WorkoutCard'
 import { GoalProgressCard, BlockEndCard, RaceEndCard } from '../components/GoalProgress'
@@ -202,6 +204,8 @@ export default function Dashboard() {
   const planStart = plans.length ? weekStartISO(plans, plans[0].week_number) : null
   const planRuns = planStart ? workouts.filter((w) => w.date >= planStart && Number(w.distance) > 0) : []
   const planKm = Math.round(planRuns.reduce((n, w) => n + Number(w.distance), 0) * 10) / 10
+  // A three-hour run is behind them: may the last long runs of a marathon plan go further?
+  const longOffer = planEnded ? null : extensionOffer({ plans, workouts, currentWeek, planStart, resting: Boolean(healthBreak) })
   const nextAfterRace = (choice) => {
     // Easy recovery: a 4-week habit block at the lowest level.
     const extra = choice === 'recover' ? 'next=switch&main=navada&weeks=4&level=1' : `next=${choice}`
@@ -311,6 +315,7 @@ export default function Dashboard() {
               </section>
             )}
 
+            {longOffer && <LongRunOffer offer={longOffer} onAnswer={async (painFree) => setPlans(await answerLongRunOffer(profile, { weeks: longOffer.weeks, painFree }))} />}
             {logError && <Notice tone="error" icon={WarningCircle}>{logError}</Notice>}
             {planEnded && progress && !showBlockEnd && <Notice tone="warn" icon={Info}>{t.dashboard.planEnded}</Notice>}
             {/* Stays for as long as this plan does: it was built against the coach's advice. */}

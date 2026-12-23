@@ -16,7 +16,14 @@ import {
 } from './rules.js'
 
 /** Weeks of walk-run before a complete beginner runs 20 minutes non-stop. */
-export const WALK_RUN_WEEKS = { standard: 8, gentle: 10 }
+export const WALK_RUN_WEEKS = { standard: 8, gentle: 10, heavy: 16, heavier: 20 }
+
+/**
+ * Which walk-run ladder a new runner climbs. The walking weeks in front of it
+ * (limits.js, p05 r8-9) are only there for BMI 30 and over: three or six.
+ */
+export const beginnerLadderName = ({ walkBaseWeeks = 0, gentle = false } = {}) =>
+  walkBaseWeeks >= 6 ? 'heavier' : walkBaseWeeks > 0 ? 'heavy' : gentle ? 'gentle' : 'standard'
 
 /**
  * Where a complete beginner stands once the walk-run ladder is done: three
@@ -107,7 +114,7 @@ export function weeksNeeded({
   // Someone who does not run yet climbs the walk-run ladder first.
   const fromZero = assessment.band === 'none'
   const walkBase = fromZero ? L.walkBaseWeeks ?? 0 : 0
-  const ladder = fromZero ? WALK_RUN_WEEKS[gentle ? 'gentle' : 'standard'] + walkBase : 0
+  const ladder = fromZero ? WALK_RUN_WEEKS[beginnerLadderName({ walkBaseWeeks: walkBase, gentle })] + walkBase : 0
   const start = fromZero
     ? AFTER_WALK_RUN
     : {

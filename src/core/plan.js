@@ -27,6 +27,7 @@ import { runPlanningPipeline } from './planning/index.js'
 import { withNotices } from './planning/explain.js'
 import { enforceWeekRules, isAdaptable } from './planning/guard.js'
 import { moveSession, moveTargets } from './planning/move.js'
+import { answerExtension } from './planning/long-extension.js'
 import { easeWeek, repaceWeeks, withHeartRates } from './planning/adapt.js'
 import { cleanText } from './plan-words.js'
 import { t } from './strings.js'
@@ -475,6 +476,18 @@ export async function applyTestResult(profile, plans, workout) {
   if (!result) return null
   await savePlanWeeks(profile.id, result.changed)
   return { vdot: result.vdot, before: result.before, faster: result.vdot > result.before }
+}
+
+/**
+ * The runner's answer after a three-hour run (planning/long-extension.js).
+ * Works on the stored weeks; returns every plan row with the changed ones in place.
+ */
+export async function answerLongRunOffer(profile, { weeks, painFree }) {
+  const rows = await getPlans(profile.id, { fresh: true })
+  const changed = answerExtension(rows, { weeks, painFree, age: profile.age })
+  if (changed.length) await savePlanWeeks(profile.id, changed)
+  const byWeek = new Map(changed.map((c) => [c.week_number, c.plan_json]))
+  return hydratePlans(rows.map((r) => (byWeek.has(r.week_number) ? { ...r, plan_json: byWeek.get(r.week_number) } : r)), profile)
 }
 
 const isHabitGoal = (plans) => plans?.[0]?.plan_json?.goal_plan?.main === 'navada'

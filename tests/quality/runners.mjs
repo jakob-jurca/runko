@@ -205,7 +205,9 @@ export const RUNNERS = [
   runner('return-16w-10k', 'Vrnitev po 3 mesecih premora, 10 km čez 16 tednov, 4 dni',
     { age: 41, fitness_level: 'intermediate', experience_months: 72, weekly_volume_km: 12, longest_run_km: 5, days_per_week: 4, break_days: 90, coach_notes: 'Tri mesece nisem tekel, zdaj se vračam.', ...race(10, 16) },
     'Easy only for the return weeks, strides next, then hills and tempo; the old level comes back faster than it was built but tendons set the pace.',
-    { weeks: 16, days: 4, peakLong: [10, 14], blocks: 3, kinds: 5, quality: 'full', race: true }),
+    // Was [10, 14]. The owner's later rule (no new longest run in the last two weeks) leaves 9 km, and
+    // that is enough for a first 10 km back: Higdon's Novice 10K stops at 8.9 km.
+    { weeks: 16, days: 4, peakLong: [9, 14], blocks: 3, kinds: 5, quality: 'full', race: true }),
   runner('teen-16-10k', '16 let, 10 km, 4 dni',
     { age: 16, fitness_level: 'intermediate', experience_months: 24, weekly_volume_km: 22, longest_run_km: 8, days_per_week: 4, ...race(10, 12) },
     'Variety and speed skills over volume: hills, strides, fartlek; long run at most 75 minutes; week at most 45 km.',

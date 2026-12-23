@@ -216,7 +216,9 @@ const KINDS = {
     type: 'tempo', paceKey: 'goal', intensity: 'hard',
     build: (o) => {
       const goal = o.paces.goal ?? o.paces.threshold
-      const p = pick(raceSets(o.raceKm), o.step, o.km, ([n, k, off]) => ({ hard: n * k, main: n * k + ((n - 1) * off) / 60 / (o.paces.easy * JOG) }), 0.75)
+      const size = ([n, k, off]) => ({ hard: n * k, main: n * k + ((n - 1) * off) / 60 / (o.paces.easy * JOG) })
+      // Too short for the first set of the ladder: two kilometres still teach the pace.
+      const p = pick(raceSets(o.raceKm), o.step, o.km, size, 0.75) ?? pick([[2, 1, 120]], 0, o.km, size)
       if (!p) return null
       const [n, k, off] = p.set
       const pace = paceRange(goal, 'goal').label
@@ -241,6 +243,8 @@ const KINDS = {
   },
   long: { type: 'long' },
   long_walk: { type: 'long' },
+  // Past three hours, only after a pain-free three-hour run (planning/long-extension.js).
+  long_walk_max: { type: 'long' },
   long_rolling: { type: 'long' },
   milestone: {
     type: 'long', variant: 'milestone',

@@ -166,6 +166,12 @@ export const SESSION_TEXT = {
     how: 'Že od začetka na vsakih 5 do 8 minut teka hodi 1 minuto. Med hojo pij in kaj pojej, kot boš na tekmi.',
     why: 'Hoja od prvega kilometra varčuje z nogami. Ritem, ki ga boš imel na tekmi, naj bo že domač.',
   },
+  long_walk_max: {
+    title: 'Najdaljši tek s hojo',
+    purpose: 'zadnje ure maratona',
+    how: 'Od prve minute izmenjuj 5 minut teka in 1 minuto hoje. Po treh urah in pol končaj, tudi če kilometrov še ni dovolj. Če se pojavi bolečina, končaj takoj.',
+    why: 'Na maratonu boš na nogah precej dlje kot tri ure. Z načrtovano hojo se temu približaš, ne da bi se preveč izčrpal.',
+  },
   long_steady: {
     title: 'Dolgi tek z zmernim zaključkom',
     purpose: 'tempo na utrujenih nogah',

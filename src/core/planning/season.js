@@ -362,7 +362,8 @@ export function buildSeason(o) {
   }
   // A half marathon asks for time on the feet, not for a distance: about two hours
   // before the last step, which is 16-17 km for slow runners (Higdon's novices: 16 km).
-  if (o.mode === 'race' && group === 'half') target.long = Math.min(target.long, Math.max(16, Math.round(120 / o.paces.easy)))
+  // With most of a year to get there a slow runner may add a quarter of an hour.
+  if (o.mode === 'race' && group === 'half') target.long = Math.min(target.long, Math.max(16, Math.round((total >= 36 ? 135 : 120) / o.paces.easy)))
   // One run a week has nothing beside it: half a kilometre a week is plenty.
   if (o.runDays.length === 1) target.long = Math.min(target.long, Math.round(startLong + 0.5 * loading))
   // From 50 on the peak is a little lower, the lighter weeks do the rest.
@@ -380,7 +381,10 @@ export function buildSeason(o) {
   // ordinary coaching pace to a "standing" long run, holds there in waves while
   // the cycles change what the hard day does, and the race block adds the rest
   // (DECISIONS.md P6; Higdon HM3: 10 to 16 km in 11 weeks; his base plan holds).
-  const standing = STANDING_LONG[group ?? '10']
+  // Whoever starts below 40% of the peak has further to go and climbs more slowly: no plateau, every cycle
+  // goes on where the last one stopped, up to nine tenths of the peak (DECISIONS.md P8).
+  const slowClimb = lead >= 16 && startLong <= 0.4 * target.long && o.raceKm > 15 && o.runDays.length > 1
+  const standing = slowClimb ? 0.9 : STANDING_LONG[group ?? '10']
   const mid = lead && o.mode === 'race'
     ? {
         long: Math.max(startLong, Math.min(target.long, Math.max(standing * target.long, lerp(startLong, target.long, 0.5)))),
@@ -391,14 +395,16 @@ export function buildSeason(o) {
   const end = total - taperWeeks // first taper week
   // A one-week taper is short: the week before it is already lighter, so the
   // longest run is about two weeks out (taperFor: preTaperLong).
-  const easeWeek = ends && taperWeeks === 1 && o.taper?.preTaperLong && end >= 3 && !plan[end - 1].recovery && !plan[end - 2].recovery ? end - 1 : -1
+  // Always: a new longest run or the biggest week a week before the race brings
+  // nothing that race day could still use, only tired legs (Bosquet 2007).
+  const easeWeek = ends && taperWeeks === 1 && end >= 2 && !plan[end - 1].recovery ? end - 1 : -1
   const lastLoading = plan.reduce((m, w, i) => (i < end && !w.recovery && i !== easeWeek ? i : m), 0)
   const trend = (i, key, from) => {
     const to = target[key]
     if (o.mode === 'maintain') return to
     if (mid && i < lead) {
       const evenly = lerp(from, mid[key], (i / Math.max(1, lead - 1)) ** 0.85)
-      if (o.runDays.length === 1) return evenly // the run itself changes, not its length
+      if (o.runDays.length === 1 || slowClimb) return evenly // one run: the run itself changes, not its length
       const done = plan.slice(0, i).filter((w) => !w.recovery && w.phase !== 'return').length
       const climb = key === 'long' ? from + LONG_CLIMB_KM * pace * done : from * (1 + WEEK_CLIMB * pace) ** done
       // With months to spare every cycle stands a step higher than the one
@@ -406,8 +412,11 @@ export function buildSeason(o) {
       const rise = lead >= 16 ? (key === 'long' ? [0.9, 1.13] : [0.93, 1.06]) : [0.95, 1]
       return Math.max(Math.min(evenly, mid[key]), Math.min(climb, to * 0.94, mid[key] * lerp(...rise, i / Math.max(1, lead - 1))))
     }
-    if (mid) return lerp(mid[key], to, (i - lead + 1) / Math.max(1, lastLoading - lead + 1))
-    return lerp(from, to, i / Math.max(1, lastLoading))
+    // A marathon long run held short by the clock gets there early and comes back
+    // there several times: the only way left to practise the last hours.
+    const soon = key === 'long' && marathon && to < 28 && o.mode === 'race' ? 0.6 : 1
+    if (mid) return lerp(mid[key], to, (i - lead + 1) / Math.max(1, (lastLoading - lead + 1) * soon))
+    return lerp(from, to, i / Math.max(1, lastLoading * soon))
   }
   // Waves: each loading rhythm starts a little under the line and ends on it.
   const wave = (i) => {
@@ -446,6 +455,10 @@ export function buildSeason(o) {
     return n
   }
   const last = {} // the step each workout was last run at
+  // Up to ten weeks to the race: goal pace every other loading week from the
+  // second on, for whoever may run hard at all (specific work first; docs/PLAN-QUALITY.md).
+  const short = o.mode === 'race' && total <= 10 && ends && tier !== 'beginner' && o.runDays.length > 1 && !(qualityFrom > 0)
+  let lastRacePace = -1
   const make = (day, kind, distance, weekKm, opts = {}) => {
     const spec = { day, kind, km: distance, step: opts.step ?? step(kind), paces: o.paces, age: o.hrAge, raceKm: o.raceKm, runs: o.runDays.length }
     let d = buildSession(spec, weekKm)
@@ -514,9 +527,8 @@ export function buildSeason(o) {
       long = Math.round(lineLong * (marathon && i >= lead && lineLong > 18 && !behind ? (bigLong.has(i) && i !== afterHalf ? 1 : 0.72) : swing))
       week = Math.round(lineWeek * (o.mode === 'maintain' ? [1, 0.96, 0.98][i % 3] : wave(i)))
       if (i === easeWeek) {
-        // Whoever has not covered the race distance yet uses this week for it.
-        if (peakLong >= o.raceKm) long = Math.min(long, Math.round(peakLong * o.taper.preTaperLong), Math.max(3, longs.at(-1) - 1))
-        if (peakLong >= o.raceKm && total >= 6) week = Math.round(Math.min(week, volumes.at(-1) ?? week) * 0.82)
+        long = Math.min(long, Math.round(peakLong * (o.taper.preTaperLong ?? 0.8)), Math.max(3, longs.at(-1) - 1))
+        week = Math.round(Math.min(week, volumes.at(-1) ?? week) * 0.82)
       }
     }
     long = clamp(Math.min(long, longLimit), Math.min(3, longLimit), Infinity)
@@ -557,6 +569,8 @@ export function buildSeason(o) {
     ]
     const wanted = twoRuns ? Math.min(week - long, Math.max(easyMin, Math.round(lineRef * (w.recovery ? 0.5 : lerp(0.78, 0.62, (lineRef - 6) / 10))))) : week - long
     const sizes = share(Math.max(wanted, items.length * easyMin), items)
+    // Little time to the race: the run at goal pace gets the kilometre, not the second hard one.
+    if (short && i > 2 && i !== easeWeek && hardOk && !w.recovery && roles.quality.length > 1 && sizes[1] >= 6 && sizes[0] === sizes[1]) { sizes[0]++; sizes[1]-- }
     const weekKm = long + sizes.reduce((a, b) => a + b, 0)
 
     // -- sessions ----------------------------------------------------------------------
@@ -601,9 +615,11 @@ export function buildSeason(o) {
       // Race pace in the long run already is the week's second hard session.
       else if (q === 1 && lk === 'long_race') kind = 'strides'
       else kind = next(`q${q}:${w.phase}`, q === 0 ? theme.a : theme.b)
+      if (short && q === 0 && hardOk && !w.recovery && !taper && !swap && lk !== 'long_race' && i > 0 && (i === easeWeek || i - lastRacePace >= 2)) kind = 'race_pace'
       const others = taper && HARD_KINDS.has(kind) ? ['sharpen'] : HARD_KINDS.has(kind) ? [...(roles.quality.length === 1 ? theme.single : q === 0 ? theme.a : theme.b), 'tempo', 'fartlek', 'hills', 'vo2'].filter((k) => k !== kind && ![...out.values()].some((d) => d.kind === k)) : []
       const twice = [...out.values()].some((d) => d.kind === kind) && others.length
-      out.set(day, makeQuality(day, twice ? others : [kind, ...others], dist, weekKm, kind === 'race_pace' && taper ? { step: clamp((steps.race_pace ?? 2) - 2, 0, marathon ? 3 : 1) } : {}))
+      out.set(day, makeQuality(day, twice ? others : [kind, ...others], dist, weekKm, kind === 'race_pace' && (taper || i === easeWeek) ? { step: clamp((steps.race_pace ?? 2) - 2, 0, marathon ? 3 : 1) } : {}))
+      if (['race_pace', 'long_race'].includes(out.get(day).kind) || lk === 'long_race') lastRacePace = i
     })
     // One hard thing too many: a steady finish does not follow two quality days.
     if (hardLong && roles.quality.length >= 2 && (o.age ?? 0) >= 45) {
