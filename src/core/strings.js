@@ -721,10 +721,16 @@ export const t = {
         `${km ? `priprave na ${raceSl(km)}` : 'teka brez tekme in brez pritiska'}.`,
       feasible: 'Časa je dovolj in cilj je dosegljiv brez bližnjic.',
       stretchDays: 'Časa imaš dovolj in cilj je dosegljiv, omejuje te le število tekov na teden.',
+      stretchShort: 'Razdaljo že zmoreš, do tekme pa je malo tednov. Zato načrt ne nabira kilometrov, ampak izostri formo, ki jo že imaš.',
+      longRunGap: (longKm, raceKm) =>
+        `Najdaljši tek pred tekmo bo ${kmSl(longKm)} km, približno ${Math.round((longKm / raceKm) * 100)} % razdalje. Zadnji del tekme bo zato nov: začni počasneje, kot se ti zdi treba, in si dovoli kratke postanke za hojo.`,
+      pacesGuess: (fromTarget, tested) =>
+        `${fromTarget ? 'Tempe sem izračunal iz tvojega ciljnega časa, ker še ni vpisanih tekov.' : 'Tvojih hitrosti še ne poznam, zato so tempi samo izhodišče.'} ` +
+        `Če se ti zdijo prehitri ali prepočasni, teci po občutku${tested ? '; po prvem preizkusu se popravijo sami' : ''}.`,
       stretch: (fallback) =>
         `Cilj je izziv: dosegljiv je, a brez rezerve. Če bo šlo težje, je dober rezervni cilj tudi ${fallback}.`,
       unsafe: (original, adopted) =>
-        `Tvoj prvotni cilj (${original}) v tem času ni varen: srce in pljuča bi zmogla, kite in kosti pa potrebujejo več časa. ` +
+        `Tvoj prvotni cilj (${original}) v tem času ni varen: mišice, kite in kosti se na toliko teka ne navadijo tako hitro. ` +
         `Zato je načrt zgrajen za ${adopted}.`,
       unsafeDays: (days, original, adopted) =>
         `${['', 'En tek', 'Dva teka', 'Trije teki', 'Štirje teki'][days] ?? `${days} tekov`} na teden za tvoj cilj (${original}) ` +
@@ -732,7 +738,7 @@ export const t = {
       otherOption: (option) => `Druga varna možnost: ${option}.`,
       // A plan built against advice (the runner confirmed the risk).
       againstAdvice: (goal) =>
-        `Tvoj cilj (${goal}) v tem času ni varen: srce in pljuča bi zmogla, kite in kosti pa potrebujejo več časa. ` +
+        `Tvoj cilj (${goal}) v tem času ni varen: mišice, kite in kosti se na toliko teka ne navadijo tako hitro. ` +
         'Na tvojo željo je načrt vseeno zgrajen zanj, a ne prehiteva: obseg in dolgi tek rasteta le toliko, kolikor je varno. ' +
         'To je najboljša varna priprava v času, ki ga imaš, ne pa popolna pripravljenost.',
       longRunShort: (longKm, raceKm, pct) =>
@@ -749,8 +755,8 @@ approach: {
         complete_beginner: 'Najprej pride rednost, šele potem hitrost. Med teki je vedno vsaj dan počitka.',
         beginner_with_deadline: 'Edini cilj je, da zdravo prideš do konca. Tempo ni pomemben, hoja na tekmi pa je del načrta.',
         recreational: 'Večina teka je lahkotna, raznolikost pa prinesejo kratki pospeški in razgibane poti.',
-        short_race: 'Dolgi tek skrbi za osnovo, med tednom pa s klanci, pragovnimi odseki in intervali gradiš tekmovalni tempo.',
-        long_race: 'Temelj je dolgi tek, ki raste počasi. Med tednom gradiš moč in hitrost, proti koncu pa vadiš tempo tekme.',
+        short_race: 'Dolgi tek skrbi za osnovo, s klanci, pragovnimi odseki in intervali pa gradiš tekmovalni tempo.',
+        long_race: 'Temelj je dolgi tek, ki raste počasi. Ob njem gradiš moč in hitrost, proti koncu pa vadiš tempo tekme.',
         returning: 'Začneš precej pod nekdanjo ravnjo. Če se oglasi bolečina, narediš korak nazaj.',
         maintenance: 'Obseg ostaja enak, menjajo se le vrste treningov, ena zahtevnejša vadba na teden pa ohranja ostrino.',
       },

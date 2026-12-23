@@ -28,6 +28,7 @@ export const LINES = {
   metres: (n, m, pace, restM) => `${reps(n, `${m} m`)} pri ${pace}, vmes ${restM} m počasnega teka`,
   km: (n, km, pace, restSec) => `${reps(n, kmText(km))} pri ${pace}, vmes ${clockSl(restSec)} počasnega teka`,
   steady: (km, pace) => `${kmText(km)} pri ${pace}`,
+  bestEffort: (km, pace) => `${kmText(km)} enakomerno, kolikor zmoreš; začni pri ${pace}`,
   minutes: (min, pace) => `${min} min pri ${pace}`,
   uphill: (n, sec) => `${reps(n, clockSl(sec))} v klanec, močno, a nadzorovano; dol počasi`,
   sprintsUp: (n, sec) => `${reps(n, clockSl(sec))} hitro v strm klanec, dol hodiš`,
@@ -159,6 +160,12 @@ export const SESSION_TEXT = {
     how: 'Večji del zelo lahkotno, zadnje minute malo hitreje. Na koncu naj ti ostane še nekaj moči.',
     why: 'Navadiš se, da na koncu pospešiš namesto da popustiš.',
   },
+  long_walk: {
+    title: 'Dolgi tek s hojo',
+    purpose: 'vaja za dan tekme',
+    how: 'Že od začetka na vsakih 5 do 8 minut teka hodi 1 minuto. Med hojo pij in kaj pojej, kot boš na tekmi.',
+    why: 'Hoja od prvega kilometra varčuje z nogami. Ritem, ki ga boš imel na tekmi, naj bo že domač.',
+  },
   long_steady: {
     title: 'Dolgi tek z zmernim zaključkom',
     purpose: 'tempo na utrujenih nogah',
@@ -180,13 +187,14 @@ export const SESSION_TEXT = {
   test: {
     title: 'Preizkus',
     purpose: 'pokaže, kje si',
-    how: 'Dobro se ogrej, nato teci enakomerno in odločno. Prvi kilometer naj bo zadržan. Lahko je tudi lokalna tekma.',
+    how: 'Dobro se ogrej. Tempo na kartici velja le za prvi kilometer, naprej teci po občutku: enakomerno in tako hitro, kot zmoreš do konca. Lahko je tudi lokalna tekma.',
     why: 'Čas pove, kaj je prinesel zadnji blok. Ko ga vpišeš, se po njem uravnajo tempi v preostanku načrta.',
   },
   goal_day: {
     title: 'Tvoj dan',
     purpose: 'cilj tega načrta',
     how: 'Izberi svojo najljubšo pot, začni mirno in uživaj. Čas je le spomin na dan.',
+    howFast: 'Ogrej se in prvo tretjino teci zadržano. Nato drži enakomeren tempo, zadnja dva kilometra pa daj, kar je ostalo.',
     why: 'Načrt brez datuma tekme si vseeno zasluži pravi konec.',
   },
   walk: {

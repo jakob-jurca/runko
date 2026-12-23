@@ -17,7 +17,7 @@
  * Pure. See ./README.md for the core rules.
  */
 import { heartRateFor } from './heart-rate.js'
-import { paceRange, formatPace, durationRange, PACE_LABELS } from './periodization.js'
+import { paceRange, formatPace, durationRange, racePaceFrom, PACE_LABELS } from './periodization.js'
 import { SESSION_TEXT, LABELS, LINES, milestoneTitle, testTitle, goalDayTitle, longRaceNote } from './session-text.js'
 
 const r1 = (n) => Math.round(n * 10) / 10
@@ -29,7 +29,7 @@ const JOG = 1.25
 /** Main sets by step, easiest first. */
 const LADDER = {
   // [reps, seconds hard, seconds easy]
-  cruise: [[3, 300, 90], [3, 360, 90], [4, 360, 90], [3, 480, 120], [4, 420, 90], [4, 480, 120], [3, 600, 120], [4, 600, 120], [3, 900, 180]],
+  cruise: [[3, 300, 90], [3, 360, 90], [4, 360, 90], [3, 480, 120], [4, 420, 90], [3, 600, 120], [4, 480, 120], [4, 600, 120], [3, 900, 180]],
   vo2: [[5, 120, 120], [6, 120, 120], [5, 180, 150], [6, 180, 150], [5, 240, 180], [6, 240, 180], [5, 300, 180]],
   fartlek: [[8, 60, 60], [10, 60, 60], [6, 120, 90], [12, 60, 60], [7, 120, 90], [5, 180, 90], [8, 120, 60]],
   hills: [[6, 30, 90], [8, 30, 90], [6, 45, 105], [8, 45, 105], [6, 60, 120], [8, 60, 120], [6, 90, 150], [8, 90, 150]],
@@ -240,6 +240,7 @@ const KINDS = {
     },
   },
   long: { type: 'long' },
+  long_walk: { type: 'long' },
   long_rolling: { type: 'long' },
   milestone: {
     type: 'long', variant: 'milestone',
@@ -255,7 +256,7 @@ const KINDS = {
   long_steady: {
     type: 'long', variant: 'progression', intensity: 'moderate',
     build: (o) => {
-      const part = clamp(2 + o.step, 2, Math.floor(o.km * 0.3))
+      const part = clamp(2 + o.step, 2, Math.max(2, Math.floor(o.km * 0.35)))
       return { hard: part, segments: lastPart({ ...o, part, text: LINES.steady(part, speedText(o.paces, 'marathon')), paceKey: 'marathon', paceMin: o.paces.marathon, hrKey: 'marathon' }) }
     },
   },
@@ -266,7 +267,7 @@ const KINDS = {
       const marathon = (o.raceKm || 0) >= 40
       const part = marathon
         ? clamp(6 + 2 * o.step, 6, Math.min(Math.floor(o.km * 0.55), Math.floor(110 / goal)))
-        : clamp(3 + o.step, 3, Math.min(8, Math.floor(o.km * 0.4)))
+        : clamp(4 + Math.round(1.5 * o.step), 3, Math.min(8, Math.floor(o.km * 0.4)))
       return {
         hard: part, mp_km: part, note: longRaceNote(part),
         segments: lastPart({ ...o, part, text: LINES.steady(part, paceRange(goal, 'goal').label), paceKey: 'goal', paceMin: goal, hrKey: raceZoneKey(o.raceKm) }),
@@ -334,29 +335,31 @@ export function sessionDay({ day, kind, step = 0, km, paces, age = null, raceKm 
 
 /**
  * A test over 5 or 10 km (a local race does just as well), or the day a plan
- * without a race date ends on. Run between threshold and interval effort.
+ * without a race date ends on. The pace is today's race pace over the distance,
+ * a guide for the first kilometre: a test is run by effort.
  */
-export function testDay({ day, testKm, totalKm, paces, age = null, goalDay = false }) {
+export function testDay({ day, testKm, totalKm, paces, age = null, goalDay = false, goalPace = false }) {
   const km = Math.max(Math.round(testKm), Math.round(totalKm))
   const extra = km - Math.round(testKm)
-  const pace = goalDay ? paces.easy : testKm <= 5 ? (paces.threshold + paces.interval) / 2 : paces.threshold * 1.01
-  const hrKey = goalDay ? 'easy' : testKm <= 5 ? 'interval' : 'threshold'
+  const fast = !goalDay || goalPace
+  const pace = goalDay ? (goalPace ? paces.goal : paces.easy) : racePaceFrom(paces, testKm)
+  const hrKey = fast ? raceZoneKey(testKm) : 'easy'
   const warm = Math.ceil(extra * 0.6)
   const cool = extra - warm
   const easy = speedText(paces, 'easy')
   const text = SESSION_TEXT[goalDay ? 'goal_day' : 'test']
   const segments = [
     ...(warm ? [seg('warmup', LABELS.warmup, LINES.easyKm(warm, easy), warm, paces.easy, 'easy', age)] : []),
-    seg('main', LABELS.test, LINES.steady(testKm, goalDay ? easy : paceRange(pace, 'threshold').label), testKm, pace, hrKey, age),
+    seg('main', LABELS.test, fast ? LINES.bestEffort(testKm, paceRange(pace, 'goal').label) : LINES.steady(testKm, easy), testKm, pace, hrKey, age),
     ...(cool ? [seg('cooldown', LABELS.cooldown, LINES.cool(cool), cool, paces.easy, 'easy', age)] : []),
   ]
   const duration = segments.reduce((s, x) => s + x.duration_min, 0)
   return {
     day, type: 'time_trial', kind: goalDay ? 'goal_day' : 'test', variant: 'time_trial', trial_km: testKm,
     title: goalDay ? goalDayTitle(testKm) : testTitle(testKm),
-    distance_km: km, hard_km: goalDay ? 0 : testKm, duration_min: duration, duration_range: durationRange(duration),
-    pace: `${formatPace(pace)}/km`, pace_range: null, pace_key: hrKey, intensity: goalDay ? 'easy' : 'hard',
+    distance_km: km, hard_km: fast ? testKm : 0, duration_min: duration, duration_range: durationRange(duration),
+    pace: `${formatPace(pace)}/km`, pace_range: null, pace_key: hrKey, intensity: fast ? 'hard' : 'easy',
     hr: heartRateFor(age, { paceKey: hrKey }), segments, is_segmented: true,
-    purpose: text.purpose, how: text.how, why: text.why,
+    purpose: text.purpose, how: goalDay && goalPace ? text.howFast : text.how, why: text.why,
   }
 }

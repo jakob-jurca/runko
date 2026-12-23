@@ -212,7 +212,7 @@ export function runPlanningPipeline({ profile = {}, runs = [], memories = [], an
   // 7
   const explain = explainPlan({
     classification: buildClassification, feasibility, plan, notices: gate.notices, goalPlan: inputs.goalPlan,
-    againstAdvice,
+    againstAdvice, assessment,
   })
   // Everything added in explain (days advice, against advice) travels as a
   // notice, so it closes the AI's intro too.

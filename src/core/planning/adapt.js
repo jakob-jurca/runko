@@ -7,9 +7,9 @@
  *  - repaceWeeks: after a test or a race the remaining weeks get the paces
  *    the runner has just shown (docs/PLAN-QUALITY.md: tests between blocks).
  */
-import { sessionDay, isKnownKind, HARD_KINDS } from '../sessions.js'
+import { sessionDay, testDay, isKnownKind, HARD_KINDS } from '../sessions.js'
 import { heartRateFor } from '../heart-rate.js'
-import { restDay, vdotFromRace, pacesFromVdot, predictRaceTime, paceRange, formatPace, VDOT_MIN, VDOT_MAX } from '../periodization.js'
+import { restDay, vdotFromRace, pacesFromVdot, predictRaceTime, paceRange, racePaceFrom, formatPace, VDOT_MIN, VDOT_MAX } from '../periodization.js'
 
 const kmOf = (d) => Number(d?.distance_km) || 0
 const plain = (paces) => Object.fromEntries(Object.entries(paces || {}).map(([k, v]) => [k, v?.min_per_km ?? v]))
@@ -83,6 +83,7 @@ export function repaceWeeks(rows, { fromWeek, distanceKm, minutes, age = null })
   const old = plain(first.paces)
   if (target && old.goal) paces.goal = old.goal
   else if (goalKm) paces.goal = predictRaceTime(vdot, goalKm, Number(first.target_volume_km) || null) / goalKm
+  else if (old.goal) paces.goal = racePaceFrom(paces, 5) // the speed goal: 5 km pace
   const stored = Object.fromEntries(Object.entries(paces).map(([k, v]) => [k, { ...first.paces?.[k], min_per_km: Math.round(v * 100) / 100, label: formatPace(v) }]))
 
   const changed = rows
@@ -99,6 +100,7 @@ export function repaceWeeks(rows, { fromWeek, distanceKm, minutes, age = null })
               pace: `${formatPace(paces.goal)}/km`, pace_range: paceRange(paces.goal, 'goal').label,
             }
           }
+          if (d.kind === 'test') return testDay({ day: d.day, testKm: d.trial_km, totalKm: kmOf(d), paces, age })
           return isLibraryDay(d) && d.health_break !== 'return' ? rebuildDay(d, { paces, age, raceKm: d.race_km ?? goalKm }) : d
         }),
       },

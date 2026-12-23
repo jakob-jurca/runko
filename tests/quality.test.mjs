@@ -8,6 +8,7 @@
 import { RUNNERS } from './quality/runners.mjs'
 import { planFor } from './quality/print.mjs'
 import { HARD_KINDS } from '../src/core/sessions.js'
+import { racePaceFrom } from '../src/core/periodization.js'
 import { check as suiteCheck, summary } from './harness.mjs'
 
 let passed = 0
@@ -38,6 +39,7 @@ for (const r of RUNNERS) {
   if (!p.weeks?.length) continue
   const weeks = p.weeks
   const race = weeks.at(-1).days.some((d) => d.type === 'race')
+  const raceKm = weeks.at(-1).days.find((d) => d.type === 'race')?.distance_km ?? 0
   const training = race ? weeks.slice(0, -1) : weeks
   const volume = (w) => runs(w).reduce((s, d) => s + (d.distance_km || 0), 0)
   const all = weeks.flatMap(runs)
@@ -132,6 +134,35 @@ for (const r of RUNNERS) {
     const timeOnly = weeks.every((w) => w.unit === 'time')
     if (!timeOnly) check(id, 'reaches the long run its verdict promises', got >= need - 0.5, `${got} of ${need} km`)
   }
+  // Paces agree with each other: the shorter the race, the faster; harder effort, faster pace.
+  const pace = Object.fromEntries(Object.entries(p.skeleton?.paces ?? {}).map(([k, v]) => [k, v.min_per_km]))
+  const order = [racePaceFrom(pace, 5), racePaceFrom(pace, 10), racePaceFrom(pace, 21.1), racePaceFrom(pace, 42.2)]
+  check(id, 'race paces in order', order.every((v, i) => !i || v > order[i - 1]) && pace.easy > pace.marathon && pace.marathon > pace.threshold && pace.threshold > pace.interval, order.map((v) => v.toFixed(2)).join())
+  const goalKm = p.skeleton?.target_distance_km
+  if (r.profile.target_time_min && pace.goal) check(id, 'trains near the pace it asks for', Math.abs(racePaceFrom(pace, goalKm) / pace.goal - 1) <= 0.05, `${racePaceFrom(pace, goalKm).toFixed(2)} for ${pace.goal}`)
+  // A test is run at the runner's race pace over that distance, never slower than threshold for 10 km or less.
+  for (const d of all.filter((x) => x.kind === 'test')) {
+    const m = d.segments.find((s) => s.kind === 'main')
+    check(id, `test over ${d.trial_km} km at race pace`, Math.abs(m.duration_min / d.trial_km / racePaceFrom(pace, d.trial_km) - 1) < 0.04, m.duration_min)
+  }
+  if (race && weeks.at(-1).unit !== 'time' && weeks.length >= 6) {
+    const before = weeks.slice(0, -1).filter((w) => w.unit !== 'time')
+    const tune = runs(weeks.at(-1)).map((d) => d.distance_km || 0)
+    // Race week is the lightest: no run in it is longer than the longest easy run the week before.
+    if (before.length) {
+      const others = runs(before.at(-1)).filter((d) => d.type !== 'long').map((d) => d.distance_km || 0)
+      check(id, 'race-week runs stay short', !tune.length || !others.length || Math.max(...tune) <= Math.max(5, ...others), `${tune.join()} after ${others.join()}`)
+      check(id, 'race week is lighter', tune.reduce((a, b) => a + b, 0) <= volume(before.at(-1)), tune.join())
+    }
+    // The longest run is not in the last week but one, once the distance has been covered.
+    const peak = Math.max(...before.map(longOf))
+    const first = before.findIndex((w) => longOf(w) === peak)
+    if (peak > raceKm) check(id, 'longest run about two weeks out', first < before.length - 1, `week ${before[first].week_number}`)
+  }
+  // Keeping form is one hard session and the long run, not three.
+  if (id.startsWith('maintain')) check(id, 'one hard session a week', training.every((w) => runs(w).filter((d) => HARD_KINDS.has(d.kind)).length <= 1))
+  // No sentence in the intro sells what the plan does not hold.
+  if (raceKm > 30 && p.verdict !== 'unsafe' && Math.max(...training.map(longOf)) < 0.6 * raceKm) check(id, 'says how far the longest run is', /Najdaljši tek/.test(p.planning.explain.intro))
   // Every session can say what it is for.
   check(id, 'every session has a purpose', all.every((d) => d.purpose && d.why), all.filter((d) => !d.purpose || !d.why).map(kindOf).slice(0, 3).join())
   check(id, 'no empty run', all.every((d) => d.time_based || d.distance_km >= 2))

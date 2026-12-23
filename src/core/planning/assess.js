@@ -9,7 +9,7 @@
  * Contradictions are flagged here, not resolved: the clarify step decides
  * whether they are worth a question.
  */
-import { estimateVdot, pacesFromVdot } from '../periodization.js'
+import { estimateVdot, pacesFromVdot, vdotFromTarget, levelVdot } from '../periodization.js'
 import { EXPERIENCE_LEVELS } from './limits.js'
 import { breakCategory, fvdot } from './returning.js'
 
@@ -116,7 +116,17 @@ export function assessFitness(inputs) {
   const history = historyFrom(inputs.experienceMonths, inputs.fitnessLevel, neverRan)
   const band = neverRan && (weeklyKm ?? 0) <= 5 ? 'none' : bandFrom(weeklyKm)
 
-  const est = estimateVdot(inputs.runs, inputs.fitnessLevel || 'beginner')
+  let est = estimateVdot(inputs.runs, inputs.fitnessLevel || 'beginner')
+  if (est.source === 'level') {
+    est = { ...est, vdot: levelVdot({ fitnessLevel: inputs.fitnessLevel || 'beginner', weeklyKm, age: inputs.age }) }
+  }
+  if (est.source === 'level' && band !== 'none' && inputs.goal?.targetTimeMin) {
+    const vdot = vdotFromTarget({
+      distanceKm: inputs.goal.distanceKm, minutes: inputs.goal.targetTimeMin, weeklyKm,
+      fitnessLevel: inputs.fitnessLevel || 'beginner',
+    })
+    if (vdot) est = { vdot, source: 'target', basedOn: null }
+  }
   const { source: vdotSource, basedOn } = est
   // b07 r8-9: after a break of more than five days the VDOT the paces come
   // from is the pre-break one times Daniels' fitness-loss factor.

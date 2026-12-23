@@ -17,7 +17,7 @@
 export const HARD_TYPES = new Set(['tempo', 'interval', 'repetition'])
 
 /** Blocks that carry two different quality days; base and strength carry one or two by volume of days. */
-const RACING = new Set(['build', 'sharpen', 'speed', 'threshold', 'maintain'])
+const RACING = new Set(['build', 'sharpen', 'speed', 'threshold'])
 
 /**
  * Quality days for a loading week.
@@ -37,6 +37,8 @@ export function qualityCap({ level, phase, age = null, runDays = 4, injuryFree =
   if (runDays === 3 && racing && injuryFree && (top || (trained && marathon))) n = 2
   if (runDays === 4 && racing && trained) n = 2
   if (runDays >= 5 && (trained || (racing && level === 'novice'))) n = 2
+  // Holding form takes intensity, not much of it (Hickson 1985): one day, two from six runs.
+  if (phase === 'maintain') n = runDays >= 6 && trained ? 2 : 1
   if (age !== null && (age >= 60 || age < 18)) n = 1
   return n
 }

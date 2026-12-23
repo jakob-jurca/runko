@@ -80,16 +80,39 @@ function daysNotice(plan, goal) {
   const text =
     !km || plan.walk_only ? null
       : days === 1 ? P.daysAdvice.one
-        : km > 30 && days <= 3 ? P.daysAdvice.marathon
+        : km > 30 && days === 3 ? P.daysAdvice.marathon
           : km > 15 && days === 2 ? P.daysAdvice.twoHalf
             : null
   return text ? [{ id: 'days_advice', text, rule: 'PLAN-QUALITY 11' }] : []
+}
+
+/** The longest run stays well under the race distance: said, not left to be found out. */
+function longRunNotice(plan, goal) {
+  const km = goal.distance_km ?? 0
+  const runs = plan.weeks.flatMap((w) => w.days.filter((d) => !['rest', 'race'].includes(d.type)))
+  const longest = Math.max(0, ...runs.map((d) => Number(d.distance_km) || 0))
+  if (km <= 15 || !longest || longest >= km * (km > 30 ? 0.65 : 0.72)) return []
+  return [{ id: 'long_run_share', text: P.intro.longRunGap(longest, km), rule: 'DECISIONS P7' }]
+}
+
+/** Paces without a single logged run behind them are a starting point, and are called that. */
+function pacesNotice(plan, assessment) {
+  const paced = plan.weeks.some((w) => w.days.some((d) => ['tempo', 'interval', 'repetition'].includes(d.type)))
+  if (!paced || !assessment || assessment.vdot_source === 'runs') return []
+  const tested = plan.weeks.some((w) => w.days.some((d) => d.kind === 'test'))
+  return [{ id: 'paces_guess', text: P.intro.pacesGuess(assessment.vdot_source === 'target', tested), rule: 'DECISIONS P7' }]
 }
 
 /** Time enough and no time goal out of reach: only the number of days holds it back. */
 function onlyDaysLimit(f) {
   return f.run_days < (f.requirements?.run_days_comfortable ?? 0) &&
     (f.weeks_available === null || f.weeks_available >= (f.weeks_needed_comfortable ?? Infinity)) &&
+    !['ambitious', 'unrealistic'].includes(f.time_goal?.verdict)
+}
+
+/** Already covers the distance; there is only little time to get faster at it. */
+function shortOfTimeOnly(f, assessment) {
+  return f.verdict === 'stretch' && (assessment?.longest_km ?? 0) >= f.original_goal.distance_km &&
     !['ambitious', 'unrealistic'].includes(f.time_goal?.verdict)
 }
 
@@ -132,7 +155,7 @@ function explainGoalPlan({ goalPlan, classification, feasibility, plan, notices 
   }
 }
 
-export function explainPlan({ classification, feasibility, plan, notices = [], goalPlan = null, againstAdvice = null }) {
+export function explainPlan({ classification, feasibility, plan, notices = [], goalPlan = null, againstAdvice = null, assessment = null }) {
   if (goalPlan) return explainGoalPlan({ goalPlan, classification, feasibility, plan, notices })
   const scenario = classification.scenario
   const verdict = feasibility.verdict
@@ -141,12 +164,14 @@ export function explainPlan({ classification, feasibility, plan, notices = [], g
   const adopted = feasibility.adopted_goal
   const original = feasibility.original_goal
   const others = feasibility.alternatives.filter((a) => a.id !== adopted.alternative_id)
-  notices = [...notices, ...daysNotice(plan, adopted), ...againstAdviceNotices(againstAdvice, original)]
+  notices = [...notices, ...daysNotice(plan, adopted), ...(againstAdvice ? [] : longRunNotice(plan, adopted)), ...pacesNotice(plan, assessment), ...againstAdviceNotices(againstAdvice, original)]
 
   const parts = [P.intro.opening(plan.weeks.length, adopted.distance_km)]
   if (!original.distance_km) { /* no goal to judge */ }
   else if (verdict === 'feasible') parts.push(P.intro.feasible)
   else if (verdict === 'stretch' && onlyDaysLimit(feasibility)) parts.push(P.intro.stretchDays)
+  // Short of weeks, not of distance: nobody who runs 11 km needs a walking finish for 5.
+  else if (shortOfTimeOnly(feasibility, assessment)) parts.push(P.intro.stretchShort)
   else if (verdict === 'stretch') parts.push(P.intro.stretch(fallbackText(feasibility.fallback_target)))
   else if (!againstAdvice) {
     // The days, not the time, may be what rules the goal out.
@@ -172,7 +197,7 @@ export function explainPlan({ classification, feasibility, plan, notices = [], g
     adopted_goal: adopted,
     original_goal_text: original.distance_km ? goalText({ ...original, walk_breaks: false }) : null,
     adopted_goal_text: goalText(adopted),
-    fallback_text: fallbackText(feasibility.fallback_target),
+    fallback_text: shortOfTimeOnly(feasibility, assessment) ? null : fallbackText(feasibility.fallback_target),
     other_options: others.map(alternativeText),
     // Why an unsafe goal is unsafe, and whether the runner may build it anyway.
     risk_texts: verdict === 'unsafe' ? riskTexts(feasibility) : [],

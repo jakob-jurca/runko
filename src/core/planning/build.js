@@ -11,7 +11,7 @@
  * (adopted.against_advice): the plan then stays easy, the long run grows as far
  * as the weeks allow, and the race day is run-walk.
  */
-import { pacesFromVdot, predictRaceTime, PHASE_INTENT, SEASON_INTENT, DAYS } from '../periodization.js'
+import { pacesFromVdot, predictRaceTime, racePaceFrom, PHASE_INTENT, SEASON_INTENT, DAYS } from '../periodization.js'
 import {
   SCENARIO_RULES, DEFAULT_LOAD, OPEN_GOAL_WEEKS, openGoalMaxWeeks, OLDER_RUNNER_AGE, GENTLE_START_AGE,
   readinessFor, taperFor, longRunDurationCapKm, longRunMaxMinutes, WALK_BASE_30, WALK_BASE_35,
@@ -75,6 +75,8 @@ function context(scenario, inputs, assessment, feasibility, limits, restrictions
     const minutes = predictRaceTime(assessment.vdot, g.distanceKm, assessment.weekly_km ?? 0)
     if (minutes) paces.goal = minutes / g.distanceKm
   }
+  // Rounded as they are stored, so a session rebuilt later is the same session.
+  for (const key of Object.keys(paces)) paces[key] = Math.round(paces[key] * 100) / 100
   const longMaxMinutes = L.longRunMaxMin ?? longRunMaxMinutes(g.distanceKm ?? 0)
   const goalPlan = inputs.goalPlan ?? null
   return {
@@ -216,9 +218,10 @@ function ladderThenSeason(ctx, { runPace, ladder, continuousMin = CONTINUOUS_TAR
   // Where the minutes left off, in kilometres.
   const last = timeWeeks[timeWeeks.length - 1].days.filter((day) => day.type !== 'rest')
   // The walked warm-up counts: a kilometre run replaces it with easy running.
-  const kmOf = (day) => (day.duration_min || 0) / (runPace + 0.7)
+  // Someone who ran before goes back to their own pace.
+  const kmOf = (day) => (day.duration_min || 0) / ((ranBefore ? Math.min(runPace, ctx.paces.easy + 0.3) : runPace) + 0.7)
   const weeklyKm = Math.round(last.reduce((s, day) => s + kmOf(day), 0))
-  const longestKm = Math.max(0, ...last.map((day) => Math.floor(kmOf(day))))
+  const longestKm = Math.max(0, ...last.map((day) => (ranBefore ? Math.round : Math.floor)(kmOf(day))))
   // Their pace, not a VDOT guess: nobody who just learned to run holds 6:00/km.
   const paces = ranBefore ? ctx.paces : { ...ctx.paces, easy: runPace }
   const season = buildSeason(seasonBase(ctx, {
@@ -300,6 +303,8 @@ function recreational(ctx) {
 
 /** The speed goal: a 5 km block between two tests, with no race and no taper. */
 function speed(ctx) {
+  // No race sets a goal pace, so "race pace" is what they could run over 5 km today.
+  ctx.paces.goal ??= racePaceFrom(ctx.paces, 5)
   const season = buildSeason(seasonBase(ctx, {
     mode: 'speed', totalWeeks: ctx.blockWeeks, raceKm: 5, testsAtEnds: true,
   }))
