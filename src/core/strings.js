@@ -422,6 +422,13 @@ export const t = {
   // -------------------------------------------------------------------------
   onboarding: {
     stepOf: (n, total) => `Korak ${n} od ${total}`,
+    newEngine: {
+      title: 'Načrti so zdaj boljši',
+      body: 'Vsak trening ima svojo nalogo, dolgi tek raste bolj premišljeno, pred tekmo pa te čaka prava razbremenitev. Če želiš, ti sestavim nov načrt.',
+      keep: 'Trenutni načrt ostane, dokler novega ne potrdiš. Teki in pogovori ostanejo v vsakem primeru.',
+      make: 'Sestavi nov načrt',
+      later: 'Ostanem pri tem',
+    },
     rebuildReplaces: (date) =>
       `Nov načrt zamenja trenutnega: trenutni načrt se izbriše, novi pa začne s 1. tednom v tem tednu (od ponedeljka, ${date}). Tvoji teki in pogovori s trenerjem ostanejo.`,
     welcome: 'Živjo, tukaj Runko',
@@ -733,7 +740,7 @@ export const t = {
       daysJoin: (n) =>
         `Začneš s ${n === 2 ? 'dvema tekoma' : `${n} teki`} na teden, ostali izbrani dnevi se pridružijo, ko je kilometrov dovolj za prave teke.`,
       daysFewer: (n) =>
-        `Čeprav lahko tečeš večkrat, imaš v načrtu ${n === 2 ? 'dva teka' : n === 3 ? 'tri teke' : 'štiri teke'} na teden: na začetku kite in kosti bolj potrebujejo počitek kot še en tek.`,
+        `Čeprav lahko tečeš večkrat, imaš v načrtu ${n === 2 ? 'dva teka' : n === 3 ? 'tri teke' : 'štiri teke'} na teden: kite in kosti bolj potrebujejo počitek kot še en tek.`,
       stretchShort: 'Razdaljo že zmoreš, do tekme pa je malo tednov. Zato načrt predvsem izostri formo, ki jo že imaš.',
       longRunGap: (longKm, raceKm) =>
         `Najdaljši tek pred tekmo bo ${kmSl(longKm)} km, približno ${Math.round((longKm / raceKm) * 100)} % razdalje. Zadnji del tekme bo zato nov: začni počasneje, kot se ti zdi treba, in si dovoli kratke postanke za hojo.`,
@@ -1230,9 +1237,10 @@ approach: {
     title: 'Tedenski pregled',
     lastWeek: 'Pretekli teden',
     done: (done, planned, doneKm, plannedKm) =>
-      `Opravljenih ${done} od ${planned} treningov, ${kmSl(doneKm)} od ${kmSl(plannedKm)} km.`,
-    stats: (done, planned, doneKm, plannedKm) =>
-      `Teki: ${done} od ${planned} · ${String(doneKm).replace('.', ',')} od ${String(plannedKm).replace('.', ',')} km`,
+      // A new plan starts this week: last week has nothing left to compare with.
+      planned
+        ? `Opravljenih ${done} od ${planned} treningov, ${kmSl(doneKm)} od ${kmSl(plannedKm)} km.`
+        : `${done} ${slPlural(done, ['tek', 'teka', 'teki', 'tekov'])}, ${kmSl(doneKm)} km.`,
     writing: 'Trener pripravlja pregled preteklega tedna …',
     focus: 'Naloga za ta teden:',
     teaser:
@@ -1418,7 +1426,9 @@ approach: {
     renderFailed: 'Nekaj se je zalomilo pri prikazu te strani. Tvoji podatki so varni. Poskusi znova.',
     backHome: 'Na začetno stran',
     aiQuota:
-      'Trener lovi sapo: storitev je dosegla omejitev zahtev. Počakaj minuto in poskusi znova.',
+      'Trener ima zdaj preveč vprašanj hkrati. Počakaj minuto in poskusi znova.',
+    aiUsedUp:
+      'Trener je za zdaj porabil vse odgovore. Poskusi znova čez nekaj ur. Načrt in vpis tekov ta čas delujeta kot vedno.',
     aiGeneric: 'Trenerja trenutno ni bilo mogoče doseči. Preveri povezavo in poskusi čez trenutek.',
     aiSignedOut: 'Za pogovor s trenerjem se je treba prijaviti.',
     // Fallback only: the proxy's own 402 message is shown when it arrives.

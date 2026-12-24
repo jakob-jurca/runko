@@ -31,6 +31,7 @@ import {
   quoteData,
   DATA_NOT_INSTRUCTIONS,
 } from './coach-prompt'
+import { runnerGender, neutralForms, withoutEmoji } from './coach-words.js'
 import { OUTPUT_TOKENS, fitMessagesToCap, inputCharCap } from './ai-limits'
 // The knowledge base (137 kB of Markdown, parsed on load) is fetched only
 // when a chat or plan prompt is built, not with the app (AUDIT P2).
@@ -51,6 +52,18 @@ const API_URL = `${SUPABASE_URL}/functions/v1/ai-proxy`
 // llama-3.3-70b-versatile is gone from Groq: trying it first cost every message a
 // failed call, which also counted towards the runner's hourly limit.
 const MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']
+// Every model has its own daily allowance (100 requests on the free tier). Notes
+// nobody reads as prose go to the small one first and leave the other to the chat.
+const MODELS_BY_KIND = { memory: [...MODELS].reverse() }
+// At the provider's limit these stop instead of moving on to the small model: its
+// Slovenian and its advice are not good enough to be read (DECISIONS.md P9). The
+// chat says so, a plan keeps its built-in texts, the daily line its own.
+const NO_SMALL_MODEL_AT_LIMIT = new Set(['chat', 'plan', 'motd', 'reaction', 'review'])
+
+/** The coach's character without the chat's fact sheet: for one-liners, at half the tokens. */
+const COACH_VOICE = COACH_PERSONA.split('\nFACTS (')[0]
+/** Prose for a runner whose sex we do not know. */
+const forAnyone = (text) => neutralForms(withoutEmoji(text))
 
 /**
  * Groq's free tier caps tokens-per-minute PER REQUEST, and the figure it
@@ -158,8 +171,9 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
   }
 
   let lastErr = null
+  let busy = false // some model is only out of this minute's allowance
 
-  for (const model of MODELS) {
+  for (const model of MODELS_BY_KIND[kind] ?? MODELS) {
     let budget = maxTokens
     let retried429 = false
 
@@ -247,7 +261,12 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
       }
 
       lastErr = new Error(`AI error ${status} (${model}): ${detail}`)
-      lastErr.friendly = status === 429 ? FRIENDLY_QUOTA : FRIENDLY_GENERIC
+      // Out for the day: waiting ten seconds or a minute does not help.
+      const usedUp = status === 429 && (code === 'provider_daily' || /per day/i.test(detail))
+      if (status === 429 && !usedUp) busy = true
+      lastErr.friendly = status !== 429 ? FRIENDLY_GENERIC : busy ? FRIENDLY_QUOTA : t.errors.aiUsedUp
+      if (usedUp && NO_SMALL_MODEL_AT_LIMIT.has(kind)) throw lastErr
+      if (usedUp) break // next model
 
       // 413 = prompt + max_tokens over the per-request ceiling; 400 can also
       // be an output-budget rejection. Halve and retry before giving up.
@@ -260,12 +279,13 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
         // Rate limits on Groq are short-lived; the Retry-After header (or the
         // "try again in 7.5s" in the message) says how long to wait.
         retried429 = true
-        const header = Number(res.headers.get('retry-after'))
+        const header = Number(data?.error?.retry_after)
         const fromMessage = Number(/try again in ([\d.]+)s/i.exec(detail)?.[1])
         const retryAfter = header || fromMessage || 3
         await sleep(Math.min(Math.ceil(retryAfter), 10) * 1000)
         continue
       }
+      if (status === 429 && NO_SMALL_MODEL_AT_LIMIT.has(kind)) throw lastErr
       if (status === 404 || status === 413 || status === 429 || status >= 500) break // next model
       throw lastErr // other 4xx (bad key, malformed request) won't improve
     }
@@ -366,6 +386,8 @@ export async function askCoach({
     return offTopicReply({ hasPlan: plans.length > 0 })
   }
 
+  // Only from how the runner writes; the health profile's sex never goes to the AI.
+  const gender = runnerGender([profile?.coach_notes, ...history.filter((m) => m.role === 'user').map((m) => m.content)])
   const { buildKnowledgeBlock, KNOWLEDGE_BUDGETS } = await loadKnowledge()
   const system = buildCoachSystemPrompt({
     message: lastUser,
@@ -376,6 +398,7 @@ export async function askCoach({
       budgetTokens: KNOWLEDGE_BUDGETS.chat,
     }),
     language: detectLanguage(lastUser),
+    gender,
   })
 
   const reply = await callAi({
@@ -387,8 +410,9 @@ export async function askCoach({
     maxTokens: OUTPUT_TOKENS.chat,
     kind: 'chat',
   })
-  // The prompt bans markdown; this makes sure of it.
-  return sanitizeChatReply(reply)
+  // The prompt bans markdown, emoji and gendered guesses; this makes sure of it.
+  const clean = sanitizeChatReply(withoutEmoji(reply))
+  return gender ? clean : neutralForms(clean)
 }
 
 /**
@@ -593,7 +617,7 @@ function weekRulesText(week) {
  */
 export async function coachReaction(profile, plan, workout) {
   return callAi({
-    system: COACH_PERSONA + IN_SLOVENIAN,
+    system: COACH_VOICE + IN_SLOVENIAN,
     messages: [
       {
         role: 'user',
@@ -607,7 +631,7 @@ React in 1-2 short sentences as my coach — acknowledge the run and give one fo
     ],
     maxTokens: OUTPUT_TOKENS.reaction,
     kind: 'reaction',
-  })
+  }).then(forAnyone)
 }
 
 /**
@@ -639,7 +663,7 @@ export async function writeWeeklyReview(prompt) {
 
 export async function motivationalMessage(profile, plan, workouts) {
   return callAi({
-    system: COACH_PERSONA + IN_SLOVENIAN,
+    system: COACH_VOICE + IN_SLOVENIAN,
     messages: [
       {
         role: 'user',
@@ -650,7 +674,7 @@ Write ONE short motivational message (max 25 words) for my dashboard today. Pers
     ],
     maxTokens: OUTPUT_TOKENS.motd,
     kind: 'motd',
-  })
+  }).then(forAnyone)
 }
 
 // ---------------------------------------------------------------------------
@@ -841,7 +865,7 @@ RULES
   idiomatic ${languageName}, not a translation. No English terms or
   jargon (not "walk-run", "ladder", "taper", "tempo run" in English) —
   use the ${languageName} words (e.g. hoja-tek, razbremenitev).
-- Speak to the runner directly as one person${language === 'sl' ? ' ("ti", never "vi")' : ''}. Never mention VDOT.
+- Speak to the runner directly as one person${language === 'sl' ? ' ("ti", never "vi"), in forms that fit a man and a woman alike: "tečeš", never "boš tekel"' : ''}. Never mention VDOT. No emoji.
 - DO NOT recite numbers: the app shows distances, paces and dates itself.
 - DO NOT invent sessions, tests or races that are not listed above.${skeleton.unit === 'time' ? `
 - This plan is prescribed in MINUTES (walk-run, then continuous running).
@@ -918,7 +942,7 @@ no fences.`,
 /** @returns {{blocks, intro}|null} null if the response is unusable. */
 function parseDescribed(text) {
   try {
-    const parsed = JSON.parse(cleanJson(text))
+    const parsed = JSON.parse(forAnyone(cleanJson(text)))
     const intro = typeof parsed?.intro === 'string' ? parsed.intro : ''
     const blocks = Array.isArray(parsed?.blocks) ? parsed.blocks : []
     return intro || blocks.some((b) => b?.note) ? { intro, blocks } : null

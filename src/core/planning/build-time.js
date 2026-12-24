@@ -300,6 +300,7 @@ function buildTimeCore({
   let lastRung = steps[0] // what a normal session looked like last week
   let continuousWeeks = 0
   let reachedTarget = false
+  const rehearsals = [] // weeks with a race rehearsal
 
   for (let i = 0; i < totalWeeks; i++) {
     const isRaceWeek = Boolean(race) && i === totalWeeks - 1
@@ -309,6 +310,7 @@ function buildTimeCore({
     let days
     let phase
     let isRecovery = false
+    let rehearsing = false
 
     if (isRaceWeek) {
       // Race week: at most two short easy sessions, well clear of the event.
@@ -381,10 +383,23 @@ function buildTimeCore({
       }
       if (longMin >= targetLongMin && easyMin >= Math.min(targetEasyMin, targetLongMin)) reachedTarget = true
       lastRung = { continuous: easy }
+      // A race still run in minutes will hold some walking, so it is practised: the
+      // same running time in parts of five to seven minutes, up to twice in the
+      // last weeks. The other sessions give up the minutes the walking adds.
+      const left = totalWeeks - i
+      const parts = [7, 6, 5].map((min) => ({ min, repeats: Math.floor(long / min) }))
+        .reduce((a, b) => (b.min * b.repeats > a.min * a.repeats ? b : a))
+      rehearsing = Boolean(race) && sessions > 1 && !isRecovery && continuousWeeks > 1 && long >= 24 &&
+        left >= 3 && left <= 5 && rehearsals.length < 2 && !rehearsals.includes(i - 1)
+      if (rehearsing) {
+        rehearsals.push(i)
+        easy -= Math.ceil((parts.repeats - 1) / (sessions - 1))
+      }
       days = DAYS.map((day) => {
         if (!runDays.includes(day)) return rest(day)
         const isLong = day === longDay && sessions > 1
-        const short = !isLong && sessions > 2 && runDays.indexOf(day) % 2 === 1 && easy >= 18
+        if (isLong && rehearsing) return named(sessionDay({ day, rung: { repeats: parts.repeats, run: parts.min * 60, walk: 60 }, age, runPace }), 'time_rehearsal')
+        const short = !isLong && sessions > 2 && runDays.indexOf(day) % 2 === 1 && easy >= 16
         return named(sessionDay({
           day, rung: { continuous: isLong ? Math.max(long, easy) : short ? easy - 5 : easy - (sessions > 2 && long <= easy ? 2 : 0) }, kind: isLong ? 'long' : 'easy', age, runPace,
         }), isLong ? (continuousWeeks === 1 ? 'time_milestone' : 'time_long') : short ? 'time_short' : 'time_easy')
@@ -392,7 +407,8 @@ function buildTimeCore({
     }
 
     const total = weekMinutes(days)
-    if (!isRaceWeek && !isRecovery) lastTotal = total
+    // The walk breaks of a rehearsal are no base for next week's running.
+    if (!isRaceWeek && !isRecovery) lastTotal = total - (rehearsing ? days.reduce((s, d) => s + Math.max(0, (d.walk_run?.repeats ?? 1) - 1), 0) : 0)
     weeks.push({
       week_number: i + 1,
       phase,

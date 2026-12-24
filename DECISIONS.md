@@ -149,4 +149,23 @@ This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
   advised 1300-1500 kcal a day and 300-400 g of carbohydrate; word rules; temperature 0.3, was 0.8. Example sentences
   were tried and removed: the model copied them into its answers.
 - Limits seen on the project's own key: 100 requests a day and 8000 tokens a minute per model. That is about two chat
-  answers a minute for all users together. The production secret was not read, so its limits are not confirmed.
+  answers a minute for all users together. Production uses the same key (compared by fingerprint, see P10).
+
+## P10. Coach words, the provider's limit, and people with an old plan (2026-12-24)
+- **Gender:** neutral Slovenian unless the runner writes about themselves in a masculine or feminine form
+  (src/core/coach-words.js). A name proves nothing, and the sex in the health profile stays out: it is health data and
+  never goes to the AI. After the reply, code turns the commonest gendered forms into neutral ones and removes emoji.
+- **Symptoms:** the coach may not state a symptom, feeling or cause the runner did not write. This is a prompt rule, so it is
+  likely, not certain.
+- **Production has NOT got higher Groq limits.** The production secret has the same fingerprint as the project key:
+  100 requests a day and 8000 tokens a minute per model. ai-proxy now logs what is left after every call.
+- **At the limit:** ai-proxy answers in Slovenian (`provider_busy`: a minute; `provider_daily`: some hours) and no longer
+  passes on Groq's own text, which names the organisation. Chat, plan texts, reactions and the weekly review stop there
+  instead of using gpt-oss-20b, whose Slovenian and advice were rejected in P9. A plan is built anyway, with built-in texts.
+  Notes from chats (`memory`) use gpt-oss-20b first, to leave the large model to the chat.
+- **Old plans stay.** A plan from before this engine (no session has a `kind`) gets a card on Danes that offers a new one.
+  Nothing is built or replaced until the runner goes through the questions and confirms; runs and chats always stay. The
+  card hides after "Ostanem pri tem" and is not shown to someone who may not build a plan yet.
+- **After the fourth review:** a 5 km test in the first lighter week from week four on in long plans without cycles;
+  no hard Thursday beside a marathon-pace long run for three-day runners; race rehearsals with walk breaks
+  for beginners who will walk in the race; the run two days before a race is never longer than usual.

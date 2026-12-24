@@ -44,6 +44,7 @@ const SUITES = [
   './override-sweep.test.mjs',
   './quality.test.mjs',
   './long-extension.test.mjs',
+  './coach-words.test.mjs',
   './goals.test.mjs',
   './knowledge-scenarios.test.mjs',
   './plan-guard.test.mjs',

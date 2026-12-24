@@ -24,7 +24,7 @@
 // @ts-ignore — resolved by Deno at deploy time, not by the app's toolchain.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.110.0'
 // @ts-ignore — plain JS, shared with the app's test suite.
-import { cappedMaxTokens, inputCharCap } from './limits.js'
+import { cappedMaxTokens, inputCharCap, providerLimit } from './limits.js'
 // @ts-ignore — plain JS, shared with the app and its tests.
 import {
   AI_KINDS, dailyLimit, dailyLimitRefusal, planBuildUsable, reviewAllowed, startOfLocalDay, previousLocalWeekKey, unlimited,
@@ -331,6 +331,12 @@ serveWithCors(async (req: Request) => {
 
   const text = await upstream.text()
 
+  // What the account has left, for the function's log: the limits belong to the
+  // Groq account, so this is the only place that sees the real ones.
+  const left = (name: string) =>
+    `${upstream.headers.get(`x-ratelimit-remaining-${name}`)}/${upstream.headers.get(`x-ratelimit-limit-${name}`)}`
+  console.log(`groq ${model} ${upstream.status} requests/day ${left('requests')} tokens/min ${left('tokens')}`)
+
   // Refused upstream: the hourly limit still counts it, the daily one does not.
   if (!upstream.ok) {
     await notBillable()
@@ -349,6 +355,12 @@ serveWithCors(async (req: Request) => {
       .eq('user_id', user.id)
       .eq('week_start', reviewWeek)
     if (saveErr) console.error('ai-proxy: could not store the weekly review', saveErr.message)
+  }
+
+  // The provider's limit in Slovenian; its own text names our organisation.
+  if (upstream.status === 429) {
+    const { message, code, retry_after } = providerLimit(text, upstream.headers.get('retry-after'))
+    return json({ error: { message, code, retry_after } }, 429)
   }
 
   // Pass the upstream status through so the client's existing handling

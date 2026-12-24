@@ -577,6 +577,8 @@ export function buildSeason(o) {
     const sizes = share(Math.max(wanted, items.length * easyMin), items)
     // Little time to the race: the run at goal pace gets the kilometre, not the second hard one.
     if (short && i > (total <= 5 ? 0 : 2) && i !== easeWeek && hardOk && !w.recovery && roles.quality.length > 1 && sizes[1] >= 6 && sizes[0] === sizes[1]) { sizes[0]++; sizes[1]-- }
+    // Fast 200s on day one need a proper warm-up: a kilometre more, still under what the runner is used to.
+    if (short && i === 0 && hardOk && roles.quality.length && sizes[0] < 6 && long + sizes.reduce((a, b) => a + b, 0) < o.currentWeekly) sizes[0]++
     const weekKm = long + sizes.reduce((a, b) => a + b, 0)
 
     // -- sessions ----------------------------------------------------------------------
@@ -617,8 +619,9 @@ export function buildSeason(o) {
       else if (roles.squeezed) kind = swap ? 'strides' : next(`q:${w.phase}`, theme.single)
       // Two runs, and the long one holds race pace: the other one is easy.
       else if (count === 2 && lk === 'long_race') kind = 'strides'
-      // Three runs a week: beside the longest run before a marathon the rest is easy.
-      else if (marathon && count === 3 && i === lastLoading) kind = 'strides'
+      // Three runs a week: beside the longest run before a marathon, or one
+      // that already holds race pace, the rest is easy.
+      else if (marathon && count === 3 && (i === lastLoading || lk === 'long_race')) kind = 'strides'
       else if (roles.quality.length === 1) kind = next(`q:${w.phase}`, theme.single)
       // Race pace in the long run already is the week's second hard session.
       else if (q === 1 && lk === 'long_race') kind = 'strides'
@@ -729,6 +732,10 @@ function testFor(o, { i, w, plan, total, end, group, hardOk, longLimit, qualityF
     if (o.runDays.length === 1 && (w.phase === 'strength' || w.phase === 'speed')) return null
     return fits(TEST_KM[w.phase] ?? 5)
   }
+  // Long races without cycles: threshold and race pace should not wait until week 10-14 for a real number.
+  // A short test in the first lighter week from the fourth on sets the paces (DECISIONS.md P8).
+  if (!w.cycle && !plan.some((x) => x.cycle) && (group === 'half' || group === 'marathon') && total - i >= 12 && i >= 3 &&
+    !plan.slice(3, i).some((x) => x.recovery)) return fits(5)
   // The last lighter week of a race block: a tune-up, two to six weeks out.
   const later = plan.slice(i + 1, end).some((x) => x.recovery)
   const out = total - 1 - i
@@ -780,13 +787,15 @@ function raceWeekOf(o, { i, w, factor, peakRef, hardOk, easyMin, make, peakLong,
   if (lastWeek.length > 1) days = days.slice(-(lastWeek.length - 1))
   const otherRuns = lastWeek.filter((d) => d.type !== 'long').map(km)
   const most = otherRuns.length ? Math.max(...otherRuns) : 10
+  /** That day's run a week earlier: two days before the race is no time for a longer one. */
+  const usual = (d) => km(lastWeek.find((x) => x.day === d) ?? { distance_km: most })
   // Weekend-only runners: a few easy kilometres the day before beat a week off.
   if (!days.length) days = o.runDays.filter((d) => idx(d) === raceIdx - 1)
   const budget = Math.round(Math.min(peakRef * factor, lastWeek.length ? lastWeek.reduce((s, d) => s + km(d), 0) * 0.85 : Infinity))
   const each = Math.max(3, easyMin)
   days = days.slice(-Math.max(1, Math.min(days.length, Math.floor(budget / each) || 1)))
   const sizes = share(Math.max(budget, days.length * each), days.map((d) => ({
-    w: raceIdx - idx(d) === 1 ? 0.5 : 1, lo: raceIdx - idx(d) === 1 ? 3 : each, hi: raceIdx - idx(d) === 1 ? 4 : raceIdx - idx(d) === 2 ? Math.max(3, Math.min(5, most)) : Math.max(each, Math.min(n >= 5 ? 10 : 8, most, raceIdx - idx(d) <= 3 ? (n >= 5 ? 8 : 6) : 10, Math.round(peakLong * 0.45))),
+    w: raceIdx - idx(d) === 1 ? 0.5 : 1, lo: raceIdx - idx(d) === 1 ? 3 : each, hi: raceIdx - idx(d) === 1 ? 4 : raceIdx - idx(d) === 2 ? Math.max(3, Math.min(5, most, usual(d))) : Math.max(each, Math.min(n >= 5 ? 10 : 8, most, raceIdx - idx(d) <= 3 ? (n >= 5 ? 8 : 6) : 10, Math.round(peakLong * 0.45))),
   })))
   const sharpDay = hardOk && !o.race.walkBreaks ? days.findLast((d) => raceIdx - idx(d) >= Math.min(lastQualityDaysBeforeRace(o.raceKm), 4)) : null
   const out = new Map()

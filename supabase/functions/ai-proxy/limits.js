@@ -67,6 +67,26 @@ export const INPUT_CHAR_CAPS = {
   plan: 60_000,
 }
 
+/**
+ * The provider's own limit, in words a runner can use (Groq answers 429 with an
+ * English message that names the organisation). Two cases: the minute's
+ * allowance, where waiting helps, and the day's, where it does not.
+ *
+ * @param {string} body - the upstream body
+ * @param {string|null} [retryAfter] - the upstream Retry-After header, seconds
+ */
+export function providerLimit(body, retryAfter = null) {
+  const daily = /per day|\((?:RPD|TPD)\)/i.test(String(body ?? ''))
+  const wait = Number(retryAfter)
+  return {
+    code: daily ? 'provider_daily' : 'provider_busy',
+    message: daily
+      ? 'Trener je za zdaj porabil vse odgovore. Poskusi znova čez nekaj ur. Načrt in vpis tekov ta čas delujeta kot vedno.'
+      : 'Trener ima zdaj preveč vprašanj hkrati. Počakaj minuto in poskusi znova.',
+    retry_after: Number.isFinite(wait) && wait > 0 ? Math.ceil(wait) : null,
+  }
+}
+
 /** The input ceiling for one request; an unknown kind gets the smallest. */
 export function inputCharCap(kind) {
   return Object.hasOwn(INPUT_CHAR_CAPS, String(kind)) ? INPUT_CHAR_CAPS[String(kind)] : 16_000

@@ -21,6 +21,7 @@ import { journey, daysBetween } from '../core/journey'
 import { trialDaysLeft, isTrial, planBuildNote } from '../core/subscription'
 import { SeasonRidge } from '../components/Ridge'
 import { HealthBreakButton, HealthBreakNotice } from '../components/HealthBreak'
+import NewPlanOffer from '../components/NewPlanOffer'
 import LongRunOffer from '../components/LongRunOffer'
 import WeeklyReview from '../components/WeeklyReview'
 import WorkoutCard, { SessionBody, sessionSize } from '../components/WorkoutCard'
@@ -316,6 +317,8 @@ export default function Dashboard() {
             )}
 
             {longOffer && <LongRunOffer offer={longOffer} onAnswer={async (painFree) => setPlans(await answerLongRunOffer(profile, { weeks: longOffer.weeks, painFree }))} />}
+            {/* A plan from before the new engine stays; the new one is an offer. */}
+            {!planEnded && !healthBreak && <NewPlanOffer plans={plans} userId={profile.id} access={access} />}
             {logError && <Notice tone="error" icon={WarningCircle}>{logError}</Notice>}
             {planEnded && progress && !showBlockEnd && <Notice tone="warn" icon={Info}>{t.dashboard.planEnded}</Notice>}
             {/* Stays for as long as this plan does: it was built against the coach's advice. */}

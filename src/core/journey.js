@@ -99,3 +99,7 @@ export function journey({ plans = [], workouts = [], currentWeek, today }) {
 export function daysBetween(from, to) {
   return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000)
 }
+
+/** Built before the workout library: none of its sessions has a kind. */
+export const isEarlierPlan = (plans = []) =>
+  plans.length > 0 && !plans.some((p) => (p.plan_json?.days ?? []).some((d) => d.kind))

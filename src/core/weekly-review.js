@@ -9,6 +9,7 @@
  * (weekly_reviews), so it is never generated twice.
  */
 import { addDaysISO, weekStartISO } from './dates.js'
+import { neutralForms, withoutEmoji } from './coach-words.js'
 
 const DAY_NAMES = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
@@ -71,14 +72,14 @@ export function reviewPrompt(stats, { name = '', nextWeek = null, healthBreak = 
     '- summary: one or two sentences on what was done versus planned, warm and honest.',
     '- highlights: one or two short things that went well (an empty list if nothing did).',
     '- focus: ONE concrete, doable thing for next week, in one sentence. No new workouts, no extra kilometres.',
-    'No markdown. Speak to the runner directly ("ti").',
+    'No markdown, no emoji. Speak to the runner directly ("ti"), never in a form that shows their sex: not "si opravil", but "za tabo je".',
   ].join('\n')
 }
 
 /** The stored review, made safe to render whatever the model returned. */
 export function normalizeReview(content) {
   const c = content && typeof content === 'object' ? content : {}
-  const str = (v) => (typeof v === 'string' ? v.trim().slice(0, 400) : '')
+  const str = (v) => (typeof v === 'string' ? neutralForms(withoutEmoji(v)).trim().slice(0, 400) : '')
   return {
     summary: str(c.summary),
     highlights: (Array.isArray(c.highlights) ? c.highlights : []).map(str).filter(Boolean).slice(0, 2),

@@ -63,8 +63,24 @@ Changed after this review, because the fault was clear:
 | speed-12w-4d | 8.5 | W6 has three quality days (reps, tempo, steady long run). Good test-to-test structure. |
 | maintain-12w-5d | 8.5 | W10 doubles up (6 × 3 min VO2 plus 6 km steady in the long run), a bit much for "maintain". |
 
+## Fourth review, 2026-12-24: only the plans fixed after the third
+A fresh reviewer, without the earlier scores. The faults below were fixed after this review; **the fixed plans have not been
+scored again**, so the scores are those of the plans before the last fixes.
+
+| Plan | Third | Fourth | Fault found | Done |
+|---|---|---|---|---|
+| mar-20w-3d | 5.5 | 6 | W13: 18 km at marathon pace in two runs three days apart; first test in W14 | Thursday easy beside a race-pace long run; 5 km test in W6 |
+| bmi33-5k-26w | 6 | 6.5 | Walk breaks promised for the race, never practised in the last weeks | Race rehearsals in W22 and W24 |
+| return-16w-10k | 6.5 | 7 | 5 km shakeout two days before the race, usually 3 | 3 km; the text no longer hints at a fourth run |
+| 5k-4w-sharpen | 6 | 7 | W1: 8 x 200 m in 5 km leaves no warm-up | 6 km |
+| weekend-only-half | 5 | 8 | none | |
+
+Left as they are (taste, or a trade-off): W3 of the four-week plan is light, race pace in the weekend half stays at 5-6 km,
+walking time of the heavy beginner could grow more.
+Not re-scored: half-5w-zero and against-advice-mar, where only sentences changed.
+
 ## Open, in order of harm
-1. **First test comes late** (weeks 9 to 14 in six plans), so threshold and race pace run on estimated paces. The text
+1. **First test comes late** in some plans (long plans without cycles now test early, fourth review), so threshold and race pace run on estimated paces. The text
    says they are an estimate. An early test on tired beginners has its own price: question 7 in COACH-REVIEW.md.
 2. **The middle of year-long plans** (half-52w-2d, half-52w-4d, 5k-40w-3d): the long run gains only 1-3 km in weeks
    18-44. Partly on purpose (DECISIONS.md P6). Three reviewers in a row disliked it: question 2 in COACH-REVIEW.md.

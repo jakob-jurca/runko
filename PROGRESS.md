@@ -1,8 +1,8 @@
 # Runko 10/10 (branch runko-10) — RESUME HERE
 
 Three phases, from the owner's request of 2026-12-23. Web only; never edit mobile/ code.
-Approved: push branch runko-10 (preview). NOT approved: merging it. main may be pushed and functions
-deployed for Phase 0 only, and only if everything passes.
+Merging runko-10 into main and deploying the changed functions was approved on 2026-12-23 (after the preview was tested).
+Rollback target for main: 5a6f864 (and ai-proxy from that commit).
 
 ## Phase 0: ship the audit work — DONE and live (2026-12-23)
 - main 5a6f864 is on runko-omega.vercel.app. Functions deployed: ai-proxy, entitlement, billing, delete-account,
@@ -21,7 +21,12 @@ deployed for Phase 0 only, and only if everything passes.
 - Third independent review 2026-12-23: median 7.5, 4 to 8.5; fixes after it were not scored again (docs/PLAN-REVIEW.md).
 - Owner's rulings on 3.5 h, race proximity, heavy beginners, short plans: DECISIONS P8. Coach model and prompt: P9.
 - docs/COACH-REVIEW.md is ready to send to a human coach. After an engine change: `node tests/quality/coach-review.mjs`.
-- Open for the owner: human coach, Groq limits before launch, reset e-mail redirect URL, legal texts, merging runko-10.
+- Open for the owner: human coach, Groq limits before launch, reset e-mail redirect URL, legal texts.
+
+## Before the merge (2026-12-24)
+- Coach: neutral Slovenian, no emoji, no invented symptoms (coach-words.js, coach-prompt.js); clear message at the Groq
+  limit, plans built without AI; fourth plan review; card offering a new plan to people with an old one. All in DECISIONS P10.
+- Production uses the same Groq key as the project: 100 requests a day, 8000 tokens a minute per model. The owner must raise it.
 
 ## Phase 2: redesign — DONE on the branch
 - Design system: DECISIONS.md P5. Shared pieces: components/Ridge.jsx (session and season profile),
