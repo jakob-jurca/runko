@@ -16,6 +16,7 @@ import { CaretLeft } from '@phosphor-icons/react'
 import { FullScreenSpinner } from '../components/Spinner'
 import { t } from '../core/strings'
 import { friendlyError } from '../core/errors'
+import { track } from '../web/track'
 
 const LEVELS = t.onboarding.levels
 
@@ -126,7 +127,7 @@ function prefill(draftValue, profileValue, fallback = '') {
  * server decides, core/plan.js asks it.
  */
 export default function Onboarding() {
-  const { profile, access, refreshProfile, refreshAccess, signOut } = useAuth()
+  const { session, profile, access, refreshProfile, refreshAccess, signOut } = useAuth()
   const navigate = useNavigate()
 
   // Restore any in-progress onboarding once, then feed the initial states.
@@ -275,6 +276,10 @@ export default function Onboarding() {
   const paceCheck = targetDistanceValid ? targetPaceCheck(targetTimeMin, Number(targetDistance)) : null
 
   const stepIdx = Math.max(0, stepOrder.indexOf(step))
+  // Where new runners stop (the step's name, never an answer): /pregled.
+  useEffect(() => {
+    if (!rebuilding) track(session?.user?.id, `onb_${step}`)
+  }, [rebuilding, step, session?.user?.id])
   const go = (dir) => setStep(stepOrder[Math.min(stepOrder.length - 1, Math.max(0, stepIdx + dir))])
 
   // The goals this age may pick, and whether the chosen main goal is one of them.
@@ -438,7 +443,8 @@ export default function Onboarding() {
       await refreshProfile()
       // The build was counted: the next one's date changed.
       refreshAccess().catch(() => {})
-      navigate('/')
+      if (!rebuilding) track(savedProfile.id, 'onb_done')
+      navigate(rebuilding ? '/' : '/zacetek')
     } catch (err) {
       if (err instanceof PlanBlockedError) {
         setPreview({ status: 'blocked', block: err.block })

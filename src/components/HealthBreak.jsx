@@ -19,12 +19,12 @@ const dayMonth = (iso) =>
  *
  * @param {{plans: Array, onChanged: (plans: Array, breakRow: object) => void}} props
  */
-export function HealthBreakButton({ plans, onChanged, className = '' }) {
+export function HealthBreakButton({ plans, onChanged, className = '', label = null, initialKind = 'injury', initialDays = 3 }) {
   const H = t.healthBreak
   const { profile } = useAuth()
   const [open, setOpen] = useState(false)
-  const [kind, setKind] = useState('injury')
-  const [days, setDays] = useState(3)
+  const [kind, setKind] = useState(initialKind)
+  const [days, setDays] = useState(initialDays)
   const [strongPain, setStrongPain] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -62,7 +62,7 @@ export function HealthBreakButton({ plans, onChanged, className = '' }) {
         onClick={() => setOpen(true)}
         className={className || 'link !text-zinc-300'}
       >
-        {H.button}
+        {label ?? H.button}
         {className && <CaretRight size={16} className="shrink-0 text-zinc-500" aria-hidden />}
       </button>
 
@@ -87,14 +87,14 @@ export function HealthBreakButton({ plans, onChanged, className = '' }) {
 
                 <fieldset className="mt-5">
                   <legend className="label">{H.whatLabel}</legend>
-                  <div className="mt-2 grid grid-cols-3 gap-2">
+                  <div className="mt-2 flex flex-wrap gap-2">
                     {BREAK_KINDS.map((k) => (
                       <button
                         type="button"
                         key={k}
                         aria-pressed={kind === k}
                         onClick={() => setKind(k)}
-                        className="chip !px-2"
+                        className="chip"
                       >
                         {H.kinds[k]}
                       </button>

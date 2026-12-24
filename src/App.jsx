@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useSearchParams } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { isSupabaseConfigured } from './core/supabase'
@@ -10,6 +10,8 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { hasAcceptedLegal } from './core/legal'
 import NavBar from './components/NavBar'
 import { canUseApp } from './core/subscription'
+import { getPrefs } from './core/habit'
+import { noteOpened } from './web/track'
 import { FullScreenSpinner } from './components/Spinner'
 
 // Only reached when the app booted for a guest on "/" (a stale saved session,
@@ -27,6 +29,9 @@ const Log = lazy(() => import('./pages/Log'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Legal = lazy(() => import('./pages/Legal'))
 const History = lazy(() => import('./pages/History'))
+const Start = lazy(() => import('./pages/Start'))
+const Vzpon = lazy(() => import('./pages/Vzpon'))
+const Stats = lazy(() => import('./pages/Stats'))
 const Paywall = lazy(() => import('./components/Paywall'))
 
 /**
@@ -49,8 +54,21 @@ function ProfileLoadError() {
   )
 }
 
+/** Counts the day as used and keeps the reminders' "last seen" (web/track.js). */
+function OpenedToday({ userId }) {
+  useEffect(() => {
+    const seen = () => {
+      if (document.visibilityState === 'visible') getPrefs(userId).then((p) => noteOpened(userId, p)).catch(() => {})
+    }
+    seen()
+    document.addEventListener('visibilitychange', seen)
+    return () => document.removeEventListener('visibilitychange', seen)
+  }, [userId])
+  return null
+}
+
 /** Requires a session AND a completed onboarding profile. */
-function Protected({ children }) {
+function Protected({ children, bare = false }) {
   const { session, profile, loading, recovery, profileError, accessError, access } = useAuth()
   if (loading) return <FullScreenSpinner />
   // A recovery session is a real session, so this guard would otherwise wave
@@ -64,8 +82,10 @@ function Protected({ children }) {
   // No access: the paywall and nothing else. Their data stays where it is.
   if (!canUseApp(access)) return <Paywall />
   if (!profile) return <Navigate to="/onboarding" replace />
+  if (bare) return children
   return (
     <div className="min-h-[100dvh] pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-0 md:pl-60">
+      <OpenedToday userId={profile.id} />
       <NavBar />
       {children}
     </div>
@@ -207,6 +227,10 @@ export default function App() {
               </Protected>
             }
           />
+          <Route path="/zacetek" element={<Protected bare><Start /></Protected>} />
+          <Route path="/vzpon" element={<Protected><Vzpon /></Protected>} />
+          {/* The creator's own page; the server decides (functions/stats). */}
+          <Route path="/pregled" element={<Protected><Stats /></Protected>} />
           <Route
             path="/settings"
             element={

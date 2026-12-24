@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import {
@@ -27,8 +27,15 @@ import WeeklyReview from '../components/WeeklyReview'
 import WorkoutCard, { SessionBody, sessionSize } from '../components/WorkoutCard'
 import { GoalProgressCard, BlockEndCard, RaceEndCard } from '../components/GoalProgress'
 import { goalProgress, repeatParams } from '../core/goal-progress'
+import { climb as climbOf, awayFor, heightAtEnd } from '../core/climb'
+import { ALL_RUNS, getClimbExtras } from '../core/habit'
+import { ClimbCard } from '../components/Climb'
+import Comeback from '../components/Comeback'
+import DayCheck from '../components/DayCheck'
+import MomentScreen from '../components/Moment'
+import InviteLink from '../components/InviteLink'
 import { CaretRight, Check, CheckCircle, Info, WarningCircle } from '@phosphor-icons/react'
-import { t } from '../core/strings'
+import { metres, t } from '../core/strings'
 import { friendlyError } from '../core/errors'
 
 const FALLBACK_QUOTES = [
@@ -53,6 +60,10 @@ export default function Dashboard() {
   const [logError, setLogError] = useState('')
   // A reported injury or illness still in effect (rest or gradual return).
   const [healthBreak, setHealthBreak] = useState(null)
+  // What the climb needs besides plans and runs (core/habit.js).
+  const [extras, setExtras] = useState(NO_EXTRAS)
+  // The run just logged here: { before, after, run }, shown as a full screen.
+  const [moment, setMoment] = useState(null)
   // A failed load is NOT "no plan": it must never invite a rebuild (U4).
   const [loadError, setLoadError] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
@@ -71,14 +82,16 @@ export default function Dashboard() {
     setLoadError(false)
     Promise.all([
       getHydratedPlans(profile),
-      getWorkouts(profile.id, { limit: 100 }),
+      getWorkouts(profile.id, { limit: ALL_RUNS }),
       getActiveBreak(profile.id).catch(() => null),
+      getClimbExtras(profile.id).catch(() => NO_EXTRAS),
     ])
-      .then(async ([p, w, b]) => {
+      .then(async ([p, w, b, x]) => {
         if (cancelled) return
         setPlans(p)
         setWorkouts(w)
         setHealthBreak(b)
+        setExtras(x)
         // A new week started: quietly re-fit its plan to last week's logs.
         const adapted = await adaptCurrentWeekIfNeeded(profile, p, w).catch(() => null)
         if (adapted && !cancelled) {
@@ -108,15 +121,20 @@ export default function Dashboard() {
     const refresh = () => {
       if (document.visibilityState !== 'visible') return
       // Fresh: another tab or device may have logged a run meanwhile.
-      getWorkouts(profile.id, { limit: 100, fresh: true })
+      getWorkouts(profile.id, { limit: ALL_RUNS, fresh: true })
         .then(setWorkouts)
         .catch(() => {})
     }
     // One listener (P3): focus and visibilitychange fired together and
-    // fetched 100 runs twice.
+    // fetched the runs twice.
     document.addEventListener('visibilitychange', refresh)
     return () => document.removeEventListener('visibilitychange', refresh)
   }, [profile.id])
+
+  const closeMoment = useCallback(() => {
+    setMoment(null)
+    window.scrollTo({ top: 0 })
+  }, [])
 
   /**
    * One tap: log the planned session exactly as prescribed.
@@ -132,6 +150,8 @@ export default function Dashboard() {
     setLogError('')
     try {
       const saved = await addWorkout(row)
+      const now = { plans, ...extras, today: todayISO() }
+      setMoment({ before: climbOf({ ...now, workouts }), after: climbOf({ ...now, workouts: [saved, ...workouts] }), run: saved })
       setWorkouts((prev) => [saved, ...prev])
     } catch (err) {
       setLogError(friendlyError(err))
@@ -228,6 +248,21 @@ export default function Dashboard() {
   const road = useMemo(() => journey({ plans, workouts, currentWeek, today }), [plans, workouts, currentWeek, today])
   const upcoming = road?.weeks.flatMap((w) => w.days).find((d) => d.type !== 'rest' && d.date > today) ?? null
 
+  // Vzpon: height, places and weeks, worked out from the same rows.
+  const climb = useMemo(() => climbOf({ plans, workouts, ...extras, today }), [plans, workouts, extras, today])
+  const away = planEnded || healthBreak ? null : awayFor(climb, extras.breaks)
+  // Answering "holiday" pauses the gap, which ends the "away": the card stays to say so.
+  const lastAway = useRef(null)
+  if (away) lastAway.current = away
+  const restingToday = extras.checkins.some((c) => c.date === today && c.kind === 'rest')
+  const addBreak = (row) => setExtras((x) => ({ ...x, breaks: [...x.breaks, row] }))
+  const onBreak = (changed, row) => {
+    setPlans(changed)
+    setHealthBreak(row)
+    addBreak(row)
+  }
+  const nextLine = upcoming ? nextUp(upcoming, today) : null
+
   // Move a session within the current week (F4): which free days it may go to.
   const moveCtx = { dates: dayDates, today, logged: loggedDates }
   const moveOptionsFor = (i) =>
@@ -293,11 +328,14 @@ export default function Dashboard() {
               />
             )}
 
+            {lastAway.current && !healthBreak && <Comeback away={lastAway.current} climb={climb} userId={profile.id} plans={plans} onPaused={addBreak} onBreak={onBreak} />}
+
             {/* Danes: today's session and its log button, before everything else. */}
             {todayDay && (
               <section className="mt-5 animate-fade-up" aria-labelledby="today-title">
-                {todayDay.type === 'rest' ? (
-                  <RestToday run={todaysRun} next={upcoming} today={today} />
+                {todayDay.type === 'rest' || (restingToday && !todayDone) ? (
+                  // Pain or heavy legs turn a session into a rest day: no button asking for the run.
+                  <RestToday run={todaysRun} instead={todayDay.type !== 'rest'} next={upcoming && <NextLine line={nextLine} day={upcoming} today={today} />} />
                 ) : (
                   <>
                     <h1 id="today-title" className="text-5xl leading-[0.95] text-zinc-50 sm:text-6xl">{todayDay.title}</h1>
@@ -307,7 +345,7 @@ export default function Dashboard() {
                         <span className="flex items-center gap-1.5 text-primary-light"><Check size={20} weight="bold" />{t.today.done}</span>
                       )}
                     </p>
-                    {todayDone && upcoming && <p className="mt-3 text-zinc-300">{nextUp(upcoming, today)}</p>}
+                    {todayDone && upcoming && <NextLine line={nextLine} day={upcoming} today={today} />}
                     <div className="mt-5">
                       <SessionBody day={todayDay} date={today} completed={todayDone} featured {...actions(todayIndex)} />
                     </div>
@@ -315,6 +353,21 @@ export default function Dashboard() {
                 )}
               </section>
             )}
+
+            {todayDay && !todayDone && !healthBreak && (
+              <DayCheck
+                key={today}
+                userId={profile.id}
+                day={todayDay}
+                date={today}
+                climb={climb}
+                plans={plans}
+                resting={restingToday}
+                onChecked={(row) => setExtras((x) => ({ ...x, checkins: [...x.checkins.filter((c) => c.date !== row.date), row] }))}
+                onBreak={onBreak}
+              />
+            )}
+            {!planEnded && <ClimbCard climb={climb} userId={profile.id} />}
 
             {longOffer && <LongRunOffer offer={longOffer} onAnswer={async (painFree) => setPlans(await answerLongRunOffer(profile, { weeks: longOffer.weeks, painFree }))} />}
             {/* A plan from before the new engine stays; the new one is an offer. */}
@@ -381,6 +434,7 @@ export default function Dashboard() {
                       <span className="text-zinc-400"> {t.journey.inDays(daysBetween(today, road.next.date))}</span>
                     </p>
                   )}
+                  {road.finish && <p className="mt-2 leading-snug text-zinc-400">{forecast(climb, road.finish.date)}</p>}
                 </div>
                 <SeasonRidge weeks={road.weeks} currentWeek={currentWeek} milestones={road.milestones} height={92} label={t.journey.routeLabel(currentWeek, road.weeks.length)} />
                 <span className="flex min-h-[48px] items-center justify-between bg-surface-raised px-5 text-sm font-semibold text-zinc-100">
@@ -400,10 +454,7 @@ export default function Dashboard() {
                 <HealthBreakButton
                   plans={plans}
                   className={MORE_ROW}
-                  onChanged={(changed, row) => {
-                    setPlans(changed)
-                    setHealthBreak(row)
-                  }}
+                  onChanged={onBreak}
                 />
               )}
               <MoreLink to="/onboarding?rebuild=1" note={planBuildNote(access)}>{t.dashboard.createNewPlan}</MoreLink>
@@ -411,6 +462,7 @@ export default function Dashboard() {
           </div>
         </div>
       )}
+      {moment && <MomentScreen {...moment} next={nextLine} userId={profile.id} knownKm={profile.longest_run_km} onClose={closeMoment} />}
     </main>
   )
 }
@@ -432,21 +484,40 @@ function MoreLink({ to, note, children }) {
 const lower = (s = '') => s.charAt(0).toLowerCase() + s.slice(1)
 
 /** "v nedeljo" would need declension, so: "nedelja" with how far away it is. */
-const nextUp = (day, today) => {
+const whenOf = (day, today) => {
   const n = daysBetween(today, day.date)
-  const when = n === 1 ? t.journey.inDays(1) : n < 7 ? weekdayLongSl(day.date) : t.journey.inDays(n)
-  return t.today.nextUp(when, [lower(day.title), sessionSize(day)[0]].filter(Boolean).join(', '))
+  return n === 1 ? t.journey.inDays(1) : n < 7 ? weekdayLongSl(day.date) : t.journey.inDays(n)
+}
+const nextUp = (day, today) => {
+  return t.today.nextUp(whenOf(day, today), [lower(day.title), sessionSize(day)[0]].filter(Boolean).join(', '))
 }
 
 export const milestoneText = (m, isRace) =>
   m.kind === 'test' ? t.journey.test(m.km) : m.kind === 'first' ? t.journey.first(m.km) : isRace ? t.journey.race(m.km) : t.journey.goalDay(m.km)
 
-function RestToday({ run, next, today }) {
+const NO_EXTRAS = { archive: [], breaks: [], checkins: [] }
+
+const forecast = (climb, date) => {
+  const end = heightAtEnd(climb, date)
+  return t.climb.forecast(t.climb.onGoalDay, metres(end.height), end.place)
+}
+
+/** What comes next, and a way to bring somebody along. */
+function NextLine({ line, day, today }) {
+  return (
+    <div className="mt-3">
+      <p className="max-w-[46ch] leading-relaxed text-zinc-300">{line}</p>
+      <InviteLink when={whenOf(day, today)} size={sessionSize(day)[0]} />
+    </div>
+  )
+}
+
+function RestToday({ run, next, instead }) {
   return (
     <>
       <h1 id="today-title" className="text-5xl leading-[0.95] text-zinc-50 sm:text-6xl">{t.today.restTitle}</h1>
-      <p className="mt-4 max-w-[46ch] leading-relaxed text-zinc-300">{run ? t.workout.offPlanRun(run.distance) : t.today.restBody}</p>
-      {next && <p className="mt-2 max-w-[46ch] leading-relaxed text-zinc-300">{nextUp(next, today)}</p>}
+      <p className="mt-4 max-w-[46ch] leading-relaxed text-zinc-300">{run ? t.workout.offPlanRun(run.distance) : instead ? t.checkin.rested : t.today.restBody}</p>
+      {next}
     </>
   )
 }

@@ -11,6 +11,9 @@ import { friendlyError } from '../core/errors'
 import HealthProfile from '../components/HealthProfile'
 import { updateProfile } from '../core/db'
 import { ExportData, DeleteAccount } from '../components/AccountActions'
+import { ReminderSettings } from '../components/Reminders'
+import { clearUsage, dropAllSubscriptions, savePrefs } from '../core/habit'
+import { setUsageOff, usageOff } from '../web/track'
 import { supabase } from '../core/supabase'
 import { changePassword, signOutEverywhere, MIN_PASSWORD_LENGTH } from '../core/auth-flows'
 
@@ -82,6 +85,8 @@ export default function Settings() {
           <Row label={t.settings.maxHr} value={maxHeartRate(profile.age) ? `${maxHeartRate(profile.age)} bpm` : null} />
         </dl>
       </section>
+
+      <ReminderSettings userId={profile.id} />
 
       {/* Optional health data — consent first, delete any time */}
       <HealthProfile profile={profile} onChanged={refreshProfile} />
@@ -160,6 +165,7 @@ export default function Settings() {
         <h3 className="mt-4 text-sm font-semibold text-zinc-200">{t.account.exportTitle}</h3>
         <p className="mt-1 max-w-[60ch] leading-relaxed text-zinc-300">{t.account.exportBody}</p>
         <ExportData className="mt-4" />
+        <UsageChoice userId={profile.id} />
         <h3 className="mt-6 text-sm font-semibold text-zinc-200">{t.account.deleteTitle}</h3>
         <p className="mt-1 max-w-[60ch] leading-relaxed text-zinc-300">{t.account.deleteBody}</p>
         <DeleteAccount className="mt-4" />
@@ -174,6 +180,7 @@ export default function Settings() {
         )}
       </section>
 
+      {access?.tier === 'creator' && <Link to="/pregled" className="link mt-6">{t.stats.title}</Link>}
       <p className="mt-8 text-center text-sm text-zinc-500">{t.settings.version}</p>
     </main>
   )
@@ -404,13 +411,46 @@ function ProfileEditor({ profile, onDone }) {
   )
 }
 
+/** First-party usage counting: on by default, off with one tap, which also deletes it. */
+function UsageChoice({ userId }) {
+  const [off, setOff] = useState(() => usageOff(userId))
+  const [error, setError] = useState('')
+  const change = async (nextOff) => {
+    setError('')
+    setOff(nextOff)
+    try {
+      setUsageOff(userId, nextOff)
+      await savePrefs(userId, { usage_off: nextOff })
+      if (nextOff) await clearUsage(userId)
+    } catch (err) {
+      setUsageOff(userId, !nextOff)
+      setOff(!nextOff)
+      setError(friendlyError(err))
+    }
+  }
+  return (
+    <>
+      <h3 className="mt-6 text-sm font-semibold text-zinc-200">{t.usage.title}</h3>
+      <p className="mt-1 max-w-[60ch] leading-relaxed text-zinc-300">{t.usage.body}</p>
+      <label className="mt-2 flex min-h-[44px] items-center gap-3 font-medium text-zinc-200">
+        <input type="checkbox" className="h-5 w-5 accent-primary" checked={!off} onChange={(e) => change(!e.target.checked)} /> {t.usage.on}
+      </label>
+      {off && <p className="text-sm text-zinc-400" role="status">{t.usage.offDone}</p>}
+      {error && <p className="text-sm text-rose-300" role="alert">{error}</p>}
+    </>
+  )
+}
+
 /** Ends every session of this account, here too (lost phone, shared computer). */
 function SignOutEverywhere() {
+  const { session } = useAuth()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const run = async () => {
     setBusy(true)
     setError('')
+    // A lost phone must not keep getting this runner's reminders.
+    await dropAllSubscriptions(session.user.id).catch(() => {})
     const result = await signOutEverywhere(supabase)
     setBusy(false)
     if (!result.ok) setError(t.account.signOutEverywhereFailed)

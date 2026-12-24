@@ -10,6 +10,10 @@ import { WarningCircle } from '@phosphor-icons/react'
 import { t } from '../core/strings'
 import { friendlyError } from '../core/errors'
 import { validateLogDate, DEFAULT_EFFORT } from '../core/logging'
+import { climb } from '../core/climb'
+import { getClimbInput } from '../core/habit'
+import { MomentBody } from '../components/Moment'
+import { ReminderAsk } from '../components/Reminders'
 
 /**
  * Manual workout logging. Quick-log from the dashboard pre-fills distance and
@@ -36,6 +40,8 @@ export default function Log() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [done, setDone] = useState(null) // { reaction, adapted }
+  // The climb before and after this run (core/moment.js); null until worked out.
+  const [moment, setMoment] = useState(null)
   // A run already logged on this date (F3): shown, and a second save needs a confirm.
   const [duplicate, setDuplicate] = useState(null)
 
@@ -80,6 +86,15 @@ export default function Log() {
       // that would store the run twice.
       setDone({ reaction: null, adapted: false, fromCoach: false, pending: true })
       setBusy(false)
+      if (!missed) {
+        getClimbInput(profile.id)
+          .then((input) => setMoment({
+            before: climb({ ...input, workouts: input.workouts.filter((w) => w.id !== workout.id) }),
+            after: climb({ ...input, workouts: [workout, ...input.workouts.filter((w) => w.id !== workout.id)] }),
+            run: workout,
+          }))
+          .catch(() => {})
+      }
       followUp(workout)
     } catch (err) {
       setError(friendlyError(err))
@@ -123,25 +138,27 @@ export default function Log() {
   if (done) {
     return (
       <main className="mx-auto max-w-md px-5 pb-12 pt-[max(3rem,env(safe-area-inset-top))] animate-fade-up sm:px-6">
-        <h1 className="text-5xl leading-[0.95]">{missed ? t.log.missedDone : t.log.doneTitle}</h1>
-        {!missed && (
+        {moment ? <MomentBody {...moment} userId={profile.id} knownKm={profile.longest_run_km} /> : <h1 className="text-5xl leading-[0.95]">{missed ? t.log.missedDone : t.log.doneTitle}</h1>}
+        {!missed && !moment && (
           <p className="display mt-4 flex gap-5 text-3xl text-primary-light">
             <span>{String(distance).replace('.', ',')} km</span>
             <span>{duration}{isTrial && seconds ? `:${String(seconds).padStart(2, '0')}` : ''} min</span>
           </p>
         )}
 
-        <div className="mt-8 border-t border-surface-line pt-5">
+        {/* The moment has already said it: only the coach, or a change to the plan, adds to it. */}
+        {(!moment || done.pending || done.fromCoach || done.adapted || done.repaced) && <div className="mt-8 border-t border-surface-line pt-5">
           {done.fromCoach && <p className="font-semibold text-zinc-100">{t.chat.title}</p>}
           {done.pending ? (
             <p className="leading-relaxed text-zinc-500 animate-pulse-dot">{t.common.thinking}</p>
           ) : (
-            <p className={`leading-relaxed text-zinc-200 ${done.fromCoach ? 'mt-1' : ''}`}>{done.reaction}</p>
+            (!moment || done.fromCoach) && <p className={`leading-relaxed text-zinc-200 ${done.fromCoach ? 'mt-1' : ''}`}>{done.reaction}</p>
           )}
           {done.adapted && <p className="mt-3 leading-relaxed text-zinc-200">{t.log.adapted}</p>}
           {done.repaced && <p className="mt-3 leading-relaxed text-zinc-200">{done.repaced.faster ? t.log.repacedFaster : t.log.repacedSlower}</p>}
-        </div>
+        </div>}
 
+        {moment && <ReminderAsk userId={profile.id} />}
         <Link to="/" className="btn-primary mt-8 w-full">
           {t.log.backToDashboard}
         </Link>

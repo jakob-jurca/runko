@@ -4,6 +4,7 @@ import { getProfile, clearReadCache } from '../core/db'
 import { parseAuthUrl, failedLinkTarget, recoveryClaimHolds } from '../core/auth-url'
 import { isDeadSessionError, signOutHere } from '../core/auth-flows'
 import { fetchAccess, finishCheckout } from '../core/subscription'
+import { forgetDevice } from '../web/push'
 
 /**
  * AuthContext — holds the Supabase session, the Runko profile row and the
@@ -203,6 +204,9 @@ export function AuthProvider({ children }) {
   const [sessionEnded, setSessionEnded] = useState(false)
 
   const askedToSignOut = useRef(false)
+  // Read by signOut, which must not change with every session refresh.
+  const sessionRef = useRef(null)
+  sessionRef.current = session
   const hadSession = useRef(hasStoredSession())
   const recoveryEventSeen = useRef(false)
 
@@ -389,6 +393,8 @@ export function AuthProvider({ children }) {
     writeRecoveryFlag(false)
     cleanRecoveryUrl()
     setRecovery(false)
+    // This device must stop showing the last runner's reminders. Never holds up a sign-out.
+    await Promise.race([forgetDevice(sessionRef.current?.user?.id), new Promise((done) => setTimeout(done, 1500))])
     const result = await signOutHere(supabase)
     if (!result.ok) {
       // The server could not be reached, and the SDK keeps the session when

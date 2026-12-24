@@ -1,4 +1,5 @@
 import { t } from '../core/strings'
+import { buzz } from '../web/feel'
 
 /** Effort 1-5 as a climb: each step is a taller bar, the words are underneath. */
 export default function EffortScale({ value, onChange }) {
@@ -13,7 +14,7 @@ export default function EffortScale({ value, onChange }) {
             role="radio"
             aria-checked={value === e.v}
             aria-label={e.label}
-            onClick={() => onChange(e.v)}
+            onClick={() => { buzz('tap'); onChange(e.v) }}
             className="group flex h-20 flex-1 items-end rounded-xl"
           >
             <span
