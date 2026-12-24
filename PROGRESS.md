@@ -1,4 +1,8 @@
-# Runko 10/10 (branch runko-10) — RESUME HERE
+# Runko 10/10 — RESUME HERE
+
+**LIVE since 2026-12-24**: runko-10 is merged into main and on runko-omega.vercel.app; ai-proxy deployed. Checked on production
+with a test account: an old plan stays until the runner confirms, a new plan with AI text, a coach reply, runs kept,
+the message at the real per-minute limit. rls-live 77/77.
 
 Three phases, from the owner's request of 2026-12-23. Web only; never edit mobile/ code.
 Merging runko-10 into main and deploying the changed functions was approved on 2026-12-23 (after the preview was tested).
