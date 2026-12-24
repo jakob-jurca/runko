@@ -13,6 +13,8 @@ import { vapidKeys } from '../_shared/vapid.ts'
 // @ts-ignore — plain JS, shared with the tests.
 import { dueReminder, localNow } from '../_shared/reminder-rules.js'
 // @ts-ignore — plain JS, shared with the tests.
+import { fromScheduler } from '../_shared/cron-secret.js'
+// @ts-ignore — plain JS, shared with the tests.
 import { sendPush } from '../_shared/webpush.js'
 
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -20,9 +22,8 @@ const PAGE = 500
 
 Deno.serve(async (req: Request) => {
   const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
-  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '')
   const { data: secret } = await admin.from('app_keys').select('value').eq('name', 'cron_secret').maybeSingle()
-  if (!secret?.value || token !== secret.value) return reply(401, { error: 'unauthorized' })
+  if (!(await fromScheduler(req, secret?.value))) return reply(401, { error: 'unauthorized' })
 
   const now = new Date()
   const since = new Date(now.getTime() - 3 * 86_400_000).toISOString().slice(0, 10)

@@ -1,11 +1,14 @@
 -- =============================================================
 -- migration_v13 — habit: climb archive, check-ins, reminders, web push,
--- first-party usage counts. Safe to re-run.
+-- first-party usage counts. Run ONCE, all or nothing.
 -- Apply: npx supabase@latest db query --remote --yes -f supabase/migration_v13.sql
 --
--- Only ADDS tables, functions, one trigger and one cron job. The live app
--- reads and writes exactly what it did before.
+-- Only ADDS: six tables, three functions, one trigger, two cron jobs and the
+-- pg_net extension. It drops, replaces and deletes nothing that exists. If any
+-- of its objects is already there it fails and leaves the database untouched.
 -- =============================================================
+
+begin;
 
 create extension if not exists pgcrypto with schema extensions;
 create extension if not exists pg_net with schema extensions;
@@ -16,7 +19,7 @@ create extension if not exists pg_net with schema extensions;
 -- A new plan overwrites the old rows of training_plans, and with them the
 -- answer to "was this a rest day?". The trigger below keeps the past days of
 -- a plan before it is replaced. Clients can read their own, never write.
-create table if not exists public.plan_weeks (
+create table public.plan_weeks (
   user_id uuid not null references public.users (id) on delete cascade,
   week_start date not null,
   days jsonb not null, -- seven entries: {"t": type, "k": kind, "km": n} or null
@@ -24,12 +27,11 @@ create table if not exists public.plan_weeks (
   primary key (user_id, week_start)
 );
 alter table public.plan_weeks enable row level security;
-drop policy if exists "own plan weeks read" on public.plan_weeks;
 create policy "own plan weeks read" on public.plan_weeks
   for select using (auth.uid() = user_id);
 revoke insert, update, delete on public.plan_weeks from anon, authenticated;
 
-create or replace function public.archive_plan_week()
+create function public.archive_plan_week()
 returns trigger
 language plpgsql
 security definer
@@ -86,7 +88,6 @@ end;
 $$;
 revoke all on function public.archive_plan_week() from public, anon, authenticated;
 
-drop trigger if exists archive_plan_week on public.training_plans;
 create trigger archive_plan_week
   after update or delete on public.training_plans
   for each row execute function public.archive_plan_week();
@@ -96,7 +97,7 @@ create trigger archive_plan_week
 -- ---------------------------------------------------------------
 -- The answer itself is NOT stored (it would be health data). Kept: that the
 -- runner looked in ('here'), or chose rest over a planned session ('rest').
-create table if not exists public.daily_checkins (
+create table public.daily_checkins (
   user_id uuid not null references public.users (id) on delete cascade,
   date date not null,
   kind text not null check (kind in ('here', 'rest')),
@@ -104,7 +105,6 @@ create table if not exists public.daily_checkins (
   primary key (user_id, date)
 );
 alter table public.daily_checkins enable row level security;
-drop policy if exists "own checkins" on public.daily_checkins;
 create policy "own checkins" on public.daily_checkins
   for all using (auth.uid() = user_id)
   with check (auth.uid() = user_id and date between current_date - 1 and current_date + 1);
@@ -112,7 +112,7 @@ create policy "own checkins" on public.daily_checkins
 -- ---------------------------------------------------------------
 -- 3. runner_prefs — reminders (off until asked for) and usage counting
 -- ---------------------------------------------------------------
-create table if not exists public.runner_prefs (
+create table public.runner_prefs (
   user_id uuid primary key references public.users (id) on delete cascade,
   enabled boolean not null default false,
   minute_of_day int not null default 1050 check (minute_of_day between 0 and 1439),
@@ -127,7 +127,6 @@ create table if not exists public.runner_prefs (
   updated_at timestamptz not null default now()
 );
 alter table public.runner_prefs enable row level security;
-drop policy if exists "own prefs" on public.runner_prefs;
 create policy "own prefs" on public.runner_prefs
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
@@ -136,7 +135,7 @@ create policy "own prefs" on public.runner_prefs
 -- ---------------------------------------------------------------
 -- The server posts to `endpoint`, so only the browsers' own push services are
 -- accepted here (and checked again before sending).
-create table if not exists public.push_subscriptions (
+create table public.push_subscriptions (
   user_id uuid not null references public.users (id) on delete cascade,
   endpoint text not null check (
     char_length(endpoint) <= 1000 and endpoint ~
@@ -148,7 +147,6 @@ create table if not exists public.push_subscriptions (
   primary key (user_id, endpoint)
 );
 alter table public.push_subscriptions enable row level security;
-drop policy if exists "own push subscriptions" on public.push_subscriptions;
 create policy "own push subscriptions" on public.push_subscriptions
   for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
 
@@ -157,7 +155,7 @@ create policy "own push subscriptions" on public.push_subscriptions
 -- ---------------------------------------------------------------
 -- Service role only, no policies. The push function makes the VAPID pair the
 -- first time it needs it; nobody has to handle a private key.
-create table if not exists public.app_keys (
+create table public.app_keys (
   name text primary key,
   value text not null,
   created_at timestamptz not null default now()
@@ -165,27 +163,23 @@ create table if not exists public.app_keys (
 alter table public.app_keys enable row level security;
 revoke all on public.app_keys from anon, authenticated;
 insert into public.app_keys (name, value)
-values ('cron_secret', encode(extensions.gen_random_bytes(32), 'hex'))
-on conflict (name) do nothing;
+values ('cron_secret', encode(extensions.gen_random_bytes(32), 'hex'));
 
 -- ---------------------------------------------------------------
 -- 6. usage_events — at most one row per runner, day and event
 -- ---------------------------------------------------------------
 -- No content, no time of day, no device, no health data.
-create table if not exists public.usage_events (
+create table public.usage_events (
   user_id uuid not null references auth.users (id) on delete cascade,
   day date not null,
   event text not null check (event ~ '^(open|checkin|share|push_on|climb|onb_[a-z]{2,12})$'),
   primary key (user_id, day, event)
 );
 alter table public.usage_events enable row level security;
-drop policy if exists "own usage read" on public.usage_events;
 create policy "own usage read" on public.usage_events
   for select using (auth.uid() = user_id);
-drop policy if exists "own usage add" on public.usage_events;
 create policy "own usage add" on public.usage_events
   for insert with check (auth.uid() = user_id and day between current_date - 1 and current_date + 1);
-drop policy if exists "own usage delete" on public.usage_events;
 create policy "own usage delete" on public.usage_events
   for delete using (auth.uid() = user_id);
 revoke update on public.usage_events from anon, authenticated;
@@ -193,7 +187,7 @@ revoke update on public.usage_events from anon, authenticated;
 -- ---------------------------------------------------------------
 -- 7. creator_stats — totals only, for the creator's page
 -- ---------------------------------------------------------------
-create or replace function public.creator_stats()
+create function public.creator_stats()
 returns jsonb
 language sql
 stable
@@ -260,28 +254,20 @@ grant execute on function public.creator_stats() to service_role;
 -- ---------------------------------------------------------------
 -- 8. housekeeping and the reminder clock
 -- ---------------------------------------------------------------
--- As in migration_v12, plus: usage counts older than 13 months.
-create or replace function public.prune_usage_logs()
+-- Usage counts older than 13 months go, once a month. A function of its own:
+-- prune_usage_logs (migration_v12) stays exactly as it is.
+create function public.prune_usage_events()
 returns void
 language sql
 security definer
-set search_path = public
+set search_path = ''
 as $$
-  delete from public.ai_usage where created_at < now() - interval '90 days';
-  delete from public.plan_builds b
-   where b.created_at < now() - interval '90 days'
-     and b.id <> (
-       select b2.id from public.plan_builds b2
-        where b2.user_id = b.user_id
-        order by b2.created_at desc
-        limit 1
-     );
   delete from public.usage_events where day < current_date - 400;
 $$;
-revoke all on function public.prune_usage_logs() from public, anon, authenticated;
+revoke all on function public.prune_usage_events() from public, anon, authenticated;
+select cron.schedule('prune-usage-events', '45 3 1 * *', 'select public.prune_usage_events()');
 
 -- Every 15 minutes, and only when somebody asked for reminders.
-select cron.unschedule('reminders') where exists (select 1 from cron.job where jobname = 'reminders');
 select cron.schedule('reminders', '*/15 * * * *', $cron$
   select net.http_post(
     url := 'https://asfaoghjgqwvjgaoxzaf.supabase.co/functions/v1/reminders',
@@ -290,3 +276,5 @@ select cron.schedule('reminders', '*/15 * * * *', $cron$
   from public.app_keys k
   where k.name = 'cron_secret' and exists (select 1 from public.runner_prefs where enabled)
 $cron$);
+
+commit;

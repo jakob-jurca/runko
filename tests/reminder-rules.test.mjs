@@ -1,6 +1,7 @@
 // Reminders: the runner's time, at most one a day, silence when it is right.
 import fs from 'node:fs'
 import { dueReminder, localNow, planDay, sessionLine } from '../supabase/functions/_shared/reminder-rules.js'
+import { fromScheduler } from '../supabase/functions/_shared/cron-secret.js'
 import { check, summary } from './harness.mjs'
 
 console.log('\n=== Reminders ===')
@@ -40,5 +41,19 @@ check('plan_weeks cannot be written by a client', /revoke insert, update, delete
 check('creator_stats is for the service role only', /revoke all on function public\.creator_stats\(\) from public, anon, authenticated/.test(sql))
 check('the stats function checks the creator before it reads', (() => { const s = fs.readFileSync('supabase/functions/stats/index.ts', 'utf8'); return s.indexOf('creator !== true') < s.indexOf("rpc('creator_stats')") })())
 check('the check-in stores no answer about the body', /kind in \('here', 'rest'\)/.test(sql))
+
+console.log('\n=== Only the scheduler, only additions ===')
+const secret = 'a1'.repeat(32)
+const call = (auth, stored = secret, method = 'POST') => fromScheduler(new Request('https://x.test', { method, headers: auth ? { Authorization: auth } : {} }), stored)
+check('the right secret passes', await call(`Bearer ${secret}`))
+check('none, wrong, partial, longer and bare secrets are refused', !(await Promise.all([call(null), call('Bearer wrong'), call(`Bearer ${secret.slice(1)}`), call(`Bearer ${secret}0`), call(secret), call('Bearer ')])).some(Boolean))
+check('no stored secret, an empty or a short one refuses everybody', !(await Promise.all([call('Bearer undefined', undefined), call('Bearer ', ''), call('Bearer short', 'short')])).some(Boolean))
+check('GET is refused', !(await call(`Bearer ${secret}`, secret, 'GET')))
+const reminders = fs.readFileSync('supabase/functions/reminders/index.ts', 'utf8')
+check('reminders asks before it reads anything about runners', reminders.indexOf('fromScheduler(req') < reminders.indexOf("from('runner_prefs')"))
+const code = sql.replace(/--.*$/gm, '')
+check('migration v13 drops, replaces and unschedules nothing', !/\b(drop|truncate|unschedule)\b|or replace|alter policy|disable row/i.test(code))
+check('its only top-level delete is the new counts, inside their own function', (code.match(/delete from/gi) || []).length === 1 && /delete from public\.usage_events/.test(code))
+check('it is one transaction', /^\s*begin;/.test(code) && /commit;\s*$/.test(code))
 
 export default summary('reminder-rules')
