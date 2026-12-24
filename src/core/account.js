@@ -19,6 +19,11 @@ export const EXPORT_TABLES = [
   ['training_breaks', 'user_id'],
   ['weekly_reviews', 'user_id'],
   ['subscriptions', 'user_id'],
+  ['plan_weeks', 'user_id'],
+  ['daily_checkins', 'user_id'],
+  ['runner_prefs', 'user_id'],
+  ['push_subscriptions', 'user_id'],
+  ['usage_events', 'user_id'],
 ]
 
 /**

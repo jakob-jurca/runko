@@ -82,7 +82,7 @@ const ownershipColumn = (table) => {
 }
 // Written and read only by the Edge Functions (service role). RLS on, NO
 // policy: a client must not see, forge or delete what is counted against it.
-const SERVER_ONLY = ['ai_usage', 'plan_builds', 'stripe_events']
+const SERVER_ONLY = ['ai_usage', 'plan_builds', 'stripe_events', 'app_keys']
 for (const table of unique) {
   if (SERVER_ONLY.includes(table)) continue // deliberately policy-free; asserted below
   if (table === 'users' || ownershipColumn(table)) {

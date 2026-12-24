@@ -379,6 +379,43 @@ async function audit() {
       refused(await B.sb.from('training_breaks').insert({ user_id: A.id, kind: 'injury', days: 1, start_date: '2026-10-05', rest_until: '2026-10-05', return_until: '2026-10-10' }).select()))
   }
 
+  // --- migration_v13: climb archive, check-ins, reminders, push, usage ------
+  const probe13 = await A.sb.from('plan_weeks').select('week_start').limit(1)
+  const v13Missing = probe13.error?.code === 'PGRST205' || probe13.error?.code === '42P01'
+  if (!v13Missing) {
+    const day = new Date().toISOString().slice(0, 10)
+    const push = { endpoint: 'https://fcm.googleapis.com/fcm/send/rls-audit', p256dh: 'x'.repeat(87), auth: 'y'.repeat(22) }
+    const rows = {
+      daily_checkins: { date: day, kind: 'here' },
+      runner_prefs: { minute_of_day: 420 },
+      push_subscriptions: push,
+      usage_events: { day, event: 'open' },
+    }
+    for (const [table, row] of Object.entries(rows)) {
+      await A.sb.from(table).delete().eq('user_id', A.id)
+      const mine = await A.sb.from(table).insert({ user_id: A.id, ...row }).select()
+      check(detail(`${table}: A can write its own row`, mine.error), mine.data?.length === 1)
+      check(`${table}: B cannot read A's row`, ((await B.sb.from(table).select('*')).data ?? []).every((r) => r.user_id !== A.id))
+      check(`${table}: an anonymous client reads nothing`, ((await anon.from(table).select('*')).data ?? []).length === 0)
+      check(`${table}: B cannot write a row owned by A`, refused(await B.sb.from(table).insert({ user_id: A.id, ...row }).select()))
+      check(`${table}: B cannot delete A's row`, refused(await B.sb.from(table).delete().eq('user_id', A.id).select()))
+    }
+    check('push_subscriptions: an address that is no push service is refused',
+      refused(await A.sb.from('push_subscriptions').insert({ user_id: A.id, ...push, endpoint: 'https://169.254.169.254/latest' }).select()))
+    check('usage_events: only known events', refused(await A.sb.from('usage_events').insert({ user_id: A.id, day, event: 'weight_70' }).select()))
+    check('usage_events: no days made up afterwards', refused(await A.sb.from('usage_events').insert({ user_id: A.id, day: '2026-01-01', event: 'open' }).select()))
+    check('daily_checkins: no days made up afterwards', refused(await A.sb.from('daily_checkins').insert({ user_id: A.id, date: '2026-01-01', kind: 'here' }).select()))
+    check('plan_weeks: a client cannot write the archive', refused(await A.sb.from('plan_weeks').insert({ user_id: A.id, week_start: '2026-11-02', days: [] }).select()))
+    check('app_keys: a signed-in user reads no server key', ((await A.sb.from('app_keys').select('*')).data ?? []).length === 0)
+    check('creator_stats: a signed-in user cannot call it', refused(await A.sb.rpc('creator_stats')))
+    check('creator_stats: an anonymous client cannot call it', refused(await anon.rpc('creator_stats')))
+    const stats = await A.sb.functions.invoke('stats', { body: {} })
+    check('stats: a runner who is not the creator gets a 404', stats.error?.context?.status === 404)
+    const cron = await fetch(`${URL_}/functions/v1/reminders`, { method: 'POST', headers: { Authorization: 'Bearer wrong' } })
+    check('reminders: refused without the cron secret', cron.status === 401)
+    for (const table of Object.keys(rows)) await A.sb.from(table).delete().eq('user_id', A.id)
+  }
+
   // --- RLS must not over-block: A still sees its own data -------------------
   for (const { table, ownerCol } of TABLES) {
     const res = await A.sb.from(table).select('*')
@@ -396,6 +433,7 @@ async function audit() {
   const skipped = []
   if (v7Missing) skipped.push('health_profiles and the safety columns — run supabase/migration_v7.sql')
   if (v9Missing) skipped.push('subscriptions, plan_builds, weekly_reviews, training_breaks — run supabase/migration_v9.sql')
+  if (v13Missing) skipped.push('habit tables — run supabase/migration_v13.sql')
   if (skipped.length) result.skipped = skipped.join('; ')
   return result
 }

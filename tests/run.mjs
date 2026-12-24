@@ -58,6 +58,8 @@ const SUITES = [
   './ui-states.test.mjs',
   './journey.test.mjs',
   './climb.test.mjs',
+  './webpush.test.mjs',
+  './reminder-rules.test.mjs',
   './visual.test.mjs',
   './run-history.test.mjs',
   './move.test.mjs',
