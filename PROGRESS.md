@@ -1,14 +1,13 @@
-# Habit (branch runko-habit) — RESUME HERE
+# Habit — RESUME HERE
 
-Built, not merged. Why: docs/RETENTION.md. Decisions: DECISIONS.md P11.
+Merged into main on 2026-12-24. Workflow since then: straight on main, see CLAUDE.md. Rollback target for main: 9d74b82.
+Why: docs/RETENTION.md. Decisions: DECISIONS.md P11.
 - Logic: core/climb.js, core/moment.js, core/habit.js, core/daily-words.js. Web only: src/web/ (push, tracking, haptics), public/sw.js.
 - Screens: pages/Start, Vzpon, Stats (/pregled, creator only); components Climb, Moment, DayCheck, Comeback, Reminders, ShareSheet.
 - Server: supabase/migration_v13.sql, functions push, reminders, stats.
 - **LIVE since 2026-12-24:** migration v13 (strictly additive, one transaction, run once) and the functions push, stats and
   reminders (--no-verify-jwt, own secret in app_keys). Row counts and existing policies unchanged; rls-live 107/107; a scheduler-style
-  call answered 200. The web app itself is NOT merged, so nobody can switch reminders on yet.
-- At the merge also redeploy `delete-account` (its check list grew; deletion itself already cascades).
-- The preview's address must be in the APP_ORIGINS secret, or the preview cannot call any Edge Function.
+  call answered 200.
 - Never tested: a real push on a real phone, a real iPhone, vibration.
 
 # Runko 10/10

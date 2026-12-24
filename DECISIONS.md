@@ -75,7 +75,7 @@ This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
 
 ## P4. Phase 0 shipped (2026-12-23)
 - Supabase was active again, every check passed, so the functions were deployed and main pushed (5a6f864).
-- `APP_ORIGINS` allows production, localhost and the runko-10 branch address. Payments stay off, v10 cutover not run.
+- `APP_ORIGINS` allows production and localhost only (no preview addresses since 2026-12-24, CLAUDE.md). Payments stay off, v10 cutover not run.
 - Vercel's login in front of previews stays on: turning it off is the owner's decision.
 
 ## P5. Redesign: the ridge line
