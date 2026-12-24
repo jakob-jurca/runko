@@ -172,3 +172,18 @@ This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
 - **Found on production after the merge:** the plan's AI call could fail with `json_validate_failed`, because the model's
   hidden reasoning shares the output budget. Plans now get 3500 tokens, broken JSON is retried with the same budget, and
   short calls (notes, review, daily line, reaction) ask for low reasoning effort, which also saves the minute's allowance.
+
+## P11. Vzpon: the habit system (2026-12-24)
+- **Computed, not stored.** Height, places, weeks and records come from runs and plan (core/climb.js). There is no number to
+  change in the browser or the database. A runner can still log a run that never happened; a week's count is capped at the
+  plan's sessions, so inventing kilometres gains nothing.
+- **Old plans count.** A trigger keeps the past days of a replaced plan in `plan_weeks` (migration v13). Weeks of plans
+  replaced before v13 are gone; there only the runs count.
+- **The check-in answer is not stored.** "Boli" would be health data. The database learns only 'here' or 'rest'.
+- **"Longest ever" respects sign-up.** Someone who told us they had run 8 km is not congratulated on their first 5.
+- **Return bonus from eight days away**, so it covers exactly one missed week. Staying away on purpose earns less than resting.
+- **Push without a library:** src in functions/_shared/webpush.js, checked against the RFC 8291 example. The server makes its own
+  VAPID pair and only posts to the four browser push services.
+- **Usage counting is on by default** with an off switch that also deletes. One row per runner, day and event. This is a
+  legal choice (legitimate interest) for the lawyer who reviews the privacy text.
+- **LEGAL_VERSION 2026-12-24:** everybody accepts the new text once.

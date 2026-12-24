@@ -1,4 +1,18 @@
-# Runko 10/10 — RESUME HERE
+# Habit (branch runko-habit) — RESUME HERE
+
+Built, not merged. Why: docs/RETENTION.md. Decisions: DECISIONS.md P11.
+- Logic: core/climb.js, core/moment.js, core/habit.js, core/daily-words.js. Web only: src/web/ (push, tracking, haptics), public/sw.js.
+- Screens: pages/Start, Vzpon, Stats (/pregled, creator only); components Climb, Moment, DayCheck, Comeback, Reminders, ShareSheet.
+- Server: supabase/migration_v13.sql, functions push, reminders, stats.
+- **Migration v13 dry-run on the live database in a rolled-back transaction: passed. NOT applied. The three functions are NOT
+  deployed.** Until then the app works without them, but check-ins are not kept and reminders, usage counts and /pregled do not run.
+- To switch on: `npx supabase@latest db query --remote --yes -f supabase/migration_v13.sql`, then
+  `npx supabase@latest functions deploy push stats` and `npx supabase@latest functions deploy reminders --no-verify-jwt`, then `npm run audit:rls`.
+  At the merge also redeploy `delete-account` (its check list grew; deletion itself already cascades).
+- The preview's address must be in the APP_ORIGINS secret, or the preview cannot call any Edge Function.
+- Never tested: a real push on a real phone, a real iPhone, vibration.
+
+# Runko 10/10
 
 **LIVE since 2026-12-24**: runko-10 is merged into main and on runko-omega.vercel.app; ai-proxy deployed. Checked on production
 with a test account: an old plan stays until the runner confirms, a new plan with AI text, a coach reply, runs kept,

@@ -198,3 +198,10 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - Provider limit (DECISIONS.md P10): shared ai.js now throws t.errors.aiUsedUp for the day's limit; show `friendly` as before.
 - Offer a new plan to people whose plan is from the old engine: core/journey.js isEarlierPlan, words t.onboarding.newEngine (web: components/NewPlanOffer.jsx).
 - New session kind `time_rehearsal` (run and walk, words in session-text.js).
+
+## To catch up (habit, 2026-12-24, branch runko-habit)
+- Vzpon: core/climb.js and core/moment.js are pure and ready to use; build the card, the moment after a run and the /vzpon screen.
+- Check-in (core/habit.js saveCheckin), welcome back (awayFor, savePastBreak), start screen after the first plan.
+- Reminders here are local and stay so; add the runner's chosen time from runner_prefs and skip days with a logged run or a break.
+- Usage counting: core/habit.js addUsage, with the same off switch in Settings (runner_prefs.usage_off).
+- LEGAL_VERSION changed: the consent screen shows once.
