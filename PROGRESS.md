@@ -4,11 +4,10 @@ Built, not merged. Why: docs/RETENTION.md. Decisions: DECISIONS.md P11.
 - Logic: core/climb.js, core/moment.js, core/habit.js, core/daily-words.js. Web only: src/web/ (push, tracking, haptics), public/sw.js.
 - Screens: pages/Start, Vzpon, Stats (/pregled, creator only); components Climb, Moment, DayCheck, Comeback, Reminders, ShareSheet.
 - Server: supabase/migration_v13.sql, functions push, reminders, stats.
-- **Migration v13 dry-run on the live database in a rolled-back transaction: passed. NOT applied. The three functions are NOT
-  deployed.** Until then the app works without them, but check-ins are not kept and reminders, usage counts and /pregled do not run.
-- To switch on: `npx supabase@latest db query --remote --yes -f supabase/migration_v13.sql`, then
-  `npx supabase@latest functions deploy push stats` and `npx supabase@latest functions deploy reminders --no-verify-jwt`, then `npm run audit:rls`.
-  At the merge also redeploy `delete-account` (its check list grew; deletion itself already cascades).
+- **LIVE since 2026-12-24:** migration v13 (strictly additive, one transaction, run once) and the functions push, stats and
+  reminders (--no-verify-jwt, own secret in app_keys). Row counts and existing policies unchanged; rls-live 107/107; a scheduler-style
+  call answered 200. The web app itself is NOT merged, so nobody can switch reminders on yet.
+- At the merge also redeploy `delete-account` (its check list grew; deletion itself already cascades).
 - The preview's address must be in the APP_ORIGINS secret, or the preview cannot call any Edge Function.
 - Never tested: a real push on a real phone, a real iPhone, vibration.
 
