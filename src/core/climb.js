@@ -12,7 +12,7 @@
  *     many runs count in a week as the plan has. More kilometres never pay.
  *   - A rest day counts when there was a run in the week before it.
  *   - A session given up because the body said no counts as a day by the plan.
- *   - The first run after ten or more days away is worth double.
+ *   - The first run after more than a week away is worth double.
  *   - Height never falls because of a missed day or week.
  *
  * Weeks: a week is kept when at most one planned session is missing. Weeks
@@ -23,14 +23,14 @@
 import { addDaysISO, startOfWeekISO, todayISO } from './dates.js'
 
 export const DAY_M = 20
-export const RETURN_AFTER_DAYS = 10
+export const RETURN_AFTER_DAYS = 8
 const REST_REACH_DAYS = 7
 /** Runs that count in a week nobody planned: enough for any sensible week. */
 const FREE_WEEK_RUNS = 5
 
 /** Real places by height above sea level (sources: docs/RETENTION.md). */
 export const PLACES = [
-  { m: 92, name: 'Nova Gorica', to: 'do Nove Gorice', at: 'v Novi Gorici' },
+  { m: 93, name: 'Nova Gorica', to: 'do Nove Gorice', at: 'v Novi Gorici' },
   { m: 241, name: 'Celje', to: 'do Celja', at: 'v Celju' },
   { m: 376, name: 'Ljubljanski grad', to: 'do Ljubljanskega gradu', at: 'na Ljubljanskem gradu' },
   { m: 475, name: 'Blejsko jezero', to: 'do Blejskega jezera', at: 'ob Blejskem jezeru' },

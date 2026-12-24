@@ -39,6 +39,17 @@ export function slPlural(n, [one, two, few, many]) {
   return many
 }
 
+/** 2864 -> "2.864" */
+export const metres = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '.')
+/** 27.5 minutes -> "27:30", 95 -> "1:35:00" */
+const timeSl = (min) => {
+  const total = Math.round(Number(min) * 60)
+  const two = (n) => String(n).padStart(2, '0')
+  const h = Math.floor(total / 3600)
+  return `${h ? `${h}:${two(Math.floor(total / 60) % 60)}` : Math.floor(total / 60)}:${two(total % 60)}`
+}
+const recordSl = (id) => ({ 5: '5 km', 10: '10 km', 21: 'Polmaraton', 42: 'Maraton' })[id]
+
 export const t = {
   // -------------------------------------------------------------------------
   // Shared
@@ -253,6 +264,217 @@ export const t = {
   // -------------------------------------------------------------------------
   // Workout card
   // -------------------------------------------------------------------------
+  // -------------------------------------------------------------------------
+  // Vzpon: long-term progress (core/climb.js, core/moment.js)
+  // -------------------------------------------------------------------------
+  climb: {
+    title: 'Tvoja višina',
+    pageTitle: 'Vzpon',
+    rule: (m) => `Vsak dan po načrtu te dvigne za ${m} m, tudi počitek.`,
+    daysTo: (n) => (n <= 1 ? 'še 1 dan po načrtu' : `še ${n} dni po načrtu`),
+    marks: { run: 'tek', rest: 'dan po načrtu', past: 'brez vpisa', ahead: 'še pride' },
+    weekPaused: 'Ta teden je na pavzi in ne prekine zaporedja.',
+    weekKept: 'Teden je izpolnjen.',
+    streak: (n) => `${n}. izpolnjen teden zapored`,
+    weekLeft: (n) => `Do izpolnjenega tedna ${n === 1 ? 'še 1 tek' : n === 2 ? 'še 2 teka' : n < 5 ? `še ${n} teki` : `še ${n} tekov`}`,
+    now: (place) => `Zdaj si ${place.at}.`,
+    top: 'Višje od Everesta ni ničesar več. Od tu naprej štejejo samo še metri.',
+    placesTitle: 'Kraji na poti',
+    reached: (date) => date,
+    showAll: 'Pokaži vse kraje',
+    showLess: 'Pokaži manj',
+    weeksTitle: 'Tedni',
+    weeksBody: 'Teden je izpolnjen, če manjka največ en trening. Bolezen, poškodba in dopust ga ustavijo, zaporedja pa ne prekinejo.',
+    weekStates: { kept: 'izpolnjen', paused: 'pavza', open: 'še teče', missed: 'brez', neutral: 'se ne šteje' },
+    figures: { streak: 'zapored', best: 'najdaljše zaporedje', kept: 'izpolnjenih skupaj' },
+    recordsTitle: 'Osebni rekordi',
+    recordsEmpty: 'Rekordi pridejo s teki. Najdaljši tek se vpiše sam, čas na 5 km pa ob prvem preizkusu ali tekmi.',
+    records: { longest: 'Najdaljši tek', 5: '5 km', 10: '10 km', 21: 'Polmaraton', 42: 'Maraton' },
+    totals: (runs, km) => `${runs} ${slPlural(runs, ['tek', 'teka', 'teki', 'tekov'])}, ${metres(km)} km`,
+    howTitle: 'Kako se šteje',
+    how: [
+      'Dan, ko tečeš po načrtu, šteje 20 metrov. Toliko šteje tudi dan počitka.',
+      'Kratek in dolg tek sta vredna enako. Dodatni kilometri ne prinesejo dodatnih metrov.',
+      'Če te kaj boli in trening zato izpustiš, je tudi to dan po načrtu.',
+      'Prvi tek po daljšem premoru šteje dvojno. Že zbrani metri ostanejo tvoji.',
+    ],
+    onGoalDay: 'na dan cilja',
+    onPlanEnd: 'ob koncu načrta',
+    forecast: (when, height, place) => `Če slediš načrtu, boš ${when} na ${height}\u00a0m${place ? `, ${place.at}` : ''}.`,
+    loadFailed: 'Vzpona ni bilo mogoče naložiti. Tvoji teki so varni.',
+  },
+  moment: {
+    continue: 'Nadaljuj',
+    over: 'Teka je bilo več, kot ga je predvidel načrt. Vpisan je, višina pa ostane enaka. Naslednji lahkotni dan naj bo res lahkoten.',
+    /** Two or three ways to say each, taken in turn. */
+    kinds: {
+      finish: [{ title: () => 'V cilju', body: (d) => `${kmSl(d.km)} km je za tabo. Za ta dan so bili vsi prejšnji treningi, tudi tisti v dežju.` }],
+      firstRun: [{ title: () => 'Prvi tek je tvoj', body: () => 'Začetek je najtežji del in ta je opravljen. Naslednjič greš ven že z enim tekom za sabo.' }],
+      back: [{ title: () => 'Spet na poti', body: () => 'Prvi tek po premoru šteje dvojno, 40 metrov. Naslednji naj bo prav tako miren.' }],
+      place: [{ title: (d) => d.place.name, body: (d) => `Tvoja višina je dosegla ${metres(d.place.m)} m. Do sem so te pripeljali dnevi, ko je bil na vrsti tek, in dnevi, ko je bil na vrsti počitek.` }],
+      time: [{ title: () => 'Osebni rekord', body: (d) => `${recordSl(d.id)} v ${timeSl(d.value)}, prej ${timeSl(d.old)}.` }],
+      firstKm: [{ title: (d) => `Prvih ${kmSl(d.km)} km`, body: (d) => `Prejšnji najdaljši tek je imel ${kmSl(d.old)} km. Telo je zdaj pripravljeno na več kot takrat.` }],
+      longest: [{ title: () => 'Tvoj najdaljši tek', body: (d) => `${kmSl(d.km)} km. Prej je bilo najdlje ${kmSl(d.old)} km.` }],
+      week: [
+        { title: () => 'Teden je izpolnjen', body: () => 'Za izpolnjen teden sme en trening tudi manjkati. Kar še ostane, je dodatek, ne dolg.' },
+      ],
+      weeks: [
+        { title: (d) => `${d.n}. teden zapored`, body: () => 'Redni tedni naredijo več kot en junaški trening. Tvoji se že nabirajo.' },
+        { title: () => 'Teden je izpolnjen', body: (d) => `To je že ${d.n}. zapored. Kondicija raste ravno iz takšnih navadnih tednov.` },
+      ],
+      count: [{ title: (d) => `${d.n}. tek`, body: () => 'Okrogla številka, zbrana počasi, tek za tekom.' }],
+      test: [{ title: () => 'Preizkus je opravljen', body: (d) => `${kmSl(d.km)} km z uro. Po tem rezultatu trener uravna tempe za naslednje tedne.` }],
+      hard: [
+        { title: () => 'Zahtevni del je za tabo', body: () => 'Hitrost iz tega treninga dobiš šele, ko se spočiješ. Naslednji dan naj bo miren.' },
+        { title: () => 'Močan trening', body: () => 'Takšen trening je v tednu eden, največ dva. Današnji je opravljen.' },
+      ],
+      easy: [
+        { title: () => 'Lahkotno, kot mora biti', body: () => 'Lahkotni teki gradijo vzdržljivost in pustijo noge sveže za ključne treninge.' },
+        { title: () => 'Miren tek je opravljen', body: () => 'Tempo, pri katerem lahko govoriš, je pri tem treningu pravi. Hitrost ima svoje dneve.' },
+        { title: () => 'Še en dan po načrtu', body: () => 'Takih tekov je v načrtu največ, ker prav ti naredijo osnovo.' },
+      ],
+      easyHard: [{ title: () => 'Tek je vpisan', body: () => 'Danes je bil lahkoten tek precej naporen. Naslednjega začni počasneje, lahko tudi z vmesno hojo.' }],
+      long: [
+        { title: () => 'Dolgi tek je opravljen', body: () => 'To je najpomembnejši trening tedna. Zdaj nekaj pojej in popij, preostanek dneva pa naj bo miren.' },
+        { title: () => 'Dolgo na nogah', body: () => 'Pri dolgem teku šteje čas na nogah. Vsaka minuta te je pripravila na cilj.' },
+      ],
+      plain: [
+        { title: () => 'Tek je vpisan', body: (d) => `To je tvoj ${d.n}. tek v Runku.` },
+        { title: () => 'Opravljeno', body: (d) => `V dnevniku ${d.n === 1 ? 'je' : 'jih je'} zdaj ${d.n}.` },
+      ],
+    },
+    facts: {
+      place: (d) => `Nov kraj na poti: ${d.place.name}, ${metres(d.place.m)} m.`,
+      week: () => 'Teden je izpolnjen.',
+      weeks: (d) => `Teden je izpolnjen, ${d.n}. zapored.`,
+      count: (d) => `To je tvoj ${d.n}. tek.`,
+      time: (d) => `Osebni rekord, ${recordSl(d.id).toLowerCase()}: ${timeSl(d.value)}.`,
+      longest: (d) => `Najdaljši tek do zdaj, ${kmSl(d.km)} km.`,
+      firstKm: (d) => `Prvič ${kmSl(d.km)} km.`,
+    },
+  },
+  checkin: {
+    title: 'Kako so danes noge?',
+    answers: { fresh: 'Sveže', fine: 'V redu', heavy: 'Težke', hurts: 'Boli' },
+    reply: {
+      run: {
+        fresh: 'Odlično. Tempo vseeno pusti takšen, kot je v načrtu, svežina pride prav ob koncu tedna.',
+        fine: 'Potem drži načrt.',
+        heavy: 'Prvih deset minut teci zelo počasi. Če se noge ne razrahljajo, tek skrajšaj ali danes raje počivaj.',
+        hurts: 'Potem danes ne teci. Tak počitek šteje kot dan po načrtu.',
+      },
+      rest: {
+        fresh: 'Počitek deluje. Naj ostane pri njem še danes.',
+        fine: 'Dobro. Danes ni treba narediti ničesar.',
+        heavy: 'Zato je danes počitek. Kratek sprehod in zgodnja postelja bosta pomagala.',
+        hurts: 'Naj miruje. Če bo bolelo tudi na dan treninga, ga izpusti ali prilagodi načrt.',
+      },
+    },
+    restInstead: 'Danes raje počivam',
+    rested: 'Danes počivaš. To šteje kot dan po načrtu, treninga ni treba nadoknaditi.',
+    changeMind: 'Če si premisliš, izberi drug odgovor in trening se vrne.',
+    adapt: 'Prilagodi načrt za nekaj dni',
+  },
+  comeback: {
+    title: 'Lepo, da si spet tu',
+    kept: (height, weeks) => `Tvoja višina je še vedno ${height} m${weeks ? `, izpolnjenih tednov pa ${weeks}` : ''}. Nič od tega se med premorom ni izgubilo.`,
+    why: 'Kaj je bilo vmes?',
+    reasons: { illness: 'Bolezen', injury: 'Poškodba', other: 'Dopust ali delo', none: 'Ni se izšlo' },
+    paused: 'Zabeleženo kot pavza, zato tvoje zaporedje tednov ostane. Izpuščenega ni treba nadoknaditi, nadaljuj z naslednjim treningom.',
+    noReason: 'Se zgodi. Izpuščenega ni treba nadoknaditi, nadaljuj z naslednjim treningom. Začni ga počasneje, kot se ti zdi potrebno.',
+    notWell: 'Teci šele, ko si brez simptomov in bolečin.',
+    gradual: 'Prilagodi načrt za postopno vrnitev',
+  },
+  share: {
+    open: 'Deli sliko teka',
+    title: 'Slika teka',
+    preview: 'Predogled slike',
+    distance: 'Razdalja',
+    time: 'Čas',
+    height: 'Višina',
+    privacy: 'Na sliki ni imena, datuma ali kraja. Vidi jo samo tisti, ki mu jo pošlješ.',
+    send: 'Pošlji',
+    save: 'Shrani sliko',
+    failed: 'Slike ni bilo mogoče deliti. Poskusi znova.',
+    invite: 'Povabi nekoga na ta tek',
+    inviteText: (when, size) => `Moj naslednji tek: ${when}${size ? `, ${size}` : ''}. Greš zraven?`,
+    copied: 'Besedilo je kopirano.',
+  },
+  push: {
+    title: 'Opomniki',
+    intro: 'Največ eno obvestilo na dan, ob uri, ki jo izbereš. Če je tek že vpisan ali imaš pavzo, ga ni.',
+    time: 'Ura',
+    kinds: 'Vrste opomnikov',
+    on_run_days: 'Na dan treninga',
+    on_run_days_hint: 'Kateri trening je na vrsti.',
+    on_rest_days: 'Na dan počitka',
+    on_rest_days_hint: 'Da je danes prosto in kaj sledi.',
+    on_sunday: 'Pregled tedna v nedeljo',
+    on_sunday_hint: 'Kaj prinaša naslednji teden.',
+    enable: 'Vklopi opomnike',
+    disable: 'Izklopi opomnike',
+    test: 'Pošlji poskusno obvestilo',
+    testSent: 'Poslano. Obvestilo naj bi prišlo v nekaj sekundah.',
+    isOn: (time) => `Vklopljeno. Opomnik pride okoli ${time}.`,
+    isOff: 'Opomniki so izklopljeni.',
+    denied: 'Obvestila za Runko so v tem brskalniku blokirana. Dovoliš jih v nastavitvah brskalnika pri tej strani.',
+    none: 'Ta brskalnik ne podpira obvestil. Na telefonu odpri Runko v brskalniku Chrome ali Safari.',
+    failed: 'Ni uspelo. Preveri povezavo in poskusi znova.',
+    askTitle: 'Te spomnim na naslednji trening?',
+    askBody: 'Eno obvestilo na dan treninga, ob uri, ki jo izbereš.',
+    askYes: 'Izberi uro',
+    askNo: 'Ne zdaj',
+    install: {
+      why: 'Na iPhonu obvestila delujejo, ko je Runko na začetnem zaslonu.',
+      share: 'V Safariju tapni Skupna raba.',
+      add: 'Izberi Dodaj na začetni zaslon.',
+      open: 'Odpri Runko z nove ikone in v Nastavitvah vklopi opomnike.',
+    },
+  },
+  start: {
+    title: 'Načrt je pripravljen',
+    first: 'Prvih 20 metrov je že tvojih.',
+    past: (runs) => `Tvoji dosedanji teki že štejejo: ${runs} ${slPlural(runs, ['tek', 'teka', 'teki', 'tekov'])}.`,
+    firstSession: 'Prvi trening',
+    when: 'Kdaj običajno tečeš?',
+    whenHint: 'Kdor si vnaprej določi čas, lažje začne. Uro lahko kadar koli spremeniš.',
+    times: [[7 * 60, 'Zjutraj'], [12 * 60, 'Opoldne'], [17 * 60, 'Popoldne'], [19 * 60, 'Zvečer']],
+    whenSaved: 'Velja.',
+    go: 'Pokaži današnji dan',
+  },
+  usage: {
+    title: 'Štetje uporabe',
+    body: 'Zapišemo, na kateri dan je bila aplikacija odprta in kateri deli so bili uporabljeni, brez vsebine in podatkov o zdravju. Tako vidimo, kje se zatika.',
+    on: 'Dovoli štetje',
+    offDone: 'Štetje je izklopljeno, dosedanji zapisi so izbrisani.',
+  },
+  stats: {
+    title: 'Pregled',
+    note: (date) => `Brez tvojega računa. Odprtja štejemo od ${date}, prej štejejo teki in sporočila trenerju.`,
+    noCount: 'Štetje odprtij se začne z objavo te različice. Do takrat štejejo teki in sporočila trenerju.',
+    people: 'Računi',
+    activated: 'Aktivirani',
+    activatedHint: 'načrt in tek v prvih 7 dneh',
+    reminders: 'Vklopljeni opomniki',
+    returns: 'Vračanje',
+    returnRow: { 1: 'Dan po prijavi', 7: 'V drugem tednu (dan 7 do 13)', 30: 'Po mesecu (dan 30 do 36)' },
+    of: (came, of) => (of ? `${came} od ${of}` : 'premalo časa'),
+    weeks: 'Zadnjih 12 tednov',
+    week: 'Teden',
+    runners: 'Tekači',
+    sessions: 'Teki',
+    funnel: 'Kje odpadejo',
+    steps: { signup: 'Račun', profile: 'Profil', plan: 'Načrt', run1: 'Prvi tek', run2: 'Drugi tek', week2: 'Tek v 2. tednu', week4: 'Tek v 4. tednu' },
+    onboarding: 'Koraki uvoda',
+    onboardingSteps: {
+      aim: 'Na kaj se pripravljaš', path: 'Hitra ali temeljita pot', name: 'Ime in starost', level: 'Raven', goal: 'Cilj', goals: 'Cilji', block: 'Dolžina načrta',
+      experience: 'Izkušnje', safety: 'Varnostna vprašanja', days: 'Dnevi', runbefore: 'Dosedanji tek', runs: 'Zadnji teki', gorun: 'Najprej teci',
+      notes: 'Zapiski', clarify: 'Dodatna vprašanja', blocked: 'Načrt ni varen', done: 'Načrt sestavljen',
+    },
+    uses: 'Uporaba v 30 dneh',
+    useNames: { open: 'Odprli aplikacijo', checkin: 'Odgovorili, kako so noge', climb: 'Odprli Vzpon', share: 'Delili sliko', push_on: 'Vklopili opomnike' },
+    failed: 'Pregleda ni bilo mogoče naložiti.',
+  },
   workout: {
     move: 'Prestavi na drug dan',
     moveTo: 'Na kateri prost dan tega tedna?',
@@ -1204,11 +1426,11 @@ approach: {
   // "Poškodba / bolezen" (core/health-break.js)
   // -------------------------------------------------------------------------
   healthBreak: {
-    button: 'Poškodba ali bolezen',
-    title: 'Poškodba ali bolezen',
+    button: 'Poškodba, bolezen ali dopust',
+    title: 'Premor od teka',
     intro: 'Načrt se takoj prilagodi: najprej počitek, nato postopna vrnitev z lahkotnimi teki.',
     whatLabel: 'Kaj se je zgodilo?',
-    kinds: { injury: 'Poškodba', illness: 'Bolezen', other: 'Drugo' },
+    kinds: { injury: 'Poškodba', illness: 'Bolezen', other: 'Dopust ali drugo' },
     daysLabel: 'Koliko dni ne bo treninga?',
     daysUnit: (n) => slPlural(n, ['dan', 'dneva', 'dnevi', 'dni']),
     fewer: 'Manj dni',
@@ -1330,7 +1552,7 @@ approach: {
     // Shown to a signed-in runner whose accepted version is not the current one.
     gateTitle: 'Posodobili smo pogoje',
     gateBody:
-      'Preden nadaljuješ, preberi posodobljene pogoje uporabe in politiko zasebnosti. Na kratko: odgovore, ki jih trener ' +
+      'Preden nadaljuješ, preberi posodobljene pogoje uporabe in politiko zasebnosti. Novo so opomniki, ki jih vklopiš po želji, in štetje uporabe, ki ga lahko izklopiš v Nastavitvah. Na kratko: odgovore, ki jih trener ' +
       'potrebuje za svetovanje (starost, poročane poškodbe ali bolezni, tvoji teki in sporočila), obdela naš ponudnik ' +
       'umetne inteligence, da sestavi odgovor. Tvojih podatkov ne prodajamo in jih ne uporabljamo za oglaševanje. Telesne ' +
       'teže AI ne prejme.',
@@ -1350,14 +1572,14 @@ approach: {
     // Draft documents: [heading, paragraph, paragraph…] per section.
     privacyDoc: [
       ['Kdo smo', 'Upravljavec osebnih podatkov je [ime in naslov upravljavca, matična številka, dopolni pred objavo]. Za vprašanja o zasebnosti nam piši na [kontaktni e-naslov].'],
-      ['Katere podatke zbiramo', 'E-naslov in geslo (geslo hrani Supabase v zgoščeni obliki). Podatke iz uvoda: ime, starost, neobvezno telesna teža, cilj, izkušnje, dneve za trening in zapiske za trenerja. Varnostne odgovore (nosečnost ali porod, bolečina v mirovanju, poškodba v zadnjem letu, premor). Neobvezni zdravstveni profil. Vpisane teke, načrt treningov, pogovor s trenerjem in dejstva, ki si jih trener zapomni. Poročila o poškodbi ali bolezni. Tehnične zapise o uporabi AI (čas in vrsta klica) za omejitve porabe.'],
-      ['Zakaj in na kateri podlagi', 'Za izvajanje storitve, ki si jo naročil (sestava načrta, trener, beleženje tekov): pogodba. Podatke o zdravju obdelujemo samo na podlagi tvoje izrecne privolitve, ki jo lahko kadar koli prekličeš z izbrisom podatkov v Nastavitvah. Zapise o porabi AI hranimo zaradi zakonitega interesa (preprečevanje zlorab).'],
+      ['Katere podatke zbiramo', 'E-naslov in geslo (geslo hrani Supabase v zgoščeni obliki). Podatke iz uvoda: ime, starost, neobvezno telesna teža, cilj, izkušnje, dneve za trening in zapiske za trenerja. Varnostne odgovore (nosečnost ali porod, bolečina v mirovanju, poškodba v zadnjem letu, premor). Neobvezni zdravstveni profil. Vpisane teke, načrt treningov, pogovor s trenerjem in dejstva, ki si jih trener zapomni. Poročila o poškodbi, bolezni ali drugem premoru. Pri vprašanju »Kako so danes noge?« odgovora ne shranimo v bazo, ostane v tvojem brskalniku; shranimo le, da je bil dan potrjen ali da je bil namesto treninga počitek. Če vklopiš opomnike: izbrano uro, vrste opomnikov, časovni pas, zadnji dan uporabe in naslov, na katerega brskalnik sprejema obvestila. Štetje uporabe: na kateri dan je bila aplikacija odprta in kateri njeni deli so bili uporabljeni, brez vsebine, naprave in podatkov o zdravju. Tehnične zapise o uporabi AI (čas in vrsta klica) za omejitve porabe.'],
+      ['Zakaj in na kateri podlagi', 'Za izvajanje storitve, ki si jo naročil (sestava načrta, trener, beleženje tekov): pogodba. Podatke o zdravju obdelujemo samo na podlagi tvoje izrecne privolitve, ki jo lahko kadar koli prekličeš z izbrisom podatkov v Nastavitvah. Opomnike pošiljamo na podlagi tvoje privolitve, ki jo prekličeš z izklopom. Zapise o porabi AI hranimo zaradi zakonitega interesa (preprečevanje zlorab), štetje uporabe pa zaradi zakonitega interesa (izboljšanje aplikacije). Štetju lahko ugovarjaš z enim klikom v Nastavitvah, s čimer izbrišemo tudi dosedanje zapise.'],
       ['Umetna inteligenca', 'Odgovore trenerja in besedilo načrta sestavi jezikovni model ponudnika Groq, Inc. (ZDA). Pri pogovoru mu pošljemo, kar trener potrebuje za odgovor: ime, starost, cilj, načrt, zadnje teke, sporočila, dejstva, ki si jih trener zapomni (tudi poročane poškodbe) in morebitno poročilo o poškodbi ali bolezni. Telesne teže, varnostnih odgovorov in zdravstvenega profila mu ne pošiljamo. Pri sestavi načrta mu ne pošiljamo podatkov o zdravju. Podatkov ne prodajamo in jih ne uporabljamo za oglaševanje.'],
-      ['Obdelovalci', 'Supabase (gostovanje baze in prijava, EU), Vercel (gostovanje spletne aplikacije), Groq (jezikovni model, ZDA, na podlagi standardnih pogodbenih klavzul). Ko bodo vklopljena plačila: Stripe (plačila). Ko bo vklopljeno pošiljanje e-pošte: Resend (sistemska sporočila).'],
-      ['Koliko časa hranimo', 'Dokler imaš račun. Ko račun izbrišeš, takoj izbrišemo račun in vse podatke, povezane z njim. Zapise o porabi AI hranimo največ 90 dni.'],
+      ['Obdelovalci', 'Supabase (gostovanje baze in prijava, EU), Vercel (gostovanje spletne aplikacije), Groq (jezikovni model, ZDA, na podlagi standardnih pogodbenih klavzul). Ko bodo vklopljena plačila: Stripe (plačila). Ko bo vklopljeno pošiljanje e-pošte: Resend (sistemska sporočila). Če vklopiš opomnike, jih dostavi storitev tvojega brskalnika (Google, Apple, Mozilla ali Microsoft); vsebina je šifrirana in je ta storitev ne more prebrati.'],
+      ['Koliko časa hranimo', 'Dokler imaš račun. Ko račun izbrišeš, takoj izbrišemo račun in vse podatke, povezane z njim. Zapise o porabi AI hranimo največ 90 dni, štetje uporabe največ 13 mesecev.'],
       ['Tvoje pravice', 'Pravica do dostopa in prenosljivosti (Nastavitve › Izvozi podatke), popravka, izbrisa (Nastavitve › Izbriši račun), omejitve obdelave, ugovora in preklica privolitve. Pritožbo lahko vložiš pri Informacijskem pooblaščencu RS (www.ip-rs.si).'],
       ['Mladoletni', 'Runko je namenjen osebam, starim 15 let ali več. Za mlajše ne shranimo nobenih podatkov.'],
-      ['Piškotki', 'Ne uporabljamo piškotkov za analitiko ali oglaševanje. V brskalniku hranimo le prijavo in osnutek uvoda.'],
+      ['Piškotki', 'Ne uporabljamo piškotkov za analitiko ali oglaševanje. V brskalniku hranimo le prijavo, osnutek uvoda in drobne zapiske za prikaz (na primer današnji odgovor o nogah).'],
     ],
     termsDoc: [
       ['O storitvi', 'Runko je spletna aplikacija, ki sestavi tekaški načrt in ponuja AI trenerja za pogovor o teku. Upravljavec je [ime in naslov upravljavca, dopolni pred objavo].'],

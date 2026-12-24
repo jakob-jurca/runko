@@ -8,7 +8,7 @@
  */
 
 /** Bump when the terms, the privacy policy or the AI-processing notice change. */
-export const LEGAL_VERSION = '2026-11-12'
+export const LEGAL_VERSION = '2026-12-24'
 
 /**
  * Health-profile consents given before this date were given to the old text

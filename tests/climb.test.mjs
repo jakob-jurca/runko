@@ -117,4 +117,15 @@ all.forEach((r, i) => seen.add(moment(all.slice(0, i), r).kind))
 check('a month of runs has at least four different moments', seen.size >= 4)
 check('the finish of the plan is the finish', moment([run(1)], run(6, 10), { plans: plan(['RERERRX']) }).kind === 'finish')
 
+{
+  // Someone who told us they had run 8 km is not told that 6 km is their first 5 or their longest.
+  const row = (id, date, distance) => ({ id, date, distance, duration: distance * 6, effort: 2 })
+  const a = row('a', '2027-01-05', 3)
+  const b = row('b', '2027-01-07', 6)
+  const opts = { plans: [], today: '2027-01-07' }
+  const args = { before: climb({ ...opts, workouts: [a] }), after: climb({ ...opts, workouts: [a, b] }), run: b }
+  const kinds = (m) => [m.kind, ...m.facts.map((f) => f.kind)]
+  check('a first 5 km is a first only if they had never run it', kinds(momentFor(args)).includes('firstKm') && !kinds(momentFor({ ...args, knownKm: 8 })).some((k) => ['firstKm', 'longest'].includes(k)))
+}
+
 export default summary('climb')

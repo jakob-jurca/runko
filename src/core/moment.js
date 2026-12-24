@@ -17,9 +17,10 @@ const HARD = new Set(['tempo', 'interval', 'repetition'])
  * @param {object} o.before  climb() without the run
  * @param {object} o.after   climb() with it
  * @param {object} o.run     the saved workout
+ * @param {number} [o.knownKm] longest run the runner told us about at sign-up
  * @returns {{kind: string, data: object, gained: number, facts: Array<{kind: string, data: object}>}}
  */
-export function momentFor({ before, after, run }) {
+export function momentFor({ before, after, run, knownKm = 0 }) {
   const plan = after.planned.get(run.date) ?? null
   const day = after.days.get(run.date)
   const km = Number(run.distance)
@@ -41,9 +42,11 @@ export function momentFor({ before, after, run }) {
     if (r?.old) add('time', { id, ...r })
   }
   const longest = changed('longest')
-  if (longest?.old && longest.value >= longest.old + 0.5) {
-    const first = FIRST_KM.find((n) => longest.value >= n && longest.old < n)
-    add(first ? 'firstKm' : 'longest', { km: first ?? longest.value, old: longest.old })
+  // "Your longest" must be true for their whole running life, not only for Runko.
+  const old = Math.max(longest?.old ?? 0, Number(knownKm) || 0)
+  if (longest?.old && longest.value >= old + 0.5) {
+    const first = FIRST_KM.find((n) => longest.value >= n && old < n)
+    add(first ? 'firstKm' : 'longest', { km: first ?? longest.value, old })
   }
   const weekKept = after.week?.state === 'kept' && before.week?.state !== 'kept' && after.weeks.length === before.weeks.length
   if (weekKept) add(after.streak > 1 ? 'weeks' : 'week', { n: after.streak })
