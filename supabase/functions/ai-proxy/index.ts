@@ -24,7 +24,7 @@
 // @ts-ignore — resolved by Deno at deploy time, not by the app's toolchain.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.110.0'
 // @ts-ignore — plain JS, shared with the app's test suite.
-import { cappedMaxTokens, inputCharCap, providerLimit } from './limits.js'
+import { cappedMaxTokens, inputCharCap, providerLimit, reasoningEffort } from './limits.js'
 // @ts-ignore — plain JS, shared with the app and its tests.
 import {
   AI_KINDS, dailyLimit, dailyLimitRefusal, planBuildUsable, reviewAllowed, startOfLocalDay, previousLocalWeekKey, unlimited,
@@ -178,6 +178,8 @@ serveWithCors(async (req: Request) => {
     max_tokens: maxTokens,
   }
   if (jsonMode) upstreamBody.response_format = { type: 'json_object' }
+  const effort = reasoningEffort(kind, model)
+  if (effort) upstreamBody.reasoning_effort = effort
 
   // --- 4. record the call, THEN check the limits including it (AUDIT S7) --
   // "Count, then insert" let parallel requests all pass the same count. Now

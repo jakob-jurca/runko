@@ -31,7 +31,7 @@ import {
   quoteData,
   DATA_NOT_INSTRUCTIONS,
 } from './coach-prompt'
-import { runnerGender, neutralForms, withoutEmoji } from './coach-words.js'
+import { runnerGender, neutralForms, showsGender, withoutEmoji } from './coach-words.js'
 import { OUTPUT_TOKENS, fitMessagesToCap, inputCharCap } from './ai-limits'
 // The knowledge base (137 kB of Markdown, parsed on load) is fetched only
 // when a chat or plan prompt is built, not with the app (AUDIT P2).
@@ -176,6 +176,7 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
   for (const model of MODELS_BY_KIND[kind] ?? MODELS) {
     let budget = maxTokens
     let retried429 = false
+    let retriedJson = false
 
     for (let attempt = 0; attempt < 3; attempt++) {
       const body = {
@@ -270,6 +271,13 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
 
       // 413 = prompt + max_tokens over the per-request ceiling; 400 can also
       // be an output-budget rejection. Halve and retry before giving up.
+      // The JSON came out broken, usually cut off by a long think: a smaller
+      // budget makes that worse, so once more with the same one.
+      if (code === 'json_validate_failed') {
+        if (retriedJson) throw lastErr
+        retriedJson = true
+        continue
+      }
       if ((status === 400 || status === 413) && budget > 1024) {
         budget = Math.max(1024, Math.floor(budget / 2))
         if (DEBUG) console.log(`[ai] ${status} — retrying ${model} with max_tokens ${budget}`)
@@ -865,7 +873,7 @@ RULES
   idiomatic ${languageName}, not a translation. No English terms or
   jargon (not "walk-run", "ladder", "taper", "tempo run" in English) —
   use the ${languageName} words (e.g. hoja-tek, razbremenitev).
-- Speak to the runner directly as one person${language === 'sl' ? ' ("ti", never "vi"), in forms that fit a man and a woman alike: "tečeš", never "boš tekel"' : ''}. Never mention VDOT. No emoji.
+- Speak to the runner directly as one person${language === 'sl' ? ' ("ti", never "vi"), in the present tense throughout, also about the future ("nato podaljšaš dolgi tek"). The word "boš" must not appear: it shows whether the runner is a man or a woman, and so do "pripravljen", "svež", "poln energije"' : ''}. Never mention VDOT. No emoji.
 - DO NOT recite numbers: the app shows distances, paces and dates itself.
 - DO NOT invent sessions, tests or races that are not listed above.${skeleton.unit === 'time' ? `
 - This plan is prescribed in MINUTES (walk-run, then continuous running).
@@ -943,8 +951,11 @@ no fences.`,
 function parseDescribed(text) {
   try {
     const parsed = JSON.parse(forAnyone(cleanJson(text)))
-    const intro = typeof parsed?.intro === 'string' ? parsed.intro : ''
-    const blocks = Array.isArray(parsed?.blocks) ? parsed.blocks : []
+    // These words stay for the whole season: where the runner's sex still shows,
+    // the built-in text takes the place of that one piece.
+    const fit = (s) => (typeof s === 'string' && !showsGender(s) ? s : '')
+    const intro = fit(parsed?.intro)
+    const blocks = (Array.isArray(parsed?.blocks) ? parsed.blocks : []).map((b) => ({ ...b, note: fit(b?.note) }))
     return intro || blocks.some((b) => b?.note) ? { intro, blocks } : null
   } catch {
     return null

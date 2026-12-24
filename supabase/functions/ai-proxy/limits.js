@@ -68,6 +68,15 @@ export const INPUT_CHAR_CAPS = {
 }
 
 /**
+ * Short answers that need no long think. The model's hidden reasoning comes out
+ * of the same output budget, and too much of it cuts a small JSON reply in half
+ * (Groq then answers 400 json_validate_failed). The chat and plans think freely.
+ */
+const QUICK_KINDS = new Set(['memory', 'review', 'motd', 'reaction'])
+export const reasoningEffort = (kind, model) =>
+  QUICK_KINDS.has(kind) && String(model).startsWith('openai/gpt-oss') ? 'low' : null
+
+/**
  * The provider's own limit, in words a runner can use (Groq answers 429 with an
  * English message that names the organisation). Two cases: the minute's
  * allowance, where waiting helps, and the day's, where it does not.

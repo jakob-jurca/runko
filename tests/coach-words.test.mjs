@@ -1,8 +1,8 @@
 /** Code-side guarantees for coach replies, and what a runner reads at the provider's limit. */
 import fs from 'node:fs'
-import { runnerGender, neutralForms, withoutEmoji } from '../src/core/coach-words.js'
+import { runnerGender, neutralForms, showsGender, withoutEmoji } from '../src/core/coach-words.js'
 import { buildCoachSystemPrompt, buildRunnerContext } from '../src/core/coach-prompt.js'
-import { providerLimit } from '../supabase/functions/ai-proxy/limits.js'
+import { providerLimit, reasoningEffort } from '../supabase/functions/ai-proxy/limits.js'
 import { isEarlierPlan } from '../src/core/journey.js'
 import { normalizeReview } from '../src/core/weekly-review.js'
 import { t } from '../src/core/strings.js'
@@ -27,10 +27,16 @@ const pairs = [
   ['Če si utrujen(a), počivaj.', 'Če čutiš utrujenost, počivaj.'],
   ['Ta teden si opravil 1 tek (12 km).', 'Ta teden imaš za sabo 1 tek (12 km).'],
   ['Izvedel si najdaljši tek 12 km.', 'Za sabo imaš najdaljši tek 12 km.'],
+  ['Postopoma boš podaljšal dolge teke ter vpeljal hitrejše dele.', 'Postopoma podaljšaš dolge teke ter vpelješ hitrejše dele.'],
+  ['Najprej boš podaljšal teke in se razveselil cilja.', 'Najprej boš podaljšal teke in se razveselil cilja.'],
+  ['Vadba ti bo dala moč, nato boš tekla dlje.', 'Vadba ti bo dala moč, nato tečeš dlje.'],
   ['Kolesarsko pot si pretekla.', 'Kolesarsko pot si pretekla.'],
   ['Jutri teci 5 km. Tekla je tudi ona.', 'Jutri teci 5 km. Tekla je tudi ona.'],
 ]
 pairs.forEach(([a, b]) => check(`neutral: ${a}`, neutralForms(a) === b, neutralForms(a)))
+for (const s of ['V osnovi boš utrdil vzdržljivost.', 'Ko si začela, je bilo težko.', 'Če si utrujena, počivaj.', 'Zato si na dan tekme svež, sproščen in poln energije.', 'Z močjo boš pripravljena na tekmo.']) check(`shows the sex: ${s}`, showsGender(s))
+for (const s of ['V osnovi utrjuješ vzdržljivost, zadnji del pa je hitrejši.', 'Vadba ti bo dala moč za cel polmaraton.', 'Privošči si počitek, intervali te čakajo jutri.']) check(`does not: ${s}`, !showsGender(s), s)
+check('our own plan texts pass the same test', RUNNERS.every((r) => { const p = planFor(r); return !p.weeks || !showsGender(p.explanation?.intro ?? p.skeleton?.explain?.intro ?? '') }))
 check('emoji go, text stays', withoutEmoji('Super 🚀! Teci 6:10 na km 🏃🏽‍♀️. 5 × 3 min, 10 % → konec ❤️') === 'Super! Teci 6:10 na km. 5 × 3 min, 10 % → konec', withoutEmoji('Super 🚀! Teci 6:10 na km 🏃🏽‍♀️. 5 × 3 min, 10 % → konec ❤️'))
 
 check('the weekly review goes through the same filter', normalizeReview({ summary: 'Imela si 2 teka 🎉' }).summary === 'Za sabo imaš 2 teka')
@@ -54,6 +60,9 @@ check('the proxy answers a 429 with it, after giving the message back', /await n
 const ai = fs.readFileSync('src/core/ai.js', 'utf8')
 check('chat and plan texts stop at the limit instead of using the small model', /NO_SMALL_MODEL_AT_LIMIT = new Set\(\['chat', 'plan'/.test(ai) && (ai.match(/NO_SMALL_MODEL_AT_LIMIT\.has\(kind\)\) throw lastErr/g) || []).length === 2)
 check('a plan without the AI keeps its own words', /description call failed[\s\S]{0,120}mergeDescriptions\(skeleton, \{\}\), described: false/.test(ai))
+
+check('short calls think briefly, chat and plans freely', reasoningEffort('review', 'openai/gpt-oss-120b') === 'low' && reasoningEffort('memory', 'openai/gpt-oss-20b') === 'low' && ['chat', 'plan', 'adapt'].every((k) => reasoningEffort(k, 'openai/gpt-oss-120b') === null) && reasoningEffort('motd', 'other') === null)
+check('broken JSON is retried with the same budget, before the halving', /json_validate_failed'\) \{[\s\S]{0,120}continue[\s\S]{0,120}budget > 1024/.test(ai))
 
 console.log('\nPlans from before the new engine:')
 check('recognised', isEarlierPlan([{ plan_json: { days: [{ type: 'easy' }, { type: 'rest' }] } }]))

@@ -169,3 +169,6 @@ This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
 - **After the fourth review:** a 5 km test in the first lighter week from week four on in long plans without cycles;
   no hard Thursday beside a marathon-pace long run for three-day runners; race rehearsals with walk breaks
   for beginners who will walk in the race; the run two days before a race is never longer than usual.
+- **Found on production after the merge:** the plan's AI call could fail with `json_validate_failed`, because the model's
+  hidden reasoning shares the output budget. Plans now get 3500 tokens, broken JSON is retried with the same budget, and
+  short calls (notes, review, daily line, reaction) ask for low reasoning effort, which also saves the minute's allowance.

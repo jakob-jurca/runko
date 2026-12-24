@@ -12,10 +12,9 @@
 
 // [masculine participle, feminine participle, "you" in the present]
 const VERBS = [
-  ['tekel', 'tekla', 'tečeš'], ['pretekel', 'pretekla', 'pretečeš'], ['odtekel', 'odtekla', 'odtečeš'], ['stekel', 'stekla', 'stečeš'],
+  ['tekel', 'tekla', 'tečeš'], ['pretekel', 'pretekla', 'pretečeš'], ['odtekel', 'odtekla', 'odtečeš'], ['pritekel', 'pritekla', 'pritečeš'], ['stekel', 'stekla', 'stečeš'],
   ['bil', 'bila', 'si'], ['imel', 'imela', 'imaš'], ['prišel', 'prišla', 'prideš'], ['prešel', 'prešla', 'preideš'], ['šel', 'šla', 'greš'],
   ['dosegel', 'dosegla', 'dosežeš'], ['zmogel', 'zmogla', 'zmoreš'], ['mogel', 'mogla', 'moreš'], ['moral', 'morala', 'moraš'],
-  ['lahko', 'lahko', 'lahko'],
   ['počutil', 'počutila', 'počutiš'], ['občutil', 'občutila', 'občutiš'], ['čutil', 'čutila', 'čutiš'], ['opazil', 'opazila', 'opaziš'],
   ['napredoval', 'napredovala', 'napreduješ'], ['nadaljeval', 'nadaljevala', 'nadaljuješ'], ['izboljšal', 'izboljšala', 'izboljšaš'],
   ['podaljšal', 'podaljšala', 'podaljšaš'], ['povečal', 'povečala', 'povečaš'], ['ohranil', 'ohranila', 'ohraniš'], ['ohranjal', 'ohranjala', 'ohranjaš'],
@@ -26,7 +25,11 @@ const VERBS = [
   ['vedel', 'vedela', 'veš'], ['videl', 'videla', 'vidiš'], ['znal', 'znala', 'znaš'], ['govoril', 'govorila', 'govoriš'],
   ['zdržal', 'zdržala', 'zdržiš'], ['vzdržal', 'vzdržala', 'vzdržiš'], ['držal', 'držala', 'držiš'], ['spal', 'spala', 'spiš'],
   ['okreval', 'okrevala', 'okrevaš'], ['spočil', 'spočila', 'spočiješ'], ['prilagodil', 'prilagodila', 'prilagodiš'], ['vrnil', 'vrnila', 'vrneš'],
-].filter(([m]) => m !== 'lahko')
+  ['utrdil', 'utrdila', 'utrdiš'], ['okrepil', 'okrepila', 'okrepiš'], ['naučil', 'naučila', 'naučiš'], ['navadil', 'navadila', 'navadiš'],
+  ['vpeljal', 'vpeljala', 'vpelješ'], ['uvedel', 'uvedla', 'uvedeš'], ['dodal', 'dodala', 'dodaš'], ['preizkusil', 'preizkusila', 'preizkusiš'],
+  ['obdržal', 'obdržala', 'obdržiš'], ['pospešil', 'pospešila', 'pospešiš'], ['dvignil', 'dvignila', 'dvigneš'], ['uporabil', 'uporabila', 'uporabiš'],
+  ['zaključil', 'zaključila', 'zaključiš'], ['spoznal', 'spoznala', 'spoznaš'], ['ostal', 'ostala', 'ostaneš'], ['premagal', 'premagala', 'premagaš'],
+]
 
 const L = '[\\p{L}]'
 const word = (inner) => new RegExp(`(?<!${L})(?:${inner})(?!${L})`, 'giu')
@@ -59,13 +62,39 @@ export function runnerGender(texts = []) {
   return she === he ? null : she ? 'female' : 'male'
 }
 
+const JOINED = new RegExp(`(?<!${L})(${participles})(?!${L})`, 'giu')
+/** Endings of a participle; the words below only look like one. */
+const LOOKS = /^(?!(?:del|dela|cel|cela|pol|spol|interval|intervala|cilja|hitela|tla|šola|šala|skala|hvala|pravila|števila|navodila|merila|načela|vrela|zrela|topla|kisla|okrogla|mila|bela|mala|lahkotna)$)\p{L}{2,}[aeiou]la?$|^(?:tekla|šla|prišla|rekla|mogla|zmogla|dosegla|\p{L}+tekla)$/iu
+/** Somebody else's verb: "vadba ti bo dala", "je začela". */
+const OTHERS = new RegExp(`(?<!${L})(?:bo|bodo|bomo|je|so|smo|sem|bi)(?:\\s+${L}+){0,3}?\\s+${L}+[aeiou]la?(?!${L})`, 'giu')
+
+/** "boš na tekmi svež in poln energije" */
+const ADJECTIVE = word(`(?:si|boš|ostaneš|postaneš)(?:\\s+${L}+){0,4}?\\s+(?:utrujen|pripravljen|zadihan|spočit|sproščen|prehlajen|bolan|boln|svež|poln|močan|močn|močnejš|hitrejš|samozavest(?:en|n)|vzdržljiv|sam)a?`)
+
+/** Does the text show the runner's sex ("boš utrdil", "si začela")? */
+export const showsGender = (text) =>
+  String(text ?? '').split(/(?<=[.!?])\s+/).some((s) =>
+    s.search(ADJECTIVE) >= 0 || (s.search(word('boš|si')) >= 0 && s.replace(OTHERS, ' ').split(/[^\p{L}]+/u).some((w) => LOOKS.test(w))))
+
+/** One sentence, all or nothing: half of "boš podaljšal in vpeljal" is worse than none. */
+function futureToPresent(sentence) {
+  const once = sentence.replace(FUTURE, (all, between, verb) => {
+    const out = `${between.trim()} ${present.get(verb.toLowerCase())}`.trim()
+    return all[0] === 'B' ? out[0].toUpperCase() + out.slice(1) : out
+  })
+  if (once === sentence) return sentence
+  const others = once.match(OTHERS) ?? []
+  const out = once.replace(OTHERS, '\uE000').replace(JOINED, (v) => present.get(v.toLowerCase()))
+  if (out.split(/[^\p{L}]+/u).some((w) => LOOKS.test(w))) return sentence
+  return out.replace(/\uE000/g, () => others.shift())
+}
+
 /** "Od 20. tedna boš lahko tekla" -> "Od 20. tedna lahko tečeš". */
 export const neutralForms = (text) =>
   String(text ?? '')
-    .replace(FUTURE, (all, between, verb) => {
-      const out = `${between.trim()} ${present.get(verb.toLowerCase())}`.trim()
-      return all[0] === 'B' ? out[0].toUpperCase() + out.slice(1) : out
-    })
+    .split(/(?<=[.!?]\s)/)
+    .map(futureToPresent)
+    .join('')
     .replace(PAST, (all, first) => (first ? (/^\p{Lu}/u.test(all) ? 'Za sabo imaš' : 'za sabo imaš') : /^S/.test(all) ? 'Imaš za sabo' : 'imaš za sabo'))
     .replace(word('si utrujen(?:a|/-?a|\\(-?a\\))?'), 'čutiš utrujenost')
     .replace(word('bi rad(?:a|/-?a|\\(-?a\\))?'), 'želiš')

@@ -21,9 +21,9 @@ export const OUTPUT_TOKENS = {
   memory: 400,
   /** One rewritten week as JSON. */
   adapt: 2048,
-  /** The words for a whole plan as JSON; the stricter retry asks for a little more. */
-  plan: 2000,
-  plan_retry: 2500,
+  /** The words for a whole plan as JSON: about 400 tokens, plus the model's hidden reasoning (850 and more). */
+  plan: 3500,
+  plan_retry: 3500,
   /** The weekly progress review as JSON: a few short lines. */
   review: 700,
 }
