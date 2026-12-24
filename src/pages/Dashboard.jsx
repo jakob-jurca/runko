@@ -370,8 +370,8 @@ export default function Dashboard() {
             {!planEnded && <ClimbCard climb={climb} userId={profile.id} />}
 
             {longOffer && <LongRunOffer offer={longOffer} onAnswer={async (painFree) => setPlans(await answerLongRunOffer(profile, { weeks: longOffer.weeks, painFree }))} />}
-            {/* A plan from before the new engine stays; the new one is an offer. */}
-            {!planEnded && !healthBreak && <NewPlanOffer plans={plans} userId={profile.id} access={access} />}
+            {/* A plan from before the new engine, or one that starts too hard, stays; the new one is an offer. */}
+            {!planEnded && !healthBreak && <NewPlanOffer plans={plans} workouts={workouts} today={today} userId={profile.id} access={access} />}
             {logError && <Notice tone="error" icon={WarningCircle}>{logError}</Notice>}
             {planEnded && progress && !showBlockEnd && <Notice tone="warn" icon={Info}>{t.dashboard.planEnded}</Notice>}
             {/* Stays for as long as this plan does: it was built against the coach's advice. */}

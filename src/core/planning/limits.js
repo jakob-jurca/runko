@@ -165,6 +165,11 @@ export function computeLimits(inputs, assessment) {
     })
   }
 
+  // --- not settled into regular running yet (assess.js easyWeeksFirst) ------------
+  if (assessment.easy_weeks_first > 0) {
+    addLimit(set, 'noIntensityWeeks', assessment.easy_weeks_first, { rule: 'settle first (DECISIONS.md P12)', level: LEVEL.PLAN })
+  }
+
   // --- long run duration (decision 1, b04 r20, p04 r21) --------------------------
   addLimit(set, 'longRunMaxMin', longRunMaxMinutes(distance), { rule: 'b04 r20', level: LEVEL.PLAN })
   if (age !== null && age >= 60 && marathons < 2) {

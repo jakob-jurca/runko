@@ -187,3 +187,20 @@ This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
 - **Usage counting is on by default** with an off switch that also deletes. One row per runner, day and event. This is a
   legal choice (legitimate interest) for the lawyer who reviews the privacy text.
 - **LEGAL_VERSION 2026-12-24:** everybody accepts the new text once.
+
+## P12. The first weeks start from what the runner can do now (2026-12-24)
+- **Found:** a beginner with a longest run of 4 km (6 months, 10 km a week) got 6 km of hills as the first workout. Two causes:
+  the limit "no run more than 10% or 1 km over the longest" was applied to the long run only, and a hard session had its own
+  minimum of 6 km that overrode it; and the wait before hard work ended at six months of running, whatever the runner could do.
+- **One limit for every run.** Warm-up and cool-down included. Week one: nothing longer than their longest run (3 km at least).
+- **Settled** (assess.js `easyWeeksFirst`): two years of running, or six months with 15 km a week and a 6 km run. Whoever says
+  "I am just starting" needs a year. Until then four easy weeks, no all-out test. After a month without running and less than
+  two years behind them: two easy weeks. With a date under eight weeks after that, the plan stays gentle to the end.
+- **Third run instead of a longer one** when the longest run is under 6 km and two runs may not hold the week.
+- **Experienced runners:** plans are identical to before (compared old and new engine over a grid of runners).
+- **Stored plans are never changed.** core/plan-start.js finds the fault from today on; NewPlanOffer.jsx tells the runner and
+  offers a corrected plan. If no new plan is allowed yet, it says when, and to run easy meanwhile.
+- **Why nobody saw it:** no test runner and none of the reviewed plans combined six months, 10 km a week and a short longest run.
+  tests/first-weeks.test.mjs now asks it of 4,500 runners, with rules written apart from the engine.
+- **The test run itself was broken since 2026-12-23:** journey.test.mjs ended the process with its own verdict, so failures before
+  it did not count and ten suites after it did not run. Fixed; run.mjs now fails if any suite ends the run early.

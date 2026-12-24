@@ -1,3 +1,7 @@
+# First weeks of a plan (2026-12-24)
+Fault and rules: DECISIONS.md P12. Test: tests/first-weeks.test.mjs. Rollback target for main: b1b026e. Web only, no functions
+or migrations. `npm test` really runs every suite again (3457 checks); totals reported between 12-23 and this were one suite's.
+
 # Habit — RESUME HERE
 
 Merged into main on 2026-12-24. Workflow since then: straight on main, see CLAUDE.md. Rollback target for main: 9d74b82.

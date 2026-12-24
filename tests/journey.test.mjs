@@ -5,12 +5,14 @@ import { RUNNERS } from './quality/runners.mjs'
 import { journey, planWeeks } from '../src/core/journey.js'
 import { sessionShape } from '../src/core/session-shape.js'
 import { addDaysISO } from '../src/core/dates.js'
+import { check as report, summary } from './harness.mjs'
 
-let failed = 0
+console.log('\n=== THE ROAD AND THE EFFORT PROFILE ===')
+// Thousands of small ones: failures are named, the rest is one line.
 let ok = 0
 const check = (name, pass, detail = '') => {
   if (pass) ok++
-  else { failed++; console.log(`  FAIL ${name} ${detail}`) }
+  else report(`${name} ${detail}`, false)
 }
 
 const START = '2026-09-21' // a Monday
@@ -40,5 +42,6 @@ for (const r of RUNNERS) {
     }
   }
 }
-console.log(failed ? `${failed} FAILED` : `ok (${ok} checks)`)
-process.exit(failed ? 1 : 0)
+report(`stages, milestones and profiles match the plans (${ok} matched)`, ok > 5000)
+
+export default summary('journey')

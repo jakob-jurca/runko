@@ -75,6 +75,31 @@ export function experienceLevel({ months, fitnessLevel, weeklyKm, longestKm, nev
 }
 
 /**
+ * Easy weeks before the first hard session, for someone who has not settled
+ * into regular running yet. The level alone cannot say it: 10 km a week with a
+ * longest run of 4 km counts as a "novice" after six months.
+ *
+ *   settled   two years of running; or six months, 15 km a week and a 6 km run
+ *             (the smallest hard session with a real warm-up and cool-down);
+ *             whoever says "I am just starting" shows it with a year and those numbers
+ *   a gap     one to four weeks without running, with less than two years behind
+ *             them: two easy weeks first
+ *
+ * Intermediate runners and up are settled by definition; with two years of
+ * running nothing here applies to them.
+ */
+export const SETTLE_WEEKS = 4
+export function easyWeeksFirst({ level, months, fitnessLevel, weeklyKm, longestKm, breakDays }) {
+  const ran = months ?? 0
+  const afterGap = ran < 24 && (breakDays ?? 0) >= 28 ? 2 : 0
+  if (['intermediate', 'advanced', 'elite'].includes(level)) return afterGap
+  if (level !== 'novice') return SETTLE_WEEKS
+  const enough = (weeklyKm ?? 0) >= 15 && (longestKm ?? 0) >= 6
+  const settled = fitnessLevel === 'beginner' ? enough && ran >= 12 : ran >= 24 || (ran >= 6 && enough)
+  return settled ? afterGap : SETTLE_WEEKS
+}
+
+/**
  * @param {object} inputs - from collectInputs()
  * @returns {object} the assessment, stored verbatim in plan_json
  */
@@ -161,6 +186,9 @@ export function assessFitness(inputs) {
     band,
     experience_level: experience.level,
     experience_components: { years: experience.years, volume: experience.volume, long: experience.long },
+    easy_weeks_first: easyWeeksFirst({
+      level: experience.level, months: inputs.experienceMonths, fitnessLevel: inputs.fitnessLevel, weeklyKm, longestKm, breakDays,
+    }),
     running_now: band !== 'none' && band !== 'unknown',
     continuous_min: band === 'none' ? 0 : longestKm ? Math.round(longestKm * easyPace) : null,
     vdot,

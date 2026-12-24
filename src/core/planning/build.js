@@ -26,6 +26,8 @@ import { withGoal } from './collect.js'
 import { postRaceClocks } from './intensity.js'
 import { addOptionalWork } from './optional-work.js'
 import { formulaAge } from '../heart-rate.js'
+import { SETTLE_WEEKS } from './assess.js'
+import { levelAtLeast } from './limits.js'
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n))
 const round = Math.round
@@ -91,6 +93,8 @@ function context(scenario, inputs, assessment, feasibility, limits, restrictions
     // What they run now, unscaled: targets grow from this, not from the 90% start.
     current: assessment.weekly_km ?? 0,
     level,
+    shortRuns: (assessment.longest_km ?? 0) < 6,
+    settling: (assessment.easy_weeks_first ?? 0) >= SETTLE_WEEKS,
     months: inputs.experienceMonths ?? assessment.experience_months ?? 0,
     injuryFree: inputs.safety?.injuryLast12m === false,
     limits: L,
@@ -126,7 +130,7 @@ function seasonBase(ctx, extra = {}) {
     runDays: ctx.runDays, paces: ctx.paces, age: ctx.age ?? null, hrAge: ctx.hrAge, level: ctx.level,
     injuryFree: ctx.injuryFree, limits: ctx.limits, longMaxKm: ctx.longMaxKm, intentFor,
     startWeekly: Math.max(ctx.weekly, 3), startLong: ctx.longest, currentWeekly: Math.max(ctx.current, 4),
-    qualityFrom: qualityFrom(ctx), strides: ctx.goalMods?.strides !== false,
+    qualityFrom: qualityFrom(ctx), settling: ctx.settling, shortRuns: ctx.shortRuns, newer: ctx.months < 24 && !levelAtLeast(ctx.level, 'intermediate'), strides: ctx.goalMods?.strides !== false,
     raceKm: ctx.goal.distanceKm ?? null, race: null, returnWeeks: 0,
     ...extra,
   }

@@ -197,6 +197,7 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - Paces can come from the target time (vdot_source `target`): show them as an estimate, like the ones from level and age.
 - Provider limit (DECISIONS.md P10): shared ai.js now throws t.errors.aiUsedUp for the day's limit; show `friendly` as before.
 - Offer a new plan to people whose plan is from the old engine: core/journey.js isEarlierPlan, words t.onboarding.newEngine (web: components/NewPlanOffer.jsx).
+- Tell people whose stored plan starts too hard: core/plan-start.js startFault, words t.onboarding.startFault (web: components/NewPlanOffer.jsx, DECISIONS.md P12).
 - New session kind `time_rehearsal` (run and walk, words in session-text.js).
 
 ## To catch up (habit, 2026-12-24, branch runko-habit)

@@ -37,6 +37,7 @@ const SUITES = [
   './plan-rows.test.mjs',
   './limits.test.mjs',
   './returning.test.mjs',
+  './first-weeks.test.mjs',
   './intensity.test.mjs',
   './research.test.mjs',
   './gate.test.mjs',
@@ -73,13 +74,26 @@ let totalPasses = 0
 const allFailures = []
 const skipped = []
 
+// A suite that ends the process would end the run with ITS verdict: from 2026-12-23
+// to 12-24 journey.test.mjs did, so earlier failures and ten later suites went unseen.
+let running = null
+let finished = false
+process.on('exit', () => {
+  if (finished) return
+  console.log(`FAILED: ${running} ended the run early, the suites after it did not run`)
+  process.exitCode = 1
+})
+
 for (const suite of SUITES) {
+  running = suite
   const { default: result } = await import(suite)
+  if (!Array.isArray(result?.failures)) throw new Error(`${suite} does not export its summary()`)
   totalPasses += result.passes
   if (result.skipped) skipped.push(`${result.name}: ${result.skipped}`)
   for (const f of result.failures) allFailures.push(`${result.name}: ${f}`)
 }
 
+finished = true
 console.log('\n' + '='.repeat(60))
 // Skips are printed before the verdict so a silently un-run security check is
 // impossible to miss.

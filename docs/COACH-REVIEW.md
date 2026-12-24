@@ -123,16 +123,16 @@ Kaj aplikacija pove tekaču: »Pred tabo je 12 tednov priprave na tek na 10 km. 
 
 | Teden | Blok | km | Treningi |
 |---|---|---|---|
-| 1 | Osnova | 13 | tor: Lahkoten tek s pospeški, 3 km (5 × 20 s sproščeno hitro, vmes minuta hoje ali počasnega teka)<br>čet: Klanci, 4 km (6 × 30 s v klanec, močno, a nadzorovano; dol počasi)<br>ned: Dolgi tek, 6 km |
-| 2 | Osnova | 14 | tor: Tek po razgibanem terenu, 3 km<br>čet: Fartlek, 4 km (8 × 1 min živahneje, vmes 1 min lahkotno)<br>ned: Dolgi tek po razgibani poti, 7 km |
-| 3 | Osnova | 16 | tor: Lahkoten tek s pospeški, 3 km (5 × 20 s sproščeno hitro, vmes minuta hoje ali počasnega teka)<br>čet: Klanci, 5 km (8 × 30 s v klanec, močno, a nadzorovano; dol počasi)<br>ned: Dolgi tek z živahnim koncem, 8 km (zadnjih 10 min malo živahneje, še vedno brez sope) |
-| 4 (lažji) | Nadgradnja | 12 | tor: Lahkoten tek, 3 km<br>čet: Lahkoten tek s pospeški, 3 km (4 × 20 s sproščeno hitro, vmes minuta hoje ali počasnega teka)<br>ned: Dolgi tek, 6 km |
-| 5 | Nadgradnja | 17 | tor: Tek po razgibanem terenu, 3 km<br>čet: Pragovni intervali, 6 km (3 × 5 min pri 5:58-6:13/km, vmes 1:30 min počasnega teka)<br>ned: Dolgi tek, 8 km |
-| 6 | Nadgradnja | 19 | tor: Lahkoten tek s pospeški, 3 km (5 × 20 s sproščeno hitro, vmes minuta hoje ali počasnega teka)<br>čet: Intervali, 7 km (5 × 2 min pri 5:29-5:42/km, vmes 2 min počasnega teka)<br>ned: Dolgi tek z zmernim zaključkom, 9 km (2 km pri 6:26-6:45/km) |
-| 7 | Nadgradnja | 21 | tor: Lahkoten tek s pospeški, 4 km (6 × 20 s sproščeno hitro, vmes minuta hoje ali počasnega teka)<br>čet: Pragovni intervali, 7 km (3 × 6 min pri 5:58-6:13/km, vmes 1:30 min počasnega teka)<br>ned: Mejnik: prvih 10 km, 10 km |
-| 8 (lažji) | Ostrenje | 16 | tor: Tek po razgibanem terenu, 3 km<br>čet: Preizkus na 5 km, 7 km (5 km enakomerno, kolikor zmoreš; začni pri 5:42-6:00/km)<br>ned: Dolgi tek, 6 km |
+| 1 | Osnova | 13 | tor: Lahkoten tek, 3 km<br>čet: Lahkoten tek s pospeški, 4 km (4 × 20 s sproščeno hitro, vmes minuta hoje ali počasnega teka)<br>ned: Dolgi tek, 6 km |
+| 2 | Osnova | 14 | tor: Lahkoten tek, 3 km<br>čet: Tek po razgibanem terenu, 4 km<br>ned: Dolgi tek po razgibani poti, 7 km |
+| 3 | Osnova | 16 | tor: Lahkoten tek, 3 km<br>čet: Igra hitrosti po občutku, 5 km (6 × 30 s živahneje, vmes 1:30 min lahkotno)<br>ned: Dolgi tek z živahnim koncem, 8 km (zadnjih 10 min malo živahneje, še vedno brez sope) |
+| 4 (lažji) | Nadgradnja | 12 | tor: Tek po razgibanem terenu, 3 km<br>čet: Lahkoten tek s pospeški, 3 km (5 × 20 s sproščeno hitro, vmes minuta hoje ali počasnega teka)<br>ned: Dolgi tek, 6 km |
+| 5 | Nadgradnja | 17 | tor: Tek po razgibanem terenu, 3 km<br>čet: Fartlek, 6 km (8 × 1 min živahneje, vmes 1 min lahkotno)<br>ned: Dolgi tek, 8 km |
+| 6 | Nadgradnja | 19 | tor: Lahkoten tek s pospeški, 3 km (5 × 20 s sproščeno hitro, vmes minuta hoje ali počasnega teka)<br>čet: Klanci, 7 km (6 × 30 s v klanec, močno, a nadzorovano; dol počasi)<br>ned: Dolgi tek z zmernim zaključkom, 9 km (2 km pri 6:26-6:45/km) |
+| 7 | Nadgradnja | 21 | tor: Lahkoten tek s pospeški, 4 km (6 × 20 s sproščeno hitro, vmes minuta hoje ali počasnega teka)<br>čet: Pragovni intervali, 7 km (3 × 5 min pri 5:58-6:13/km, vmes 1:30 min počasnega teka)<br>ned: Mejnik: prvih 10 km, 10 km |
+| 8 (lažji) | Ostrenje | 16 | tor: Lahkoten tek, 3 km<br>čet: Preizkus na 5 km, 7 km (5 km enakomerno, kolikor zmoreš; začni pri 5:42-6:00/km)<br>ned: Dolgi tek, 6 km |
 | 9 | Ostrenje | 23 | tor: Lahkoten tek s pospeški, 4 km (6 × 20 s sproščeno hitro, vmes minuta hoje ali počasnega teka)<br>čet: Ciljni tempo, 8 km (3 × 1 km pri 5:55-6:13/km, vmes 1:30 min počasnega teka)<br>ned: Dolgi tek, 11 km |
-| 10 | Ostrenje | 25 | tor: Lahkoten tek s pospeški, 4 km (6 × 20 s sproščeno hitro, vmes minuta hoje ali počasnega teka)<br>čet: Intervali, 9 km (6 × 2 min pri 5:29-5:42/km, vmes 2 min počasnega teka)<br>ned: Dolgi tek z zmernim zaključkom, 12 km (3 km pri 6:26-6:45/km) |
+| 10 | Ostrenje | 25 | tor: Lahkoten tek s pospeški, 4 km (6 × 20 s sproščeno hitro, vmes minuta hoje ali počasnega teka)<br>čet: Intervali, 9 km (5 × 2 min pri 5:29-5:42/km, vmes 2 min počasnega teka)<br>ned: Dolgi tek z zmernim zaključkom, 12 km (3 km pri 6:26-6:45/km) |
 | 11 | Ostrenje | 21 | tor: Tek po razgibanem terenu, 4 km<br>čet: Ciljni tempo, 7 km (3 × 1 km pri 5:55-6:13/km, vmes 1:30 min počasnega teka)<br>ned: Dolgi tek, 10 km |
 | 12 | Razbremenitev | 10 + tekma | tor: Kratko in živahno, 5 km (5 × 1 min pri 5:55-6:13/km, vmes 2 min počasnega teka)<br>čet: Lahkoten tek, 5 km<br>ned: **tekma 10 km** |
 

@@ -651,6 +651,15 @@ export const t = {
       make: 'Sestavi nov načrt',
       later: 'Ostanem pri tem',
     },
+    // A plan that starts too hard for this runner (core/plan-start.js).
+    startFault: {
+      title: 'Začetek načrta je prezahteven',
+      long: (km, known) => `V načrtu te čaka tek na ${String(km).replace('.', ',')} km, tvoj najdaljši tek pa je ${String(known).replace('.', ',')} km. To je napaka v načrtu, ne tvoja.`,
+      hard: () => 'Trd trening pride v tvojem načrtu prezgodaj, najprej potrebuješ nekaj tednov lahkotnega teka. To je napaka v načrtu, ne tvoja.',
+      meanwhile: 'Dokler načrta ne popraviš, teci lahkotno in ne dlje kot doslej.',
+      make: 'Sestavi popravljen načrt',
+      understood: 'Razumem',
+    },
     rebuildReplaces: (date) =>
       `Nov načrt zamenja trenutnega: trenutni načrt se izbriše, novi pa začne s 1. tednom v tem tednu (od ponedeljka, ${date}). Tvoji teki in pogovori s trenerjem ostanejo.`,
     welcome: 'Živjo, tukaj Runko',
