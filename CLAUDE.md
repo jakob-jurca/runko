@@ -11,7 +11,8 @@ Three safeguards, always:
    If anything fails, don't push.
 2. **Before any migration that touches existing data:** back up the affected data outside the repo and note the row counts.
    Compare them afterwards. Backups hold personal data: never commit or print them.
-3. **After every deploy:** verify production. If it is broken, roll back at once: the previous commit for the web app
+3. **After every deploy:** verify production (`node scripts/verify-production.mjs` walks the real flows with a throwaway account and
+   deletes it; the owner starts it, because it creates an account and signs in on the live site). If it is broken, roll back at once: the previous commit for the web app
    (`git revert`, then push), the previous version of the function for an Edge Function. Then find the cause.
 
 `APP_ORIGINS` (Supabase secret) holds production and the local addresses only: no preview addresses.
