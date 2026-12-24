@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { supabase } from '../core/supabase'
 import { legalAcceptance } from '../core/legal'
 import { useAuth } from '../context/AuthContext'
+import AuthShell from './AuthShell'
 import { t } from '../core/strings'
 
 /**
@@ -26,16 +27,14 @@ export default function LegalGate() {
   }
 
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-6 py-10">
-      <h1 className="text-2xl font-bold tracking-tight">{t.legal.gateTitle}</h1>
-      <p className="mt-3 leading-relaxed text-zinc-300">{t.legal.gateBody}</p>
-      <label className="mt-6 flex items-start gap-3 text-sm leading-relaxed text-zinc-300">
+    <AuthShell title={t.legal.gateTitle} subtitle={t.legal.gateBody}>
+      <label className="flex items-start gap-3 text-sm leading-relaxed text-zinc-300">
         <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} className="mt-1 h-4 w-4 shrink-0 accent-primary" />
         <span>
           {t.legal.signupConsentPrefix}
-          <Link to="/pogoji" className="text-primary underline underline-offset-4">{t.legal.terms}</Link>
+          <Link to="/pogoji" className="text-primary-light underline underline-offset-4">{t.legal.termsAccepted}</Link>
           {t.legal.signupConsentAnd}
-          <Link to="/zasebnost" className="text-primary underline underline-offset-4">{t.legal.privacy}</Link>
+          <Link to="/zasebnost" className="text-primary-light underline underline-offset-4">{t.legal.privacyAccepted}</Link>
           {t.legal.signupConsentSuffix}
         </span>
       </label>
@@ -43,9 +42,9 @@ export default function LegalGate() {
       <button onClick={accept} disabled={!checked || busy} className="btn-primary mt-6 w-full">
         {t.legal.gateAccept}
       </button>
-      <button onClick={signOut} className="mt-4 text-xs text-zinc-400 underline underline-offset-4 hover:text-zinc-200">
+      <button onClick={signOut} className="mt-4 min-h-[44px] text-sm text-zinc-300 underline underline-offset-4 hover:text-zinc-200">
         {t.settings.signOut}
       </button>
-    </main>
+    </AuthShell>
   )
 }

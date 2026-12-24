@@ -20,21 +20,21 @@ for (const [f, s] of Object.entries(src)) {
 
 console.log('\n=== V2: done is not disabled ===')
 const card = src[path.join('src', 'components', 'WorkoutCard.jsx')]
-check('only locked cards are dimmed', /\$\{locked \? 'opacity-60' : ''\}/.test(card) && !/completed \|\| locked \? 'opacity-60'/.test(card))
-check('a done card gets a muted rail instead', /completed \? 'bg-emerald-500\/50' : style\.rail/.test(card))
+// Redesign (DECISIONS P5): a day is a row, not a card. Done is an orange mark.
+check('a done day is never dimmed', !/completed[^\n]{0,40}opacity-/.test(card))
+check('a done day gets a check mark with a name for screen readers', /completed \? \([\s\S]{0,200}bg-primary[\s\S]{0,200}aria-label=\{t\.today\.done\}/.test(card))
 
 console.log('\n=== V4: no text under 12px ===')
 for (const [f, s] of Object.entries(src)) check(`${f}: no 9/10/11px text`, !/text-\[(8|9|10|11)px\]/.test(s))
-check('progress ring label is Slovenian', !/this week/.test(src[path.join('src', 'components', 'ProgressRing.jsx')]))
 
 console.log('\n=== V5: readable grey text ===')
 for (const [f, s] of Object.entries(src)) check(`${f}: no text-zinc-600/700 for text (disabled states excepted)`, !/(^|[^:])text-zinc-(600|700)\b/m.test(s))
 
 console.log('\n=== V1: today is the dominant object ===')
 const dashV = src[path.join('src', 'pages', 'Dashboard.jsx')]
-check('the Danes card is featured', /defaultOpen=\{!loggedDates\.has\(today\)\}\s*featured/.test(dashV))
-check('featured card: stronger ring and larger title', /featured \? 'bg-surface-raised ring-2 ring-primary\/60'/.test(card) && /featured \? 'text-xl tracking-tight'/.test(card))
-check('the progress ring is secondary (smaller than before)', /<ProgressRing percent=\{percent\} size=\{72\}/.test(dashV))
+check('the session is the page title, the largest text on it', /<h1 id="today-title" className="text-5xl[^"]*">\{todayDay\.title\}<\/h1>/.test(dashV) && !/text-6xl|text-7xl/.test(dashV.replace(/sm:text-6xl/g, '')))
+check('today is shown in full, with the orange log button', /<SessionBody day=\{todayDay\}[^>]*featured/.test(dashV) && /featured \? 'bg-primary text-canvas/.test(card))
+check('nothing else on the page uses the orange button while a session waits', !/btn-primary/.test(dashV.slice(dashV.indexOf('</header>'), dashV.indexOf('const MORE_ROW'))))
 
 console.log('\n=== V7: skeletons, not spinners, while screens load ===')
 check('Chat loads with a skeleton', /if \(loading\) return <ChatSkeleton \/>/.test(src[path.join('src', 'pages', 'Chat.jsx')]))

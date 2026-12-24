@@ -84,7 +84,7 @@ check('carries the persona', sys.includes('You are Runko'))
 check('bans markdown in replies', sys.includes('no bullet lists'))
 check('caps reply length', sys.includes('Two or three sentences'))
 check('bans moralising', sys.includes('Never moralise'))
-check('caps emoji', sys.includes('At most one emoji'))
+check('no emoji at all', /- No emoji\./.test(sys) && !/one emoji/.test(sys))
 check('Slovenian hint applied', sys.includes('writing in Slovenian'))
 check('runner context appended', sys.includes('# THIS RUNNER'))
 

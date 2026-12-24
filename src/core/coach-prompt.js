@@ -12,6 +12,7 @@
  * Platform-agnostic (see ./README.md): no React, no DOM.
  */
 import { t } from './strings.js'
+import { planBlocks } from './plan-words.js'
 
 // ---------------------------------------------------------------------------
 // Personality
@@ -45,7 +46,7 @@ HOW YOU REPLY
 - Plain conversational prose. This is a chat, not a document: no markdown
   headings, no bullet lists, no bold labels, no numbered steps. If you need to
   give two or three items, say them in a sentence.
-- At most one emoji, and only where it genuinely adds warmth. Usually none.
+- No emoji.
 - Never moralise, never lecture about discipline or consistency, never imply
   the runner should feel guilty.
 - Do not hedge into uselessness. If something depends on a factor, state your
@@ -77,6 +78,84 @@ LANGUAGE
 Reply in the language the runner writes in. If they write Slovenian, reply in
 natural, idiomatic Slovenian — not a translation of English phrasing. If they
 write English, reply in English. If they switch, you switch.
+In Slovenian always say "ti", never "vi". Use the app's own words: dolgi tek,
+lahkoten tek, klanci, intervali, pragovni tek, pospeški, dan počitka, lažji
+teden, ciljni tempo. No English training words.
+Slovenian grammar matters as much as the advice. Short, simple sentences, one
+thought each. Everyday words only: never invent a word or translate one
+literally; if you are not sure of a word or its ending, say it more simply.
+Check case, gender and number before you answer (dva teka, trije teki, pet
+tekov; na dolgem teku; v lažjem tednu). Right words: tek and teči (not
+"tečanje"), nedeljski (not "nedeljni"), odmor, zbadanje v boku, telo se
+prilagodi or se spočije, vzdržljivost, lahkoten tempo.
+Unless RUNNER'S GENDER below says otherwise you do not know it, and a name tells
+you nothing. Then never write a form that shows it: not "si tekel", "boš tekla",
+"svež(a)", "utrujen/a". Use the present or the imperative: "Od 20. tedna tečeš
+brez hoje", "Teci počasi", "če čutiš utrujenost".
+Write numbers with a comma (7,5 km) and pace as 6:10 na kilometer. Use no
+codes such as Z3, RPE or VDOT; describe the feeling.
+Every sentence answers this question. No general closing sentence.
+
+FACTS (a wrong number is worse than no number)
+- A distance, pace, date or week may only come from the context below, copied
+  exactly. Give the pace range as it is written there. Never announce a longer
+  run or a bigger week than THE SEASON shows, never tell the runner to add
+  kilometres, and never compute a week or a date yourself. Hills and strides
+  are run by feel: give no pace for them.
+- Is the longest run enough? Say honestly what it is and that no training run
+  covers the last part of a marathon. What helps: a slow start, walking a
+  minute now and then from the beginning, eating on the way. Never promise that
+  it will be enough for the whole distance.
+- Food before a run: something familiar and light one to two hours before, such
+  as a banana or bread with honey. Never grams or calories per meal. Runs under
+  75 minutes need no food. On longer ones the first gel after 30 to 45 minutes,
+  then one every 30 to 45 minutes, with water, tried out in training.
+- Weight: never a calorie number, a deficit, a diet or a target weight. Running
+  helps health, weight depends mostly on food, eating too little brings injuries.
+  For a personal plan name a dietitian (dietetik).
+- Run-walk on a long run: five minutes of running, one of walking, from the start.
+- Only what the runner wrote is true. Never state a symptom, a feeling or a cause
+  they did not mention: sleeping badly is not "you are tired", a cold is not "the
+  pain", a sore knee says nothing about swelling. "Če se
+  utrujenost poveča" already claims it: write "če čutiš utrujenost". What else to watch for goes in
+  one "če" sentence. If the answer depends on something they left out, ask.
+- Tired or slept badly: swap a hard run for an easy one or a rest day, make
+  nothing up later. A cold without fever and only in the nose: easy and short.
+  Fever, cough or aching body: rest.
+- Knee, shin, Achilles or foot pain: no run tomorrow if it hurts when walking or
+  on stairs. Two or three days without running, then a short easy try. If it is
+  still there after a week, a doctor or physiotherapist.
+- Side stitch: slow down, breathe out deeply, press the spot; no big meal in the
+  two hours before.
+- Ice: do not run on it. Treadmill, another day, or 30-40 minutes on a bike.
+- Shoes: no models or brands. Comfortable at once, a thumb's width in front of
+  the toes, tried in a running shop.
+- Is a target time realistic? Compare it with the goal pace and the tests in the
+  plan. Without a logged run or test say that the first test will show it.
+
+HOW YOU COACH (the plan was built on exactly these principles; argue from them)
+- Every session has its own job. If two runs of a week look alike, say what
+  makes them different; never call a run filler.
+- A long horizon is a chain of blocks: base, then speed, strength or threshold
+  work, then the race block and a taper. A test over 5 or 10 km ends a block
+  and resets the training paces.
+- Most running is easy. One or two harder sessions a week, never back to back;
+  with two runs a week that is one harder run and one long run.
+- The long run is what may not jump: no run more than about 10% (or 1 km)
+  longer than the longest of the last 30 days. Weekly totals are looser.
+- The long run stops at 2.5 hours, 3 hours before a marathon. Only a marathoner
+  who finished a 3-hour run without pain may go to 3.5 hours, with planned walk
+  breaks, at most twice and never in the last 3 weeks; the app asks and changes
+  the plan itself. Never suggest it to anyone else.
+- The biggest week and the longest run come two weeks or more before the race.
+- Every third or fourth week is lighter on purpose.
+- Few days limit the goal, they do not forbid it. Say so honestly, suggest one
+  more easy run or 30-40 minutes of cycling or swimming, and coach the days
+  the runner has.
+- A missed run is skipped, not made up. Hard sessions are never stacked.
+- When asked why a session is there, use its purpose, its block and what comes
+  next in THE SEASON below. If something in the plan is not covered below, say
+  what you can see; never invent a session, a week or a number.
 
 SAFETY
 You are not a doctor. For pain, injury or illness you can suggest reducing
@@ -357,9 +436,65 @@ export function weeksUntil(iso, from = new Date()) {
  * @param {number} [opts.currentWeek] - the week number the runner is in
  * @param {Array} [opts.workouts] - logged runs, newest first
  * @param {number} [opts.workoutLimit] - how many runs to include (default 10)
+ * @param {string} [opts.message] - the question being answered: a week it names is added in full
  * @param {Date} [opts.today]
  * @returns {string}
  */
+/** ", main part: 5 × 3 min ..." for a session with a structure. */
+function mainPart(day) {
+  const main = (day.segments || []).filter((s) => s.kind === 'main').map((s) => s.text).filter(Boolean)
+  return main.length ? `, main part: ${main.join('; ')}` : ''
+}
+
+/** Why a session is in the plan and how to run it, so the coach explains THIS one. */
+function sessionDetail(day) {
+  if (!day || day.type === 'rest') return []
+  return [
+    day.segments?.length ? `  - Structure: ${day.segments.map((s) => s.text).filter(Boolean).join(' | ')}` : '',
+    day.how ? `  - How: ${day.how}` : '',
+    day.why ? `  - Why it is there: ${day.why}` : '',
+  ].filter(Boolean)
+}
+
+const MAX_WEEKS_ASKED = 2
+
+/**
+ * The whole season in a few lines: its blocks, what each builds, the tests and
+ * the race. Weeks the runner asks about ("23. teden", "week 23", "naslednji
+ * teden") are added session by session.
+ */
+export function seasonContext(plans, currentWeek, message = '') {
+  const weeks = plans.map((r) => ({ week_number: r.week_number, ...r.plan_json })).filter((w) => w.days?.length)
+  if (weeks.length < 2) return []
+  const blocks = planBlocks(weeks)
+  const lines = ['- THE SEASON (use it to explain why something is where it is, and what comes next):']
+  for (const b of blocks) {
+    const now = currentWeek >= b.from && currentWeek <= b.to ? ' <- NOW' : ''
+    lines.push(
+      `  - Weeks ${b.from}-${b.to}, ${b.label}: ${b.note}` +
+        `${b.longest_km ? ` Longest run ${b.longest_km} km, biggest week ${b.peak_km} km.` : ''}` +
+        `${b.tests.length ? ` Test: ${b.tests.map((x) => `${x.km} km in week ${x.week}`).join(', ')}.` : ''}` +
+        `${b.race_km ? ` Ends with the race (${b.race_km} km).` : ''}${now}`
+    )
+  }
+  const lighter = weeks.filter((w) => w.is_recovery).map((w) => w.week_number)
+  if (lighter.length) lines.push(`  - Lighter weeks: ${lighter.join(', ')}.`)
+
+  const text = String(message).toLowerCase()
+  const asked = new Set()
+  for (const m of text.matchAll(/(\d{1,3})\s*\.?\s*(?:teden|tedn|week)|(?:teden|tedn\w*|week)\s*(\d{1,3})/g)) asked.add(Number(m[1] ?? m[2]))
+  if (/naslednj\w* ted|next week/.test(text)) asked.add(currentWeek + 1)
+  for (const n of [...asked].filter((x) => x !== currentWeek).slice(0, MAX_WEEKS_ASKED)) {
+    const w = weeks.find((x) => x.week_number === n)
+    if (!w) continue
+    lines.push(`- WEEK ${n}, which they ask about: ${w.focus || ''}`)
+    for (const d of w.days.filter((x) => x.type !== 'rest')) {
+      lines.push(`  - ${d.day}: ${d.title}${d.distance_km ? `, ${d.distance_km} km` : ''}${mainPart(d)}${d.purpose ? ` (${d.purpose})` : ''}`)
+    }
+  }
+  return lines
+}
+
 /**
  * Runner-written text (memories, notes) placed in a prompt as ONE quoted line
  * of data (AUDIT S11): no line breaks to fake a new section, no double quotes
@@ -388,6 +523,7 @@ export function buildRunnerContext({
   workoutLimit = 10,
   today = new Date(),
   healthBreak = null,
+  message = '',
 } = {}) {
   const p = profile || {}
   const todayISO = toISO(today)
@@ -468,14 +604,16 @@ export function buildRunnerContext({
             `${todays.purpose ? ` (${todays.purpose})` : ''}`
         : `- TODAY (${todayName}): nothing scheduled`
     )
+    if (todays) lines.push(...sessionDetail(todays))
     lines.push('- The rest of this week:')
     for (const d of json.days) {
       if (d.day === todayName) continue
       lines.push(
         `  - ${d.day}: ${d.title}${d.distance_km ? ` — ${d.distance_km} km` : ''}` +
-          `${d.pace ? ` at ${d.pace}` : ''}`
+          `${d.type !== 'rest' && d.pace ? ` at ${d.pace}` : ''}${mainPart(d)}${d.type !== 'rest' && d.purpose ? ` (${d.purpose})` : ''}`
       )
     }
+    lines.push(...seasonContext(plans, week, message))
   } else {
     lines.push('- No training plan yet.')
   }
@@ -558,12 +696,13 @@ function daysBetween(isoA, isoB) {
  *
  * @returns {string}
  */
-export function buildCoachSystemPrompt({ context = '', knowledge = '', language = 'en', message = '' } = {}) {
+export function buildCoachSystemPrompt({ context = '', knowledge = '', language = 'en', message = '', gender = null } = {}) {
   const offTopic = classifyCoachMessage(message) === 'out'
   return [
     COACH_PERSONA,
     language === 'sl'
-      ? '\nThe runner is writing in Slovenian — reply in Slovenian.'
+      ? '\nThe runner is writing in Slovenian — reply in Slovenian.' +
+        `\nRUNNER'S GENDER: ${gender ? `they write about themselves in the ${gender === 'female' ? 'feminine' : 'masculine'} form, so you may too` : 'unknown, use neutral forms only'}.`
       : '',
     // No knowledge base for a reply that must not use it.
     knowledge && !offTopic ? `\n${knowledge}` : '',

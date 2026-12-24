@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChartLineUp, LockSimple, Sparkle, Target } from '@phosphor-icons/react'
+import { Check } from '@phosphor-icons/react'
 import { loadWeeklyReview } from '../core/plan'
 import { previousLocalWeekKey } from '../core/subscription'
 import { addDaysISO } from '../core/dates'
@@ -40,9 +40,8 @@ export default function WeeklyReview({ access, profile, plans, workouts, healthB
     // No upgrade to point to while payments are off.
     if (!access?.paymentsEnabled) return null
     return (
-      <section className="mt-3 rounded-card bg-surface/60 p-5 ring-1 ring-inset ring-surface-line animate-fade-up">
+      <section className="mt-8 border-t border-surface-line pt-5">
         <p className="flex items-center gap-2 text-sm font-semibold text-zinc-200">
-          <LockSimple size={16} className="text-zinc-500" />
           {R.title}
         </p>
         <p className="mt-1.5 max-w-[60ch] text-sm leading-relaxed text-zinc-400">{R.teaser}</p>
@@ -57,20 +56,17 @@ export default function WeeklyReview({ access, profile, plans, workouts, healthB
 
   const { stats, review } = state.data || {}
   return (
-    <section className="mt-3 rounded-card bg-surface/60 p-5 ring-1 ring-inset ring-surface-line animate-fade-up" aria-busy={state.status === 'loading'}>
+    <section className="mt-8 border-t border-surface-line pt-5" aria-busy={state.status === 'loading'}>
       <div className="flex items-baseline justify-between gap-3">
-        <p className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-          <ChartLineUp size={16} className="text-primary" />
-          {R.title}
-        </p>
-        <span className="font-mono text-xs text-zinc-500">
-          {dayMonth(weekStart)} – {dayMonth(addDaysISO(weekStart, 6))}
+        <h2 className="display text-2xl">{R.lastWeek}</h2>
+        <span className="text-sm text-zinc-400 tabular">
+          {dayMonth(weekStart)} - {dayMonth(addDaysISO(weekStart, 6))}
         </span>
       </div>
 
       {stats && (
-        <p className="mt-2 font-mono text-xs text-zinc-400">
-          {R.stats(stats.doneRuns, stats.plannedRuns, stats.doneKm, stats.plannedKm)}
+        <p className="mt-1.5 text-sm text-zinc-400 tabular">
+          {R.done(stats.doneRuns, stats.plannedRuns, stats.doneKm, stats.plannedKm)}
         </p>
       )}
 
@@ -78,23 +74,20 @@ export default function WeeklyReview({ access, profile, plans, workouts, healthB
         <p className="mt-3 animate-pulse-dot text-sm text-zinc-500">{R.writing}</p>
       ) : (
         <>
-          {review.summary && <p className="mt-3 text-sm leading-relaxed text-zinc-200">{review.summary}</p>}
+          {review.summary && <p className="mt-3 leading-relaxed text-zinc-200">{review.summary}</p>}
           {review.highlights.length > 0 && (
             <ul className="mt-3 space-y-1.5">
               {review.highlights.map((h) => (
-                <li key={h} className="flex items-start gap-2 text-sm leading-relaxed text-zinc-300">
-                  <Sparkle size={14} className="mt-1 shrink-0 text-amber-300" />
+                <li key={h} className="flex items-start gap-2.5 leading-relaxed text-zinc-300">
+                  <Check size={16} weight="bold" className="mt-1 shrink-0 text-primary" />
                   {h}
                 </li>
               ))}
             </ul>
           )}
           {review.focus && (
-            <p className="mt-3 flex items-start gap-2 rounded-xl bg-primary-faint p-3 text-sm leading-relaxed text-zinc-100">
-              <Target size={16} className="mt-0.5 shrink-0 text-primary" />
-              <span>
-                <span className="font-semibold text-primary-light">{R.focus}</span> {review.focus}
-              </span>
+            <p className="mt-3 leading-relaxed text-zinc-100">
+              <span className="font-semibold text-primary-light">{R.focus}</span> {review.focus}
             </p>
           )}
         </>

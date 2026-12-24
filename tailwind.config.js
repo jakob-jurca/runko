@@ -14,18 +14,24 @@ export default {
           light: '#FB923C',
           faint: 'rgba(249, 115, 22, 0.12)',
         },
-        // One neutral family (zinc), with a slightly lifted canvas so cards
-        // read as surfaces rather than holes.
-        canvas: '#0B0B0D',
+        // One neutral family, warmed towards the orange like asphalt at dusk.
+        // Overrides Tailwind's cold zinc, so every grey in the app follows.
+        zinc: {
+          50: '#FAF6F1', 100: '#F1EBE4', 200: '#DED6CD', 300: '#C3B9AE', 400: '#A1968A',
+          500: '#8C8176', 600: '#5F564E', 700: '#453E38', 800: '#2E2925', 900: '#1D1A17', 950: '#12100E',
+        },
+        canvas: '#12100E',
         surface: {
-          DEFAULT: '#141417',
-          raised: '#1B1B1F',
-          line: 'rgba(255, 255, 255, 0.07)',
+          DEFAULT: '#1B1815',
+          raised: '#26221E',
+          line: 'rgba(255, 236, 214, 0.09)',
         },
       },
       fontFamily: {
-        sans: ['"Geist Variable"', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['"Geist Mono Variable"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+        // One family in two widths: normal to read, condensed for titles and
+        // figures, like the numbers on a race bib (.display in index.css).
+        sans: ['Archivo', 'system-ui', '-apple-system', 'sans-serif'],
+        mono: ['Archivo', 'system-ui', 'sans-serif'],
       },
       borderRadius: {
         // Radius rule (AUDIT V3): buttons and chips full pill; inputs, inner panels and

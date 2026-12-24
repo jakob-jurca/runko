@@ -21,10 +21,14 @@ let handler: (req: Request) => Promise<Response> = () => Promise.reject(new Erro
 await import('../../supabase/functions/ai-proxy/index.ts')
 
 let upstreamCalls = 0
+let upstreamLimit = '' // Groq's text for a 429, when the test wants one
 const realFetch = globalThis.fetch
 globalThis.fetch = ((url: string | URL | Request, init?: RequestInit) => {
   if (String(url).includes('api.groq.com')) {
     upstreamCalls++
+    if (upstreamLimit) {
+      return Promise.resolve(new Response(JSON.stringify({ error: { message: upstreamLimit } }), { status: 429, headers: { 'retry-after': '864' } }))
+    }
     const body = { choices: [{ message: { content: '{"summary":"ok"}' } }] }
     return Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
   }
@@ -134,4 +138,20 @@ Deno.test('weekly review: the second claim for a week is refused (409)', async (
   const second = await call(body)
   assert(second.status === 409, `second ${second.status}`)
   assert(upstreamCalls === 1, 'review generated twice')
+})
+
+Deno.test("Groq's daily limit: a Slovenian 429 without the organisation, and nothing counted", async () => {
+  seed()
+  upstreamLimit = 'Rate limit reached for model `m` in organization `org_secret` on requests per day (RPD): Limit 100, Used 100. Please try again in 14m24s.'
+  try {
+    const res = await call(chat())
+    const text = await res.text()
+    assert(res.status === 429, `status ${res.status}`)
+    const { error } = JSON.parse(text)
+    assert(error.code === 'provider_daily' && error.retry_after === 864, text)
+    assert(/^Trener je za zdaj/.test(error.message) && !text.includes('org_secret'), text)
+    assert(!state.tables.ai_usage.some((r: any) => r.billable !== false), 'the failed call was counted')
+  } finally {
+    upstreamLimit = ''
+  }
 })

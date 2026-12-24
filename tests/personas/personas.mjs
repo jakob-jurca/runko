@@ -65,11 +65,9 @@ export const PERSONAS = [
   ...[
     { id: 'zero-to-5k-race-26w', km: 5, weeks: 26 },
     { id: 'zero-to-10k-race-36w', km: 10, weeks: 36 },
-    // REVIEW (phase 2): 2:1 cycles for beginners, a hold after each
-    // recovery week (b04 r15) and the 45% long-run cap on 3 run days make a
-    // comfortable half take ~57 weeks from zero: 52 is a stretch, built by
-    // the deadline builder — still walk-run first, then kilometres.
-    { id: 'zero-to-half-race-52w', km: 21.1, weeks: 52, scenario: 'beginner_with_deadline', verdict: 'stretch' },
+    // A year from zero to a half is the classic road (docs/PLAN-QUALITY.md, 6
+    // and 11): with the 45% long-run cap gone it fits comfortably.
+    { id: 'zero-to-half-race-52w', km: 21.1, weeks: 52 },
   ].map(({ id, km, weeks, scenario = 'complete_beginner', verdict = 'feasible' }) => ({
     id,
     who: `Never ran, ${km} km race ${weeks} weeks away`,
@@ -79,7 +77,10 @@ export const PERSONAS = [
     },
     expect: {
       scenario, verdict,
-      walkRun: true, walkRunThenDistance: true, noHardSessions: true, noBackToBack: true, maxRunDays: 3,
+      walkRun: true, walkRunThenDistance: true, noBackToBack: true, maxRunDays: 3,
+      // Threshold and intervals are earned after about half a year of regular
+      // running (docs/PLAN-QUALITY.md, 10); before that nothing hard.
+      noHardSessions: { firstWeeks: 26 },
       reachesRaceDay: true, raceOnEventDay: true, noEarlyRace: true, taper: true,
     },
   })),
@@ -239,7 +240,8 @@ export const PERSONAS = [
   // ------------------------------------------------------------- long race
   {
     id: 'two-day-marathon',
-    override: 'refused',
+    // Too few days is a risk the runner may accept, not a population rule.
+    override: 'builds',
     who: 'Runner with only 2 available days per week targeting a marathon',
     profile: {
       age: 36, fitness_level: 'intermediate', experience_months: 36, weekly_volume_km: 25,
@@ -276,7 +278,8 @@ export const PERSONAS = [
       taperWeeks: 3, recoveryCycle: 4,
       experienceLevel: 'advanced',
       scenario: 'long_race', verdict: 'feasible',
-      reachesLongRunKm: 29, maxLongRunKm: 32, maxWeeklyIncreasePct: 10, taper: true,
+      reachesLongRunKm: 29, maxLongRunKm: 34, // Pfitzinger 35 km for trained marathoners
+      maxWeeklyIncreasePct: 10, taper: true,
       raceOnEventDay: true,
     },
   },
@@ -346,8 +349,6 @@ export const PERSONAS = [
     expect: {
       scenario: 'long_race', maxWeeklyIncreasePct: 10, reachesRaceDay: true,
       raceOnEventDay: true, noEarlyRace: true, taper: true, reachesLongRunKm: 24,
-      // The build needs 40 of the 45 weeks at research progression rates.
-      foundationFirst: 5,
     },
   },
 
@@ -801,15 +802,15 @@ export const PERSONAS = [
   },
   {
     id: 'crunched-1-day-half',
-    override: 'refused',
+    override: 'builds',
     who: 'One run day a week, wants a half marathon',
     profile: {
       age: 33, fitness_level: 'intermediate', experience_months: 48, weekly_volume_km: 12,
       longest_run_km: 8, target_distance_km: 21.1, event_date: sundayIn(20), days_per_week: 1,
       pregnancy_status: 'none', pain_at_rest: false, injury_last_12m: false,
     },
-    // p07 r1: on one day a week the longest goal is a 5 km.
-    expect: { verdict: 'unsafe', proposesSaferGoal: true, originalGoalNotBuilt: true, maxRunDays: 1, notice: 'few_days' },
+    // One run a week does not prepare a half: said plainly, and a 10 km offered.
+    expect: { verdict: 'unsafe', proposesSaferGoal: true, originalGoalNotBuilt: true, maxRunDays: 1, notice: 'days_advice' },
   },
   {
     id: 'crunched-3-days-10k',

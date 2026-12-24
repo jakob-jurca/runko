@@ -78,6 +78,7 @@ export function currentWeekNumber(plans, now = new Date()) {
 const WEEKDAYS_SL = ['pon.', 'tor.', 'sre.', 'čet.', 'pet.', 'sob.', 'ned.']
 const MONTHS_SL_SHORT = ['jan.', 'feb.', 'mar.', 'apr.', 'maj', 'jun.', 'jul.', 'avg.', 'sep.', 'okt.', 'nov.', 'dec.']
 const MONTHS_SL = ['januar', 'februar', 'marec', 'april', 'maj', 'junij', 'julij', 'avgust', 'september', 'oktober', 'november', 'december']
+const WEEKDAYS_LONG_SL = ['Ponedeljek', 'Torek', 'Sreda', 'Četrtek', 'Petek', 'Sobota', 'Nedelja']
 const EN_DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
 
 const parts = (iso) => {
@@ -103,6 +104,15 @@ export function dayMonthShortSl(iso) {
 export function weekdayDateSl(iso) {
   return `${weekdayShortSl(iso)}, ${dayMonthShortSl(iso)}`
 }
+
+/** "Sreda, 23. december" */
+export function fullDateSl(iso) {
+  const { m, d, weekday } = parts(iso)
+  return `${WEEKDAYS_LONG_SL[weekday]}, ${d}. ${MONTHS_SL[m - 1]}`
+}
+
+/** "sreda" for an ISO date. */
+export const weekdayLongSl = (iso) => WEEKDAYS_LONG_SL[parts(iso).weekday].toLowerCase()
 
 /** "14. julij" */
 export function dayMonthLongSl(iso) {

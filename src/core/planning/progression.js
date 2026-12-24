@@ -16,7 +16,14 @@ import {
 } from './rules.js'
 
 /** Weeks of walk-run before a complete beginner runs 20 minutes non-stop. */
-export const WALK_RUN_WEEKS = { standard: 8, gentle: 10 }
+export const WALK_RUN_WEEKS = { standard: 8, gentle: 10, heavy: 17, heavier: 21 }
+
+/**
+ * Which walk-run ladder a new runner climbs. The walking weeks in front of it
+ * (limits.js, p05 r8-9) are only there for BMI 30 and over: three or six.
+ */
+export const beginnerLadderName = ({ walkBaseWeeks = 0, gentle = false } = {}) =>
+  walkBaseWeeks >= 6 ? 'heavier' : walkBaseWeeks > 0 ? 'heavy' : gentle ? 'gentle' : 'standard'
 
 /**
  * Where a complete beginner stands once the walk-run ladder is done: three
@@ -35,12 +42,10 @@ const HORIZON = 156 // three years; beyond this, "not in one block" is the answe
  *
  * @param {object} opts
  * @param {object} [opts.limits] - resolved limit values (limits.js); defaults otherwise
- * @param {boolean} [opts.goalDriven] - a long race: the long-run share may exceed the 36% guidance
  * @returns {number} Infinity when it takes longer than the horizon
  */
 export function weeksToReach({
-  startWeekly, startLong, needWeekly, needLong, runDays = 4, limits = DEFAULT_LOAD,
-  goalDriven = false, firstMarathon = false,
+  startWeekly, startLong, needWeekly, needLong, runDays = 4, limits = DEFAULT_LOAD, distanceKm = 0,
 }) {
   const L = { ...DEFAULT_LOAD, ...limits }
   let weekly = Math.max(0, startWeekly || 0)
@@ -60,8 +65,7 @@ export function weeksToReach({
         : nextWeeklyLoad(lastProgressive, 'distance', L)
     afterRecovery = false
     lastProgressive = volume
-    const share = longShareFor(runDays, { weeklyKm: volume, goalDriven, firstMarathon })
-    const long = Math.min(nextLongRun(Math.max(longest, 1)), volume * share)
+    const long = Math.min(nextLongRun(Math.max(longest, 1)), volume * longShareFor(runDays, distanceKm))
     longest = Math.max(longest, long)
     if (volume >= needWeekly && longest >= needLong) return week
   }
@@ -79,11 +83,10 @@ export function weeksToReach({
  * @param {boolean} [opts.walkBreaks] - a beginner event where walking is allowed
  * @param {boolean} [opts.gentle] - older / walking-only beginners
  * @param {object} [opts.limits] - resolved limit values (limits.js)
- * @param {boolean} [opts.firstMarathon]
  * @param {boolean} [opts.completion] - no target time: run-walk counts for a half marathon too
  */
 export function weeksNeeded({
-  assessment, distanceKm, runDays, walkBreaks = false, gentle = false, limits = DEFAULT_LOAD, firstMarathon = false,
+  assessment, distanceKm, runDays, walkBreaks = false, gentle = false, limits = DEFAULT_LOAD,
   completion = false,
 }) {
   const L = { ...DEFAULT_LOAD, ...limits }
@@ -100,15 +103,18 @@ export function weeksNeeded({
   // (a marathon's 3 hours do not apply to a 10 km alternative).
   const maxMin = Math.min(L.longRunMaxMin ?? Infinity, longRunMaxMinutes(distanceKm))
   const durationCap = longRunDurationCapKm(maxMin, assessment.easy_pace_min_per_km)
+  // Few run days cannot hold the usual weekly kilometres and do not need to:
+  // two runs prepare a half with the long run and one more session.
+  const weekFor = (weekly, long) => (runDays <= 2 ? Math.min(weekly, long * (runDays <= 1 ? 1 : 1.55)) : weekly)
   const minReq = walkable
-    ? { weekly: Math.min(req.weeklyMin, distanceKm * 0.8), long: distanceKm * WALK_BREAK_LONG_SHARE }
-    : { weekly: req.weeklyMin, long: Math.min(req.longMin, durationCap) }
-  const comfReq = { weekly: req.weeklyComf, long: Math.min(req.longComf, durationCap) }
+    ? { weekly: weekFor(Math.min(req.weeklyMin, distanceKm * 0.8), distanceKm * WALK_BREAK_LONG_SHARE), long: distanceKm * WALK_BREAK_LONG_SHARE }
+    : { weekly: weekFor(req.weeklyMin, req.longMin), long: Math.min(req.longMin, durationCap) }
+  const comfReq = { weekly: weekFor(req.weeklyComf, req.longComf), long: Math.min(req.longComf, durationCap) }
 
   // Someone who does not run yet climbs the walk-run ladder first.
   const fromZero = assessment.band === 'none'
   const walkBase = fromZero ? L.walkBaseWeeks ?? 0 : 0
-  const ladder = fromZero ? WALK_RUN_WEEKS[gentle ? 'gentle' : 'standard'] + walkBase : 0
+  const ladder = fromZero ? WALK_RUN_WEEKS[beginnerLadderName({ walkBaseWeeks: walkBase, gentle })] + walkBase : 0
   const start = fromZero
     ? AFTER_WALK_RUN
     : {
@@ -119,8 +125,7 @@ export function weeksNeeded({
   const build = (need) =>
     weeksToReach({
       startWeekly: start.weeklyKm, startLong: start.longKm,
-      needWeekly: need.weekly, needLong: need.long, runDays, limits: L,
-      goalDriven: distanceKm > 10, firstMarathon,
+      needWeekly: need.weekly, needLong: need.long, runDays, limits: L, distanceKm,
     })
 
   let min = ladder + build(minReq) + taper

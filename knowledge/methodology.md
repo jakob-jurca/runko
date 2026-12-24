@@ -22,7 +22,7 @@ priority: high
 - Sub-elite runners doing ~80% Zone 1 improved 10.4 km cross-country times more than those doing ~65% Zone 1 at equal total load. [Esteve-Lanao 2007]
 - A 9-week polarized block (≈80/0/20) improved VO2max and time to exhaustion more than threshold-heavy, HIIT-only, or high-volume-only programmes in trained athletes. [Stöggl & Sperlich 2014]
 - Pyramidal (Z1 > Z2 > Z3) is also well supported, especially for marathoners (lots of M/T work). Both share the core rule: most running is easy. [Seiler 2010]
-- Apply as: count by SESSIONS. Of 5 runs/week -> 1-2 quality sessions max, rest E. Of 3-4 runs/week -> 1 quality session (beginners 0).
+- Apply as: count by SESSIONS. 2-3 runs/week -> 1 quality run plus the long run. 4 runs -> 1 in base, 2 when speed is built. 5+ runs -> 2; the long run is the third key session. From 60 and under 18: 1. New runners: strides and gentle speed play first, real quality after months of regular running.
 - By time, ~80-90% of weekly minutes in Zone 1 (warm-ups and recoveries count as Zone 1).
 - Most common amateur error: easy days too fast (Zone 2 "grey zone"), leading to hard days too slow. Fix easy pace first.
 
@@ -41,7 +41,7 @@ priority: high
 - Evidence: a 13-week 10%-progression programme did NOT reduce injuries vs an 8-week faster programme in novices (20.8% vs 20.3% injured). [Buist 2008] Novices increasing weekly distance > 30% over 2 weeks had more distance-related injuries (patellofemoral pain, ITBS, etc.) than those < 10%. [Nielsen 2014]
 - Newer evidence: single RUN distance matters more than weekly ratio. In 5,205 runners over 18 months, a single session > 10% longer than the longest run of the previous 30 days raised overuse-injury rate (dose-dependent: 10-30% spike, 30-100%, > 100% spike highest). Weekly ratio and ACWR did not show this. [Frandsen 2025]
 - Apply as:
-  1. Weekly volume: +5-10% per week for most runners (the age steps above); low-volume runners (< 20 km/week) may add up to ~2-3 km/week even if that is > 10%.
+  1. Weekly volume: about +10% per week as a habit (less with age), measured against the biggest of the last 4 weeks; low-volume runners may add 2-4 km. It is a guide, not the safety rule.
   2. Single run: never > 10% longer than the longest run in the last 30 days.
   3. A down week at ~75% of the last loading week every 4th week (every 3rd for beginners and from 50; ~70% from 60); a hold week follows it.
   4. Returning after a break or injury: restart below previous volume, rebuild; do not jump back.
@@ -85,8 +85,8 @@ Taper evidence: reduce volume 41-60% over ~2 weeks, keep intensity and frequency
 1. Start from current weekly volume (average last 4 weeks), never from goal volume.
 2. Long run: capped primarily by DURATION — ≤ 150 min (2.5 h) for most runners, up to 180 min (3 h) in marathon-and-longer plans. Time on feet, not distance, is what loads tendons and bones, so a slower runner reaches the cap at fewer kilometres, and reaching the cap counts as marathon-ready. Below ~50 km/week the long run is capped at a share of the week: 60% on 2 run days, 45% on 3 run days, 45% on 4+ days under 40 km (36% from 40 km). Above ~50 km/week, ~36% of weekly volume is a guide for the long run's size, not a hard cap: marathon builds may exceed it where the long run needs to reach its peak, but never the duration cap.
 3. Recovery/down week every 3rd-4th week at 70-80% volume.
-4. Quality sessions: 0 for beginners in first 8 weeks (strides only), 1 for 3-4 runs/week, 2 for 5-7 runs/week.
-5. Hard/easy alternation. No quality session the day before or after the long run for amateurs.
+4. Quality sessions: see section 2. A plan never repeats the same session without a reason: each one has its own purpose and its own progression.
+5. Hard/easy alternation: at least one easy or rest day between hard sessions (2 days from 60). Weekend-only runners alternate which of the two days is the hard one.
 6. Minimum plan lengths (from reasonable base): 5K 6-8 wk, 10K 8-10 wk, half 10-14 wk, marathon 16-20 wk (≥ 30-40 km/week base before starting a marathon plan).
 7. Missed sessions: skip, do not stack. Missed ≥ 1 week due to illness/injury -> rebuild at reduced volume (see faq.md).
 8. Strength training 2x/week (20-30 min, lower body + core) supports injury prevention and economy; keep heavy lifting away from the day before quality sessions.

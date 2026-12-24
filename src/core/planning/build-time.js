@@ -14,6 +14,10 @@ import { DAYS } from '../periodization.js'
 import { heartRateFor } from '../heart-rate.js'
 import { SAFE, WALKING_PLAN } from './rules.js'
 import { pickRunDays } from './days.js'
+import { SESSION_TEXT } from '../session-text.js'
+
+/** Give a session its kind and the library's words for it. */
+const named = (day, kind) => ({ ...day, kind, ...SESSION_TEXT[kind] })
 
 const WARMUP_MIN = 5
 const COOLDOWN_MIN = 5
@@ -47,6 +51,54 @@ export const LADDERS = {
     { repeats: 4, run: 240, walk: 90 },
     { repeats: 3, run: 360, walk: 90 },
     { repeats: 2, run: 600, walk: 60 },
+    { continuous: 20 },
+  ],
+  // BMI 30-34.9 (p05 section 5, r10-14): 30-second bouts, about 15 minutes of
+  // running in the whole first week, every step from the third on done for two
+  // weeks, and never more than two minutes added to a bout until the last few.
+  // Bertelsen 2018 (RCT, BMI 30-35): 3 km in week one instead of 6, 10.5% vs
+  // 26.8% injured. Nielsen 2013: BMI over 30 means more injuries in beginners.
+  heavy: [
+    { repeats: 10, run: 30, walk: 90 },
+    { repeats: 9, run: 45, walk: 90 },
+    { repeats: 8, run: 60, walk: 90 },
+    { repeats: 8, run: 60, walk: 90 },
+    { repeats: 7, run: 90, walk: 90 },
+    { repeats: 7, run: 90, walk: 90 },
+    { repeats: 6, run: 120, walk: 90 },
+    { repeats: 6, run: 120, walk: 90 },
+    { repeats: 5, run: 180, walk: 90 },
+    { repeats: 5, run: 180, walk: 90 },
+    { repeats: 4, run: 240, walk: 90 },
+    { repeats: 4, run: 240, walk: 90 },
+    { repeats: 3, run: 360, walk: 90 },
+    { repeats: 3, run: 360, walk: 90 },
+    { repeats: 2, run: 570, walk: 90 },
+    { repeats: 2, run: 570, walk: 90 },
+    { continuous: 20 },
+  ],
+  // BMI 35-39.9: 15-second bouts first (Galloway 2016), then the same road.
+  heavier: [
+    { repeats: 17, run: 15, walk: 45 },
+    { repeats: 17, run: 20, walk: 40 },
+    { repeats: 12, run: 30, walk: 60 },
+    { repeats: 12, run: 30, walk: 60 },
+    { repeats: 9, run: 45, walk: 75 },
+    { repeats: 9, run: 45, walk: 75 },
+    { repeats: 8, run: 60, walk: 75 },
+    { repeats: 8, run: 60, walk: 75 },
+    { repeats: 7, run: 90, walk: 90 },
+    { repeats: 7, run: 90, walk: 90 },
+    { repeats: 6, run: 120, walk: 90 },
+    { repeats: 6, run: 120, walk: 90 },
+    { repeats: 5, run: 180, walk: 90 },
+    { repeats: 5, run: 180, walk: 90 },
+    { repeats: 4, run: 240, walk: 90 },
+    { repeats: 4, run: 240, walk: 90 },
+    { repeats: 3, run: 360, walk: 90 },
+    { repeats: 3, run: 360, walk: 90 },
+    { repeats: 2, run: 570, walk: 90 },
+    { repeats: 2, run: 570, walk: 90 },
     { continuous: 20 },
   ],
   // Goom 2019 postpartum table (p03 section 2.8), three sessions a week:
@@ -158,7 +210,7 @@ function sessionDay({ day, rung, kind = 'easy', age, runPace, title }) {
 function walkDay(day, minutes, age) {
   const hr = heartRateFor(age, { paceKey: 'easy' })
   return {
-    day, type: 'walk', title: 'Hitra hoja', time_based: true, intensity: 'easy', pace_key: 'easy',
+    day, type: 'walk', kind: 'walk', ...SESSION_TEXT.walk, time_based: true, intensity: 'easy', pace_key: 'easy',
     pace: 'hitra hoja, še lahko govoriš (RPE 3–4)', pace_range: null,
     distance_km: Math.round((minutes / WALK_PACE) * 10) / 10, hard_km: 0, duration_min: minutes,
     duration_range: null, hr,
@@ -248,13 +300,17 @@ function buildTimeCore({
   let lastRung = steps[0] // what a normal session looked like last week
   let continuousWeeks = 0
   let reachedTarget = false
+  const rehearsals = [] // weeks with a race rehearsal
 
   for (let i = 0; i < totalWeeks; i++) {
     const isRaceWeek = Boolean(race) && i === totalWeeks - 1
-    const onLadder = i < steps.length && !steps[i].continuous
+    // The week before the event nothing is new and nothing is the longest.
+    const easeIn = Boolean(race) && i === totalWeeks - 2 && i > 0
+    const onLadder = i < steps.length && (!steps[i].continuous || easeIn)
     let days
     let phase
     let isRecovery = false
+    let rehearsing = false
 
     if (isRaceWeek) {
       // Race week: at most two short easy sessions, well clear of the event.
@@ -268,19 +324,32 @@ function buildTimeCore({
         .slice(-2)
       days = DAYS.map((day) => {
         if (day === raceDay) return raceDayFor(day, race, runPace, age)
-        if (keep.includes(day)) return sessionDay({ day, rung: short, age, runPace })
+        if (keep.includes(day)) return named(sessionDay({ day, rung: short, age, runPace }), short.continuous ? 'time_short' : 'walk_run_repeat')
         return rest(day)
       })
     } else if (onLadder) {
       // On the walk-run ladder: time stays put, the running share climbs.
       phase = ladderPhase
-      lastRung = steps[i]
-      days = DAYS.map((day) => (runDays.includes(day) ? sessionDay({ day, rung: lastRung, age, runPace }) : rest(day)))
+      const prior = lastRung
+      lastRung = easeIn ? steps[i - 1] : steps[i]
+      const fewer = (rung) => (rung.repeats > 2 ? { ...rung, repeats: Math.max(2, Math.round(rung.repeats * 0.75)) } : { ...rung, run: Math.round((rung.run * 0.75) / 60) * 60 })
+      const again = i > 0 && prior.run === lastRung.run && prior.walk === lastRung.walk
+      // Three sessions, three jobs: learn the new step, repeat the one you
+      // already know, then do the new step again, this time with confidence.
+      // A step done for a second week: the one in the middle is simply shorter.
+      const known = i === 0 ? fewer(lastRung) : again ? (lastRung.repeats > 2 ? { ...lastRung, repeats: lastRung.repeats - 1 } : { ...lastRung, run: Math.round((lastRung.run * 0.75) / 60) * 60 }) : steps[i - 1]
+      days = DAYS.map((day) => {
+        const n = runDays.indexOf(day)
+        if (n === -1) return rest(day)
+        const last = n === runDays.length - 1
+        const role = last ? 'confirm' : n % 2 === 1 || runDays.length === 2 ? 'repeat' : 'learn'
+        return named(sessionDay({ day, rung: role === 'repeat' ? known : easeIn && last ? fewer(lastRung) : lastRung, age, runPace }), `walk_run_${role}`)
+      })
     } else {
       phase = 'base'
       const sessions = runDays.length
       continuousWeeks++
-      isRecovery = continuousWeeks > 1 && continuousWeeks % SAFE.recoveryEvery === 0
+      isRecovery = continuousWeeks > 1 && (easeIn || (continuousWeeks % SAFE.recoveryEvery === 0 && !(race && i === totalWeeks - 3)))
       let easy = easyMin
       let long = longMin
       if (continuousWeeks === 1) {
@@ -297,7 +366,9 @@ function buildTimeCore({
           Math.max(lastTotal + SAFE.weeklyFloorMin, Math.floor(lastTotal * (1 + SAFE.weeklyIncrease)))
         )
         const overhead = sessions * (WARMUP_MIN + COOLDOWN_MIN)
-        let budget = allowed - overhead - (longMin + easyMin * (sessions - 1))
+        // The short session midweek leaves its five minutes to the others.
+        const spare = sessions > 2 ? 5 : 0
+        let budget = allowed - overhead - (longMin + easyMin * (sessions - 1)) + spare
         // No single session grows by more than 5 minutes in a week: the
         // weekly total can hide a big jump in one run (beginners.md).
         const longGrow = Math.max(0, Math.min(budget, targetLongMin - longMin, SESSION_STEP_MIN))
@@ -312,17 +383,32 @@ function buildTimeCore({
       }
       if (longMin >= targetLongMin && easyMin >= Math.min(targetEasyMin, targetLongMin)) reachedTarget = true
       lastRung = { continuous: easy }
+      // A race still run in minutes will hold some walking, so it is practised: the
+      // same running time in parts of five to seven minutes, up to twice in the
+      // last weeks. The other sessions give up the minutes the walking adds.
+      const left = totalWeeks - i
+      const parts = [7, 6, 5].map((min) => ({ min, repeats: Math.floor(long / min) }))
+        .reduce((a, b) => (b.min * b.repeats > a.min * a.repeats ? b : a))
+      rehearsing = Boolean(race) && sessions > 1 && !isRecovery && continuousWeeks > 1 && long >= 24 &&
+        left >= 3 && left <= 5 && rehearsals.length < 2 && !rehearsals.includes(i - 1)
+      if (rehearsing) {
+        rehearsals.push(i)
+        easy -= Math.ceil((parts.repeats - 1) / (sessions - 1))
+      }
       days = DAYS.map((day) => {
         if (!runDays.includes(day)) return rest(day)
         const isLong = day === longDay && sessions > 1
-        return sessionDay({
-          day, rung: { continuous: isLong ? long : easy }, kind: isLong ? 'long' : 'easy', age, runPace,
-        })
+        if (isLong && rehearsing) return named(sessionDay({ day, rung: { repeats: parts.repeats, run: parts.min * 60, walk: 60 }, age, runPace }), 'time_rehearsal')
+        const short = !isLong && sessions > 2 && runDays.indexOf(day) % 2 === 1 && easy >= 16
+        return named(sessionDay({
+          day, rung: { continuous: isLong ? Math.max(long, easy) : short ? easy - 5 : easy - (sessions > 2 && long <= easy ? 2 : 0) }, kind: isLong ? 'long' : 'easy', age, runPace,
+        }), isLong ? (continuousWeeks === 1 ? 'time_milestone' : 'time_long') : short ? 'time_short' : 'time_easy')
       })
     }
 
     const total = weekMinutes(days)
-    if (!isRaceWeek && !isRecovery) lastTotal = total
+    // The walk breaks of a rehearsal are no base for next week's running.
+    if (!isRaceWeek && !isRecovery) lastTotal = total - (rehearsing ? days.reduce((s, d) => s + Math.max(0, (d.walk_run?.repeats ?? 1) - 1), 0) : 0)
     weeks.push({
       week_number: i + 1,
       phase,
@@ -344,7 +430,10 @@ function raceDayFor(day, race, runPace, age) {
   return {
     day,
     type: 'race',
-    title: 'Dan tekme',
+    kind: 'race', ...SESSION_TEXT.race,
+    how: race.walkBreaks
+      ? 'Od prvega kilometra izmenjuj tek in hojo ter ostani v pogovornem tempu. Cilj je ciljna črta, ne čas.'
+      : SESSION_TEXT.race.how,
     time_based: true,
     intensity: 'easy',
     pace_key: 'easy',

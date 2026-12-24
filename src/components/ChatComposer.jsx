@@ -72,7 +72,7 @@ function ChatComposer({ onSend, busy, closed }) {
       <button
         type="submit"
         disabled={!text.trim() || busy || closed}
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-white transition hover:bg-primary-dark active:scale-95 disabled:bg-surface-raised disabled:text-zinc-600"
+        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-primary text-canvas transition hover:bg-primary-light active:scale-95 disabled:bg-surface-raised disabled:text-zinc-600"
         aria-label={t.chat.send}
       >
         <PaperPlaneRight size={20} weight="fill" />

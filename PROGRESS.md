@@ -1,4 +1,43 @@
-# Audit implementation (AUDIT.md, 61 findings) — RESUME HERE
+# Runko 10/10 (branch runko-10) — RESUME HERE
+
+Three phases, from the owner's request of 2026-12-23. Web only; never edit mobile/ code.
+Merging runko-10 into main and deploying the changed functions was approved on 2026-12-23 (after the preview was tested).
+Rollback target for main: 5a6f864 (and ai-proxy from that commit).
+
+## Phase 0: ship the audit work — DONE and live (2026-12-23)
+- main 5a6f864 is on runko-omega.vercel.app. Functions deployed: ai-proxy, entitlement, billing, delete-account,
+  stripe-webhook, trial-reminder. rls-live 77/77. PAYMENTS_ENABLED not set, migration_v10_cutover.sql not run.
+
+## Preview
+- https://runko-git-runko-10-jakob-42e4.vercel.app (always the latest runko-10 commit; the only preview origin the
+  functions accept). Asks for a Vercel login once. Reset e-mails open the live site until the owner adds this
+  address to Supabase -> Authentication -> URL Configuration -> Redirect URLs.
+
+## Phase 1: expert plans — DONE on the branch
+- Engine: src/core/planning/season.js; workouts: sessions.js; words: session-text.js, plan-words.js; weekly changes: adapt.js.
+- Expectations docs/PLAN-QUALITY.md, tests/quality.test.mjs; scores docs/PLAN-REVIEW.md; rules DECISIONS.md P1-P4.
+- Read plans: `node tests/quality/print.mjs <id-part> [--full]`.
+
+- Third independent review 2026-12-23: median 7.5, 4 to 8.5; fixes after it were not scored again (docs/PLAN-REVIEW.md).
+- Owner's rulings on 3.5 h, race proximity, heavy beginners, short plans: DECISIONS P8. Coach model and prompt: P9.
+- docs/COACH-REVIEW.md is ready to send to a human coach. After an engine change: `node tests/quality/coach-review.mjs`.
+- Open for the owner: human coach, Groq limits before launch, reset e-mail redirect URL, legal texts.
+
+## Before the merge (2026-12-24)
+- Coach: neutral Slovenian, no emoji, no invented symptoms (coach-words.js, coach-prompt.js); clear message at the Groq
+  limit, plans built without AI; fourth plan review; card offering a new plan to people with an old one. All in DECISIONS P10.
+- Production uses the same Groq key as the project: 100 requests a day, 8000 tokens a minute per model. The owner must raise it.
+
+## Phase 2: redesign — DONE on the branch
+- Design system: DECISIONS.md P5. Shared pieces: components/Ridge.jsx (session and season profile),
+  core/session-shape.js, core/journey.js (stages, milestones), WorkoutCard.jsx (SessionBody + day row),
+  AuthShell.jsx, EffortScale.jsx; classes .display .option .chip .link in index.css.
+- Every screen viewed at 390 px, main ones at 1280 px, in headless Chrome against a FAKE backend (the real
+  one is paused). Checked with the real
+  backend since: plan build with AI text, today, done, chat, history. Not checked: typing a password, reset e-mail.
+- Tests: tests/journey.test.mjs (new), visual/ui-states describe the new design.
+
+# Audit implementation (AUDIT.md, 61 findings), finished
 
 Resume with "Resume from PROGRESS.md": this section is enough on its own.
 

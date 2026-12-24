@@ -24,6 +24,8 @@
 import { addDaysISO } from './dates.js'
 import { returnStartFactor } from './planning/returning.js'
 import { enrichDays, formatPace, roundKm } from './periodization.js'
+import { withdrawExtension } from './planning/long-extension.js'
+import { SESSION_TEXT, RETURN_WHY } from './session-text.js'
 
 export const BREAK_KINDS = ['injury', 'illness', 'other']
 export const MIN_BREAK_DAYS = 1
@@ -98,6 +100,11 @@ function easyDay(day, km, paces, age) {
     intensity: 'easy',
     segments: [],
     is_segmented: false,
+    kind: 'easy',
+    step: 0,
+    purpose: SESSION_TEXT.easy.purpose,
+    how: SESSION_TEXT.easy.how,
+    why: RETURN_WHY,
     health_break: 'return',
   }
   if (!easyMin) return base
@@ -129,7 +136,7 @@ export function applyHealthBreak({ weeks, kind, days, startDate, age = null }) {
     const dayList = original.days || []
     let touched = false
 
-    const newDays = dayList.map((d, i) => {
+    let newDays = dayList.map((d, i) => {
       const date = addDaysISO(week.start, DAY_NAMES.indexOf(d.day) >= 0 ? DAY_NAMES.indexOf(d.day) : i)
       if (date < window.startDate || date > window.returnUntil) return d
 
@@ -156,6 +163,18 @@ export function applyHealthBreak({ weeks, kind, days, startDate, age = null }) {
       return easyDay(d, km, original.paces, age)
     })
 
+    // Past the break the long runs stop at three hours again (planning/long-extension.js).
+    if (week.start > window.startDate) {
+      const calmer = withdrawExtension({ ...original, days: newDays }, age)
+      if (calmer) {
+        newDays = calmer.days
+        touched = true
+        if (week.start > window.returnUntil) {
+          changed.push({ week_number: week.week_number, plan_json: calmer })
+          continue
+        }
+      }
+    }
     if (!touched) continue
     changed.push({
       week_number: week.week_number,

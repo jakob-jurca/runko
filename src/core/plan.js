@@ -7,8 +7,8 @@
  *      follow-up questions if something critical is missing, build with the
  *      scenario's own rules, explain. Pure code, no AI.
  *   2. core/ai.js describePlanSkeleton() writes the words for it — ONE call.
- *   3. The AI's output is validated against the plan; any distance or pace
- *      it tried to change is discarded in favour of the calculated value.
+ *   3. Only text is taken from the answer: an intro and a note per block. The
+ *      words of every session come from the workout library (session-text.js).
  *
  * That ordering is the whole point: an unsafe goal is never squeezed into a
  * plan, and why a plan looks the way it does is stored with it
@@ -27,6 +27,9 @@ import { runPlanningPipeline } from './planning/index.js'
 import { withNotices } from './planning/explain.js'
 import { enforceWeekRules, isAdaptable } from './planning/guard.js'
 import { moveSession, moveTargets } from './planning/move.js'
+import { answerExtension } from './planning/long-extension.js'
+import { easeWeek, repaceWeeks, withHeartRates } from './planning/adapt.js'
+import { cleanText } from './plan-words.js'
 import { t } from './strings.js'
 import {
   enrichDays,
@@ -39,6 +42,7 @@ import {
   todayISO,
   getPlans,
   savePlan,
+  savePlanWeeks,
   weekStartISO,
   saveTrainingBreak,
   markBreakUndone,
@@ -115,6 +119,13 @@ async function reservePlanBuild() {
 export function hydratePlanJson(planJson, profile = {}) {
   const days = planJson?.days
   if (!Array.isArray(days) || days.length === 0) return planJson
+
+  // Weeks from the workout library are stored complete; only heart rates can
+  // be missing, when the age was added after the plan.
+  if (days.some((d) => d.kind)) {
+    const complete = days.map((d) => withHeartRates(d, { paces: planJson.paces, age: profile.age }))
+    return complete.some((d, i) => d !== days[i]) ? { ...planJson, days: complete } : planJson
+  }
 
   // Time-based days (walk-run, minutes) are stored complete; recomputing them
   // from a pace would turn "20 min" into kilometres.
@@ -398,6 +409,18 @@ export async function createInitialPlan(profile, intake = null, answers = {}) {
  * a week would strip the phase and the dashboard would lose its banner.
  */
 function mergeAdapted(original = {}, adapted = {}, profile = {}) {
+  // A week from the workout library: the coach's choices, rebuilt by code.
+  if ((original.days || []).some((d) => d.kind)) {
+    const { days, changed } = easeWeek(original, adapted.days, { age: profile.age })
+    return {
+      ...original,
+      days,
+      focus: (changed && cleanText(adapted.focus, 160)) || original.focus,
+      target_volume_km: Math.round(days.reduce((sum, d) => sum + (Number(d.distance_km) || 0), 0)),
+      adapted: true,
+      eased: changed,
+    }
+  }
   // The scenario's rules still hold: no hard sessions where the plan allows
   // none, no runs on rest days, never more than the week the progression
   // allowed (core/planning/guard.js).
@@ -435,6 +458,36 @@ function mergeAdapted(original = {}, adapted = {}, profile = {}) {
     unit: original.unit,
     adapted: true,
   }
+}
+
+/**
+ * A logged test (or race) sets the paces for the rest of the plan. Pure code.
+ * From next week on: the days around the test are meant to be easy anyway.
+ *
+ * @returns {Promise<{vdot: number, before: number, faster: boolean}|null>}
+ */
+export async function applyTestResult(profile, plans, workout) {
+  // Run gently, it says nothing about the runner's limits.
+  if (Number(workout.effort) < 4) return null
+  const result = repaceWeeks(plans || [], {
+    fromWeek: currentWeekNumber(plans || []) + 1,
+    distanceKm: Number(workout.distance), minutes: Number(workout.duration), age: profile.age,
+  })
+  if (!result) return null
+  await savePlanWeeks(profile.id, result.changed)
+  return { vdot: result.vdot, before: result.before, faster: result.vdot > result.before }
+}
+
+/**
+ * The runner's answer after a three-hour run (planning/long-extension.js).
+ * Works on the stored weeks; returns every plan row with the changed ones in place.
+ */
+export async function answerLongRunOffer(profile, { weeks, painFree }) {
+  const rows = await getPlans(profile.id, { fresh: true })
+  const changed = answerExtension(rows, { weeks, painFree, age: profile.age })
+  if (changed.length) await savePlanWeeks(profile.id, changed)
+  const byWeek = new Map(changed.map((c) => [c.week_number, c.plan_json]))
+  return hydratePlans(rows.map((r) => (byWeek.has(r.week_number) ? { ...r, plan_json: byWeek.get(r.week_number) } : r)), profile)
 }
 
 const isHabitGoal = (plans) => plans?.[0]?.plan_json?.goal_plan?.main === 'navada'

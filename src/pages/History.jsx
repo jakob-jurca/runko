@@ -9,6 +9,7 @@ import { formatPace } from '../core/coach-prompt'
 import { friendlyError } from '../core/errors'
 import { t } from '../core/strings'
 import { PlanSkeleton } from '../components/Skeletons'
+import EffortScale from '../components/EffortScale'
 import Dialog from '../components/Dialog'
 
 const PAGE = 100
@@ -44,16 +45,16 @@ export default function History() {
   if (loading) return <PlanSkeleton />
 
   return (
-    <main className="mx-auto max-w-2xl px-4 pb-10 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6">
+    <main className="mx-auto max-w-xl px-5 pb-12 pt-[max(1.5rem,env(safe-area-inset-top))] lg:px-0">
       <Link to="/" className="inline-flex min-h-[44px] items-center gap-1 text-sm text-zinc-400 hover:text-zinc-200">
         <CaretLeft size={16} /> {t.nav.home}
       </Link>
-      <h1 className="mt-2 text-[1.75rem] font-bold tracking-tight">{H.title}</h1>
-      {notice && <p className="mt-3 text-sm text-emerald-400" role="status">{notice}</p>}
+      <h1 className="mt-3 text-5xl leading-[0.95]">{H.title}</h1>
+      {notice && <p className="mt-3 text-sm text-primary-light" role="status">{notice}</p>}
       {error && <p className="mt-3 text-sm text-rose-300" role="alert">{error}</p>}
 
       {!weeks.length && !error ? (
-        <div className="card mt-6 text-sm leading-relaxed text-zinc-300">
+        <div className="mt-5 leading-relaxed text-zinc-300">
           {H.empty}
           <Link to="/log" className="btn-primary mt-4 w-full">{t.nav.log}</Link>
         </div>
@@ -61,14 +62,14 @@ export default function History() {
         <div className="mt-6 space-y-6">
           {weeks.map((w) => (
             <section key={w.weekStart} aria-label={H.weekOf(dayMonthShortSl(w.weekStart))}>
-              <div className="mb-2 flex items-baseline justify-between gap-3">
-                <h2 className="text-sm font-semibold text-zinc-300">{H.weekOf(dayMonthShortSl(w.weekStart))}</h2>
-                <span className="font-mono text-xs text-zinc-400">{H.weekTotals(w.km, w.count)}</span>
+              <div className="flex items-baseline justify-between gap-3">
+                <h2 className="display text-xl">{H.weekOf(dayMonthShortSl(w.weekStart))}</h2>
+                <span className="text-sm text-zinc-400 tabular">{H.weekTotals(w.km, w.count)}</span>
               </div>
-              <ul className="divide-y divide-surface-line overflow-hidden rounded-card bg-surface ring-1 ring-inset ring-surface-line">
+              <ul className="mt-2 divide-y divide-surface-line border-y border-surface-line">
                 {w.runs.map((run) =>
                   editing === run.id ? (
-                    <li key={run.id} className="p-4">
+                    <li key={run.id} className="py-5">
                       <RunEditor
                         run={run}
                         userId={profile.id}
@@ -89,21 +90,22 @@ export default function History() {
                     <li key={run.id}>
                       <button
                         onClick={() => { setEditing(run.id); setNotice('') }}
-                        className="flex min-h-[56px] w-full items-center gap-3 px-4 py-3 text-left transition hover:bg-surface-raised"
+                        className="flex min-h-[64px] w-full items-center gap-3 py-3 text-left"
                         aria-label={`${H.edit}: ${weekdayDateSl(run.date)}`}
                       >
                         <span className="w-24 shrink-0 text-sm text-zinc-400">{weekdayDateSl(run.date)}</span>
-                        <span className="min-w-0 flex-1 text-sm">
+                        <span className="min-w-0 flex-1">
                           {Number(run.distance) > 0 ? (
-                            <span className="font-mono">
-                              {String(run.distance).replace('.', ',')} km · {Math.round(run.duration)} min
-                              {paceOf(run) && <span className="text-zinc-400"> · {H.pace(formatPace(paceOf(run)))}</span>}
-                            </span>
+                            <>
+                              <span className="block font-semibold text-zinc-50 tabular">{String(run.distance).replace('.', ',')} km</span>
+                              <span className="block text-sm text-zinc-400 tabular">
+                                {[`${Math.round(run.duration)} min`, paceOf(run) && H.pace(formatPace(paceOf(run))), t.log.efforts[(run.effort || 3) - 1]?.label.toLowerCase()].filter(Boolean).join(', ')}
+                              </span>
+                            </>
                           ) : (
                             <span className="text-zinc-400">{H.missed}</span>
                           )}
                         </span>
-                        <span className="shrink-0 text-xs text-zinc-400">{t.log.efforts[(run.effort || 3) - 1]?.label}</span>
                         <PencilSimple size={16} className="shrink-0 text-zinc-400" aria-hidden />
                       </button>
                     </li>
@@ -175,19 +177,7 @@ function RunEditor({ run, userId, onCancel, onSaved, onDeleted }) {
       </div>
       <div>
         <span className="label">{t.log.effort}</span>
-        <div className="grid grid-cols-5 gap-1.5">
-          {t.log.efforts.map((ef) => (
-            <button
-              key={ef.v}
-              type="button"
-              aria-pressed={effort === ef.v}
-              onClick={() => setEffort(ef.v)}
-              className={`min-h-[44px] rounded-xl px-1 text-xs font-medium transition ${effort === ef.v ? 'bg-primary-faint text-primary-light ring-1 ring-inset ring-primary/60' : 'bg-surface-raised text-zinc-300'}`}
-            >
-              {ef.label}
-            </button>
-          ))}
-        </div>
+        <EffortScale value={effort} onChange={setEffort} />
       </div>
       <div>
         <label className="label" htmlFor={`n-${run.id}`}>{t.log.notes}</label>

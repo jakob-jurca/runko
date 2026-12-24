@@ -24,15 +24,12 @@ export function ChatSkeleton() {
 
 export function PlanSkeleton() {
   return (
-    <main className="mx-auto max-w-2xl px-4 pb-10 pt-[max(1.5rem,env(safe-area-inset-top))] sm:px-6" aria-busy="true" aria-label={t.common.loading}>
-      <div className="skeleton h-8 w-48" />
-      <div className="skeleton mt-3 h-4 w-64" />
-      <div className="skeleton mt-6 h-28 rounded-card" />
-      <div className="skeleton mt-4 h-48 rounded-card" />
-      <div className="mt-4 space-y-2.5">
-        {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="skeleton h-16 rounded-card" />
-        ))}
+    <main className="mx-auto max-w-xl px-5 pb-12 pt-[max(1.5rem,env(safe-area-inset-top))] lg:max-w-5xl lg:px-10 lg:pt-10" aria-busy="true" aria-label={t.common.loading}>
+      <div className="skeleton h-12 w-56" />
+      <div className="skeleton mt-4 h-5 w-44" />
+      <div className="skeleton mt-6 h-32" />
+      <div className="mt-10 space-y-6">
+        {[0, 1, 2, 3].map((i) => <div key={i} className="skeleton ml-9 h-12" />)}
       </div>
     </main>
   )

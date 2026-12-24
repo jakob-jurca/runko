@@ -184,3 +184,17 @@ Nothing in mobile/ was edited. Shared core changes are listed with the mobile wo
 - F4 (core): planning/move.js moveTargets/moveSession and plan.js moveSessionInWeek; mobile needs the 'Prestavi na drug dan' choice on current-week cards (t.workout.move*).
 - F5: settings profile needs inline edit of name, age, weight (updateProfile, under-15 refused).
 - F9: a finished race plan shows RaceEndCard (t.goals.raceEnd) with recovery / new race / switch.
+
+## To catch up (runko-10, 2026-12-23)
+- Plan screen: phases speed, threshold, strength (SEASON_INTENT) and walk_base need a style; weeks carry `focus` and `block` {index, count, week, weeks, note}.
+- Workout card: show `structure`, `how`, `why` and `cross_note` of a session.
+- Log screen: after a test (`trial_km`) call plan.js applyTestResult and show t.log.repacedFaster / repacedSlower.
+- Redesign (web, DECISIONS.md P5): new tokens, Archivo, ridge profiles. core/journey.js and core/session-shape.js are pure and can be reused; t.journey and t.today hold the words.
+- Tab labels changed through shared strings: t.nav.home is now 'Danes', t.nav.log 'Vpiši'. Consider a Načrt tab in the same order as web.
+- Log screen: t.log.missed now reads 'Trening je odpadel'; effort scale on web has no emojis (t.log.efforts.emoji is mobile only).
+- Onboarding: one recent run is enough on web (t.onboarding.recentTitle / recentSubtitle / yesRecent); allow 1 day a week.
+- Long run past three hours (DECISIONS.md P8): after a logged run of 170 min or more, ask t.longRunOffer and call plan.js answerLongRunOffer (web: components/LongRunOffer.jsx, wired in Dashboard.jsx). Until then a mobile runner simply stays at three hours. Days carry `long_option` / `extended`; new session kinds `long_walk` and `long_walk_max` get their words from session-text.js.
+- Paces can come from the target time (vdot_source `target`): show them as an estimate, like the ones from level and age.
+- Provider limit (DECISIONS.md P10): shared ai.js now throws t.errors.aiUsedUp for the day's limit; show `friendly` as before.
+- Offer a new plan to people whose plan is from the old engine: core/journey.js isEarlierPlan, words t.onboarding.newEngine (web: components/NewPlanOffer.jsx).
+- New session kind `time_rehearsal` (run and walk, words in session-text.js).

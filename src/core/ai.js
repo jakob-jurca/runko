@@ -16,7 +16,8 @@
 import { IS_DEV, SUPABASE_URL } from './env'
 import { supabase } from './supabase'
 import { t } from './strings'
-import { withoutBodyTargets, isBodyGoal } from './planning/goals.js'
+import { isBodyGoal } from './planning/goals.js'
+import { planBlocks, mergeDescriptions } from './plan-words.js'
 import {
   COACH_PERSONA,
   buildCoachSystemPrompt,
@@ -30,6 +31,7 @@ import {
   quoteData,
   DATA_NOT_INSTRUCTIONS,
 } from './coach-prompt'
+import { runnerGender, neutralForms, withoutEmoji } from './coach-words.js'
 import { OUTPUT_TOKENS, fitMessagesToCap, inputCharCap } from './ai-limits'
 // The knowledge base (137 kB of Markdown, parsed on load) is fetched only
 // when a chat or plan prompt is built, not with the app (AUDIT P2).
@@ -47,11 +49,21 @@ import { shouldExtractMemories } from './memory-signals.js'
  */
 const API_URL = `${SUPABASE_URL}/functions/v1/ai-proxy`
 // Groq models, tried in order — a 404 (retired slug) falls through to the next.
-// NOTE: llama-3.3-70b-versatile currently 404s on this account's key (Groq has
-// retired the slug; it is not in GET /openai/v1/models). It stays first so the
-// app picks it up again if it returns; the gpt-oss models below are what
-// actually serves requests today.
-const MODELS = ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b']
+// llama-3.3-70b-versatile is gone from Groq: trying it first cost every message a
+// failed call, which also counted towards the runner's hourly limit.
+const MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']
+// Every model has its own daily allowance (100 requests on the free tier). Notes
+// nobody reads as prose go to the small one first and leave the other to the chat.
+const MODELS_BY_KIND = { memory: [...MODELS].reverse() }
+// At the provider's limit these stop instead of moving on to the small model: its
+// Slovenian and its advice are not good enough to be read (DECISIONS.md P9). The
+// chat says so, a plan keeps its built-in texts, the daily line its own.
+const NO_SMALL_MODEL_AT_LIMIT = new Set(['chat', 'plan', 'motd', 'reaction', 'review'])
+
+/** The coach's character without the chat's fact sheet: for one-liners, at half the tokens. */
+const COACH_VOICE = COACH_PERSONA.split('\nFACTS (')[0]
+/** Prose for a runner whose sex we do not know. */
+const forAnyone = (text) => neutralForms(withoutEmoji(text))
 
 /**
  * Groq's free tier caps tokens-per-minute PER REQUEST, and the figure it
@@ -96,7 +108,7 @@ export function friendlyAiMessage(err) {
  */
 const IN_SLOVENIAN =
   '\n\nWrite your output in SLOVENIAN — natural, idiomatic Slovenian, not a' +
-  ' translation of English phrasing. Never reply in English.'
+  ' translation of English phrasing. Say "ti", never "vi". Never reply in English.'
 
 const DEBUG = IS_DEV
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
@@ -159,8 +171,9 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
   }
 
   let lastErr = null
+  let busy = false // some model is only out of this minute's allowance
 
-  for (const model of MODELS) {
+  for (const model of MODELS_BY_KIND[kind] ?? MODELS) {
     let budget = maxTokens
     let retried429 = false
 
@@ -168,7 +181,8 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
       const body = {
         model,
         messages: apiMessages,
-        temperature: json ? 0.4 : 0.8,
+        // Low: at 0.8 the small models invent Slovenian words (DECISIONS.md P9).
+        temperature: json ? 0.4 : 0.3,
         max_tokens: budget,
         // Groq's OpenAI-compatible JSON mode — the model can only emit a
         // valid JSON object, which kills the "here's your plan:" preamble
@@ -247,7 +261,12 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
       }
 
       lastErr = new Error(`AI error ${status} (${model}): ${detail}`)
-      lastErr.friendly = status === 429 ? FRIENDLY_QUOTA : FRIENDLY_GENERIC
+      // Out for the day: waiting ten seconds or a minute does not help.
+      const usedUp = status === 429 && (code === 'provider_daily' || /per day/i.test(detail))
+      if (status === 429 && !usedUp) busy = true
+      lastErr.friendly = status !== 429 ? FRIENDLY_GENERIC : busy ? FRIENDLY_QUOTA : t.errors.aiUsedUp
+      if (usedUp && NO_SMALL_MODEL_AT_LIMIT.has(kind)) throw lastErr
+      if (usedUp) break // next model
 
       // 413 = prompt + max_tokens over the per-request ceiling; 400 can also
       // be an output-budget rejection. Halve and retry before giving up.
@@ -260,12 +279,13 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
         // Rate limits on Groq are short-lived; the Retry-After header (or the
         // "try again in 7.5s" in the message) says how long to wait.
         retried429 = true
-        const header = Number(res.headers.get('retry-after'))
+        const header = Number(data?.error?.retry_after)
         const fromMessage = Number(/try again in ([\d.]+)s/i.exec(detail)?.[1])
         const retryAfter = header || fromMessage || 3
         await sleep(Math.min(Math.ceil(retryAfter), 10) * 1000)
         continue
       }
+      if (status === 429 && NO_SMALL_MODEL_AT_LIMIT.has(kind)) throw lastErr
       if (status === 404 || status === 413 || status === 429 || status >= 500) break // next model
       throw lastErr // other 4xx (bad key, malformed request) won't improve
     }
@@ -366,16 +386,19 @@ export async function askCoach({
     return offTopicReply({ hasPlan: plans.length > 0 })
   }
 
+  // Only from how the runner writes; the health profile's sex never goes to the AI.
+  const gender = runnerGender([profile?.coach_notes, ...history.filter((m) => m.role === 'user').map((m) => m.content)])
   const { buildKnowledgeBlock, KNOWLEDGE_BUDGETS } = await loadKnowledge()
   const system = buildCoachSystemPrompt({
     message: lastUser,
-    context: buildRunnerContext({ profile, memories, plans, currentWeek, workouts, healthBreak }),
+    context: buildRunnerContext({ profile, memories, plans, currentWeek, workouts, healthBreak, message: lastUser }),
     knowledge: buildKnowledgeBlock({
       situations: ['chat'],
       text: lastUser,
       budgetTokens: KNOWLEDGE_BUDGETS.chat,
     }),
     language: detectLanguage(lastUser),
+    gender,
   })
 
   const reply = await callAi({
@@ -387,8 +410,9 @@ export async function askCoach({
     maxTokens: OUTPUT_TOKENS.chat,
     kind: 'chat',
   })
-  // The prompt bans markdown; this makes sure of it.
-  return sanitizeChatReply(reply)
+  // The prompt bans markdown, emoji and gendered guesses; this makes sure of it.
+  const clean = sanitizeChatReply(withoutEmoji(reply))
+  return gender ? clean : neutralForms(clean)
 }
 
 /**
@@ -492,6 +516,8 @@ export async function adaptWeeklyPlan(profile, { weekNumber, basePlan, recentWor
       'A new training week is starting. Adapt it to how the previous week actually went — reduce volume if workouts were missed or felt very hard, progress normally if they went well.',
   }[trigger]
 
+  // Weeks from the workout library are adjusted, never rewritten.
+  const easing = (basePlan?.days || []).some((d) => d.kind)
   const text = await callAi({
     system:
       'You are an expert running coach who adapts training plans based on athlete feedback.' +
@@ -507,19 +533,36 @@ ${
     ? `The originally planned week ${weekNumber} was:\n${JSON.stringify(compactWeek(basePlan))}\nAdjust it as needed while keeping its overall intent.\n${weekRulesText(basePlan)}${basePlan.planning?.against_advice ? `\n${againstAdviceContext(basePlan.planning)}` : ''}`
     : `Write week ${weekNumber} of the plan.`
 }
-${WEEK_SCHEMA_PROMPT}`,
+${easing ? EASING_PROMPT : WEEK_SCHEMA_PROMPT}`,
       },
     ],
     json: true,
     maxTokens: OUTPUT_TOKENS.adapt,
     kind: 'adapt',
   })
-  return parseWeekJson(text)
+  return easing ? JSON.parse(cleanJson(text)) : parseWeekJson(text)
 }
+
+/** Library weeks: the coach decides how hard, the app builds the sessions. */
+const EASING_PROMPT = `Decide what to do with each run of that week. Respond ONLY with valid JSON:
+{"focus": "<one Slovenian sentence for the runner: what changed and why; empty if nothing changed>",
+ "days": [{"day": "Monday", "change": "keep|shorter|easier|rest", "distance_km": <whole number, only with shorter>}]}
+- "keep": the session stands. This is the right answer for most days, and for the whole week when the last one went as planned.
+- "shorter": the same session, up to half shorter. "easier": the same day without the hard part. "rest": the run is dropped.
+- After ONE missed run keep the week; never add anything to make up for it.
+- After a missed long run, or most of a week missed: the next long run is "shorter" and the first hard session "easier".
+- After a run that was meant to be easy but felt very hard: the next hard session is "easier".
+- Do not list rest days. Tests and races cannot be changed.`
 
 /** A stored week without the plan-wide records the AI does not need. */
 function compactWeek(week) {
   const { planning, paces, goal_assessment, intro, ...rest } = week || {}
+  if ((week?.days || []).some((d) => d.kind)) {
+    return {
+      phase: week.phase, focus: week.focus, recovery_week: week.is_recovery,
+      days: week.days.filter((d) => d.type !== 'rest').map((d) => ({ day: d.day, session: d.title, type: d.type, distance_km: d.distance_km, hard_km: d.hard_km })),
+    }
+  }
   return {
     ...rest,
     days: (rest.days || []).map(({ segments, hr, duration_range, walk_run, ...d }) => d),
@@ -574,7 +617,7 @@ function weekRulesText(week) {
  */
 export async function coachReaction(profile, plan, workout) {
   return callAi({
-    system: COACH_PERSONA + IN_SLOVENIAN,
+    system: COACH_VOICE + IN_SLOVENIAN,
     messages: [
       {
         role: 'user',
@@ -588,7 +631,7 @@ React in 1-2 short sentences as my coach — acknowledge the run and give one fo
     ],
     maxTokens: OUTPUT_TOKENS.reaction,
     kind: 'reaction',
-  })
+  }).then(forAnyone)
 }
 
 /**
@@ -620,7 +663,7 @@ export async function writeWeeklyReview(prompt) {
 
 export async function motivationalMessage(profile, plan, workouts) {
   return callAi({
-    system: COACH_PERSONA + IN_SLOVENIAN,
+    system: COACH_VOICE + IN_SLOVENIAN,
     messages: [
       {
         role: 'user',
@@ -631,282 +674,12 @@ Write ONE short motivational message (max 25 words) for my dashboard today. Pers
     ],
     maxTokens: OUTPUT_TOKENS.motd,
     kind: 'motd',
-  })
+  }).then(forAnyone)
 }
 
 // ---------------------------------------------------------------------------
 // Plan description — the AI writes the words, the skeleton owns the numbers
 // ---------------------------------------------------------------------------
-
-/**
- * How far an AI-returned distance may drift from the calculated one before we
- * discard it: the larger of 0.5 km and 5%.
- */
-export const DISTANCE_TOLERANCE_KM = 0.5
-export const DISTANCE_TOLERANCE_PCT = 0.05
-
-/**
- * COST CONTROL: text is generated per distinct workout SHAPE, not per day.
- *
- * A 16-week plan has ~112 days but only a dozen or so genuinely different
- * sessions — a build-phase tempo, a recovery-week easy run, a sharpen-phase
- * interval session, and so on. Writing prose for each day would mean ~450
- * strings in one response, which neither fits the output budget nor says
- * anything new on day 80 that it did not say on day 12.
- *
- * So one short set of text per shape, generated in a SINGLE call at plan
- * creation and stored on every matching day. The distances, paces, segments
- * and heart rates that make each day specific already come from the
- * skeleton and are rendered from data — the prose only has to explain the
- * kind of session and why it belongs in this phase.
- */
-export function shapeKey(day, week) {
-  // Deliberately NOT keyed on is_recovery: a recovery-week easy run is the
-  // same session as any other easy run, and asking for separate prose for
-  // each doubled the output for no new information. The week's own note
-  // says it is a recovery week, and mergeDescriptions adds a line to "why".
-  return `${day.type}|${week.phase}`
-}
-
-/** The distinct shapes in a plan, each with one representative example. */
-export function planShapes(skeleton) {
-  const shapes = new Map()
-  for (const week of skeleton.weeks) {
-    for (const day of week.days) {
-      // Rest days need no AI text — the built-in line says all there is to
-      // say, and asking for one per phase wasted a quarter of the response.
-      if (day.type === 'rest') continue
-      const key = shapeKey(day, week)
-      if (shapes.has(key)) {
-        const s = shapes.get(key)
-        s.occurrences++
-        s.min_km = Math.min(s.min_km, day.distance_km)
-        s.max_km = Math.max(s.max_km, day.distance_km)
-        continue
-      }
-      shapes.set(key, {
-        key,
-        type: day.type,
-        phase: week.phase,
-        is_recovery: week.is_recovery,
-        occurrences: 1,
-        min_km: day.distance_km,
-        max_km: day.distance_km,
-        first_week: week.week_number,
-        // One compact line, not nested JSON — this block is repeated for
-        // every shape and was the bulk of the prompt.
-        example: (day.segments || []).length
-          ? day.segments
-              .map((g) => `${g.label} ${g.text || (g.reps ? g.reps.summary : `${g.distance_km}km @ ${g.pace}`)}`)
-              .join(' | ')
-          : day.time_based
-            ? `${day.duration_min} min`
-            : `${day.distance_km}km @ ${day.pace}`,
-      })
-    }
-  }
-  return [...shapes.values()]
-}
-
-/** Compact view of the skeleton for the prompt — weeks without the prose. */
-function skeletonForPrompt(skeleton) {
-  return skeleton.weeks.map((w) => ({
-    week: w.week_number,
-    phase: w.phase,
-    recovery: w.is_recovery,
-    ...(w.unit === 'time' ? { minutes: w.target_minutes } : { volume_km: w.target_volume_km }),
-    // Deliberately NOT the per-day detail: the model only writes a one-line
-    // note per week, and the sessions are described once per shape below.
-    sessions: [...new Set(w.days.filter((d) => d.type !== 'rest').map((d) => d.type))].join('+'),
-  }))
-}
-
-/**
- * Merge the AI's prose onto the calculated skeleton, and VALIDATE.
- *
- * The skeleton is authoritative. If the model changed a distance beyond
- * tolerance or altered a pace, the calculated value wins and we log a warning
- * — silently accepting drift would let the AI quietly undo the periodization.
- *
- * Exported for testing without an API call.
- *
- * @param {object} skeleton
- * @param {object} ai - { weeks?, workouts?, intro? } as returned by the model
- * @returns {{weeks: Array, warnings: string[], intro: string}}
- */
-export function mergeDescriptions(skeleton, ai = {}) {
-  const warnings = []
-  // A body-composition goal never reads a weight or a calorie, whatever the model wrote.
-  const clean = isBodyGoal(skeleton.goal_plan)
-    ? (text, max) => withoutBodyTargets(cleanText(text, max))
-    : cleanText
-  const aiWeeks = Array.isArray(ai?.weeks) ? ai.weeks : []
-  const aiWorkouts = Array.isArray(ai?.workouts) ? ai.workouts : []
-
-  const byWeek = new Map(aiWeeks.map((w) => [Number(w.week_number), w]))
-  const byShape = new Map(aiWorkouts.filter((w) => w?.key).map((w) => [String(w.key), w]))
-
-  const weeks = skeleton.weeks.map((week) => {
-    const aiWeek = byWeek.get(week.week_number)
-
-    const days = week.days.map((day) => {
-      const shape = byShape.get(shapeKey(day, week))
-
-      // Numbers are the skeleton's business. Check, warn, discard.
-      if (shape?.distance_km !== undefined && shape?.distance_km !== null) {
-        const proposed = Number(shape.distance_km)
-        const allowed = Math.max(DISTANCE_TOLERANCE_KM, day.distance_km * DISTANCE_TOLERANCE_PCT)
-        if (Number.isFinite(proposed) && Math.abs(proposed - day.distance_km) > allowed) {
-          warnings.push(
-            `week ${week.week_number} ${day.day}: AI proposed ${proposed} km, ` +
-              `keeping the calculated ${day.distance_km} km`
-          )
-        }
-      }
-      if (shape?.pace && String(shape.pace).trim() !== day.pace) {
-        warnings.push(
-          `week ${week.week_number} ${day.day}: AI proposed pace "${shape.pace}", ` +
-            `keeping the calculated "${day.pace}"`
-        )
-      }
-
-      // The race-day guidance of a plan built against advice is the app's
-      // own, never the model's: run-walk and a conservative pace.
-      if (day.type === 'race' && day.against_advice) {
-        return { ...day, purpose: defaultPurpose(day), how: defaultHow(day), why: defaultWhy(day) }
-      }
-
-      return {
-        ...day, // calculated values always win
-        title: clean(shape?.title, 40) || day.title,
-        purpose: clean(shape?.purpose, 90) || defaultPurpose(day),
-        // "Kako izvesti" and "Zakaj ta trening" on the card.
-        how: clean(shape?.how, 300) || defaultHow(day),
-        why: withRecoveryNote(clean(shape?.why, 300) || defaultWhy(day), week),
-      }
-    })
-
-    return {
-      ...week,
-      focus: clean(aiWeek?.note, 200) || defaultWeekFocus(week),
-      days,
-    }
-  })
-
-  return { weeks, warnings, intro: clean(ai?.intro, 600) || defaultIntro(skeleton) }
-}
-
-/** Recovery weeks get one standard extra line, rather than their own prose. */
-function withRecoveryNote(why, week) {
-  if (!week?.is_recovery) return why
-  const note = 'Ta teden je namenoma lažji, da telo absorbira prejšnje tri.'
-  return why.includes('lažji') ? why : `${why} ${note}`
-}
-
-function cleanText(s, max = 300) {
-  if (typeof s !== 'string') return ''
-  // Strip any markdown the model reached for; these render as plain text.
-  return s.replace(/[*_`#]/g, '').replace(/\s+/g, ' ').trim().slice(0, max)
-}
-
-// ---------------------------------------------------------------------------
-// Fallbacks — a complete, readable plan even with no AI at all
-// ---------------------------------------------------------------------------
-
-function defaultHow(day) {
-  if (day.type === 'rest') return 'Počitek. Danes brez teka — telo dela svoje.'
-  if (day.type === 'race' && day.against_advice) {
-    return 'Od prvega kilometra izmenjuj tek in hojo, na primer 4 minute teka in 1 minuto hoje, in ostani v pogovornem tempu. ' +
-      'Na čas se ne oziraj. Če se pojavi bolečina, ki se stopnjuje, odstopi.'
-  }
-  if (day.type === 'race' && day.walk_breaks) {
-    return 'Začni počasneje, kot se ti zdi potrebno, in hodi, kadar zmanjka sape. Hoja je del načrta, ne poraz.'
-  }
-  if (day.time_based && day.segments?.length) {
-    return `${day.segments.map((g) => `${g.label.toLowerCase()}: ${g.text}`).join('; ')}. Tempo naj bo tak, da lahko govoriš v celih stavkih.`
-  }
-  if (day.type === 'time_trial') {
-    return 'Ogrej se z lahkotnim tekom, nato preteci 5 km enakomerno in čim hitreje: prvi kilometer ne prehitro. Čas vpiši po teku.'
-  }
-  if (day.variant === 'strides') {
-    return 'Lahkoten tek, na koncu 4-6 kratkih pospeškov po 20 sekund, vmes hoja ali počasen tek.'
-  }
-  if (!day.segments?.length) {
-    return `Preteci ${day.distance_km} km pri ${day.pace}. Tempo naj bo enakomeren od začetka do konca.`
-  }
-  const parts = day.segments.map((g) =>
-    g.reps
-      ? `${g.label.toLowerCase()}: ${g.reps.summary}`
-      : `${g.label.toLowerCase()}: ${g.distance_km} km pri ${g.pace}`
-  )
-  return `${parts.join('; ')}.`
-}
-
-function defaultWhy(day) {
-  if (day.type === 'race' && day.against_advice) {
-    return 'Priprava je bila krajša, kot bi bilo varno za tek v celoti. Izmenjava teka in hoje ter zadržan tempo sta način, da prideš do cilja brez poškodbe.'
-  }
-  const base = {
-    rest: 'Počitek je del treninga — takrat se telo dejansko prilagodi.',
-    easy: 'Lahkotni kilometri gradijo aerobno osnovo brez utrujenosti.',
-    long: 'Dolgi tek širi vzdržljivost in te pripravlja na ciljno razdaljo.',
-    tempo: 'Tempo dviguje laktatni prag, da hitrejši tempo postane vzdržen.',
-    interval: 'Intervali dvigujejo VO2 max in tekaško ekonomičnost.',
-    repetition: 'Kratke ponovitve izboljšajo hitrost in tehniko teka.',
-    race: 'Dan tekme — vse od tu naprej je izvedba.',
-    time_trial: 'Preizkus pokaže, kje si danes; ponovljen ob koncu bloka pokaže, koliko si napredoval/a.',
-    walk: 'Hitra hoja v pogovornem tempu gradi aerobno osnovo in pripravi kite ter sklepe na obremenitev.',
-    walk_run: 'Izmenjava hoje in teka nauči telo teka, ne da bi ga preobremenila — kite in kosti se prilagajajo počasneje kot pljuča.',
-  }[day.type] || 'Gradi splošno tekaško pripravljenost.'
-  return base
-}
-
-function defaultPurpose(day) {
-  return {
-    rest: 'telo se prilagodi na trening',
-    easy: 'gradi aerobno osnovo',
-    long: 'razširi vzdržljivost',
-    tempo: 'dviguje laktatni prag',
-    interval: 'izboljša VO2 max',
-    repetition: 'izboljša hitrost',
-    race: 'ciljna tekma',
-    time_trial: 'izmeri, kje si',
-    cross: 'ohranja kondicijo brez obremenitve nog',
-    walk: 'gradi aerobno osnovo brez udarne obremenitve',
-    walk_run: 'postopno navajanje na tek',
-  }[day.type] || 'gradi aerobno osnovo'
-}
-
-function defaultWeekFocus(week) {
-  const amount = week.unit === 'time' ? `${week.target_minutes} min` : `${week.target_volume_km} km`
-  if (week.is_recovery) return `Regeneracijski teden — ${amount}, brez trdih treningov.`
-  const phase = t.plan.phases[week.phase] || 'Trening'
-  return `${phase} — ${amount}.`
-}
-
-/** A usable intro when the AI gives none — states the goal and the shape. */
-function defaultIntro(skeleton) {
-  // Pipeline plans carry their own explanation: scenario, verdict, priorities.
-  if (skeleton.explain?.intro) return skeleton.explain.intro
-  const d = skeleton.target_distance_km
-  const weeks = skeleton.total_weeks
-  const goal = d
-    ? skeleton.event_date
-      ? `${d} km dne ${skeleton.event_date}`
-      : `${d} km`
-    : 'splošno kondicijo'
-  const parts = [`${weeks}-tedenski načrt za ${goal}.`]
-  parts.push(
-    `Obseg raste postopoma do ${skeleton.peak_volume_km} km na teden, vsak 4. teden je lažji.`
-  )
-  const g = skeleton.goal_assessment
-  if (g && !g.realistic) {
-    parts.push(
-      `Tvoj ciljni čas je za zdaj še izven dosega — načrt te pelje proti ${formatDurationMin(g.planning_time_min)}, kar je odličen napredek.`
-    )
-  }
-  return parts.join(' ')
-}
 
 // ---------------------------------------------------------------------------
 // The single AI call
@@ -1015,26 +788,35 @@ function paceLabel(minPerKm) {
   return sec === 60 ? `${m + 1}:00` : `${m}:${String(sec).padStart(2, '0')}`
 }
 
+/** One block of the season as a line for the prompt. */
+function blockLine(b) {
+  const size = b.peak_km ? `up to ${b.peak_km} km a week` : `up to ${b.peak_min} min a week`
+  return [
+    `${b.index + 1}. weeks ${b.from}-${b.to}, ${b.label}: ${size}`,
+    b.longest_km ? `longest run ${b.longest_km} km` : '',
+    b.sessions.length ? `sessions: ${b.sessions.slice(0, 6).join(', ')}` : '',
+    b.tests.length ? `test: ${b.tests.map((x) => `${x.km} km in week ${x.week}`).join(', ')}` : '',
+    b.race_km ? `ends with the race, ${b.race_km} km` : '',
+  ].filter(Boolean).join('; ')
+}
+
 /**
- * AI INTEGRATION POINT — describe a calculated plan skeleton.
+ * AI INTEGRATION POINT — the personal words of a calculated plan.
  *
- * ONE call per plan, ever. It writes only prose: a plan intro, a note per
- * week, and a title / purpose / how / why per distinct workout shape. It
- * never decides distances, paces, heart rates or which day a session lands
- * on — all of that is calculated and already stored.
+ * ONE call per plan, ever. It writes the intro and one note per block of the
+ * season. Distances, paces, days and the text of every session come from code
+ * (plan-words.js, session-text.js), so nothing the model says can change or
+ * contradict the training.
  *
- * Rendering a workout card calls nothing.
+ * Retries once on malformed JSON; if it still fails, the caller gets the plan
+ * with the built-in Slovenian texts.
  *
- * Retries once on malformed JSON; if it still fails, the caller gets the
- * skeleton with the built-in Slovenian fallbacks, which is a complete and
- * correct plan — just less personal.
- *
- * @returns {Promise<{weeks: Array, warnings: string[], intro: string, described: boolean}>}
+ * @returns {Promise<{weeks: Array, intro: string, described: boolean}>}
  */
 export async function describePlanSkeleton(skeleton, { profile = {}, language = 'sl', buildId = null } = {}) {
   const constraints = skeleton.constraints || {}
   const languageName = language === 'sl' ? 'Slovenian' : 'English'
-  const shapes = planShapes(skeleton)
+  const blocks = planBlocks(skeleton.weeks)
 
   // Only the guidance for THIS runner's scenario — one file's section, not
   // the whole library — keeps the single call cheap.
@@ -1055,7 +837,7 @@ THE RUNNER
 - Name: ${profile.name || 'the runner'}
 - Level: ${profile.fitness_level || 'beginner'}
 - Goal: ${goalLine(skeleton)}
-- Estimated VDOT: ${skeleton.vdot} (${skeleton.vdot_source === 'runs' ? 'from their logged runs' : 'estimated from their self-assessed level'})
+- Estimated VDOT: ${skeleton.vdot} (${skeleton.vdot_source === 'runs' ? 'from their logged runs' : skeleton.vdot_source === 'target' ? 'only assumed from their target time; no run is logged, so never call it their proven shape' : 'estimated from their self-assessed level'})
 - Training paces per km: ${Object.entries(skeleton.paces).map(([k, v]) => `${k} ${v.label}`).join(', ')}
 ${skeleton.hr_max ? `- Max HR ${skeleton.hr_max} bpm (Tanaka, from age ${profile.age}); zones are already calculated per workout.` : '- No age given, so no heart-rate targets.'}
 
@@ -1065,38 +847,27 @@ ${constraints.noBackToBack ? '- The schedule ALREADY avoids back-to-back running
 ${constraints.timeOfDay ? `- They run in the ${constraints.timeOfDay}.` : ''}
 
 ${goalAssessmentBlock(skeleton)}
-THE PLAN, WEEK BY WEEK
-${JSON.stringify(skeletonForPrompt(skeleton))}
+THE SEASON, BLOCK BY BLOCK
+${blocks.map(blockLine).join('\n')}
 
-THE DISTINCT SESSION TYPES IN IT
-${shapes.map((s) => `${s.key}  (${s.min_km}-${s.max_km} km, e.g. ${s.example})`).join('\n')}
+YOUR JOB: two things, both in ${languageName}.
 
-YOUR JOB — three things, all in ${languageName}.
+1. "intro": 3-4 sentences opening the plan. Say, in plain words, the verdict on
+   their goal and how this plan gets them there, for THIS runner: where they
+   start, what limits them, what will change over the season.${introVerdictRule(skeleton)}${skeleton.goal_assessment?.message ? ' Also address the goal-time note above honestly, in one sentence, without discouraging them.' : ''}
 
-1. "intro": 3-4 sentences opening the plan. It MUST say, in plain words: what
-   kind of plan this is (the plan type above), the verdict on their goal, and
-   what the plan prioritises.${introVerdictRule(skeleton)}${skeleton.goal_assessment?.message ? ' Also address the goal-time note above honestly, in one sentence, without discouraging them.' : ''}
-
-2. "weeks": one short "note" per week (one sentence, what that week is for).
-
-3. "workouts": EXACTLY ${shapes.length} entries, one for each key in the
-   session-type list above. Copy each "key" verbatim. Do not skip any.
-   - "title": 1-3 words naming the session.
-   - "purpose": one short phrase (max 8 words).
-   - "how": how to run it. MAX 2 short sentences, under 200 characters. For
-     segmented sessions walk through warm-up, main part, cool-down. Speak to
-     the runner directly.
-   - "why": what it develops and how it serves this phase and the goal. MAX 2
-     short sentences, under 200 characters.
+2. "blocks": EXACTLY ${blocks.length} entries, one per block above, in order. "note": one or
+   two short sentences (under 200 characters) on what this block builds, why it
+   comes now and what the runner will notice. Every note must be different.
 
 RULES
 - Coach Runko's voice: warm, direct, concrete, never preachy. Natural
   idiomatic ${languageName}, not a translation. No English terms or
   jargon (not "walk-run", "ladder", "taper", "tempo run" in English) —
   use the ${languageName} words (e.g. hoja-tek, razbremenitev).
-- DO NOT restate the numbers. The card already shows distance, time, pace and
-  heart rate next to your text. Explain the session, do not recite it.
-- DO NOT change any distance, pace, day or workout type.${skeleton.unit === 'time' ? `
+- Speak to the runner directly as one person${language === 'sl' ? ' ("ti", never "vi"), in forms that fit a man and a woman alike: "tečeš", never "boš tekel"' : ''}. Never mention VDOT. No emoji.
+- DO NOT recite numbers: the app shows distances, paces and dates itself.
+- DO NOT invent sessions, tests or races that are not listed above.${skeleton.unit === 'time' ? `
 - This plan is prescribed in MINUTES (walk-run, then continuous running).
   Talk about time and effort ("able to talk in full sentences"), never about
   kilometres or pace per km. Walking is part of the plan, not a failure.` : ''}${skeleton.unit === 'mixed' ? `
@@ -1104,13 +875,10 @@ RULES
   to KILOMETRES once the runner can run about 30 minutes non-stop. For weeks
   given in minutes, talk about time and effort, never kilometres or pace;
   walking is part of the plan, not a failure. The switch is a milestone.` : ''}
-- Keep it SHORT — this is a strict budget, not a style note. The card already
-  shows every number; your text only adds the reasoning.
 - No markdown, no bullets, no headings inside these strings.
 ${knowledge ? `\n${knowledge}\n` : ''}
 Respond with JSON only:
-{"intro":"...","weeks":[{"week_number":1,"note":"..."}],"workouts":[{"key":"<exact key>","title":"...","purpose":"...","how":"...","why":"..."}]}
-Include all ${skeleton.total_weeks} weeks and all ${shapes.length} session keys.`
+{"intro":"...","blocks":[{"block":1,"note":"..."}]}`
 
   const system =
     'You write training-plan copy for a running coach app. You never alter the' +
@@ -1143,9 +911,9 @@ Include all ${skeleton.total_weeks} weeks and all ${shapes.length} session keys.
             content: `${prompt}
 
 YOUR PREVIOUS ATTEMPT WAS NOT VALID JSON IN THE REQUIRED SHAPE.
-Output a single JSON object with exactly the keys "intro", "weeks" and
-"workouts". Every "workouts" entry needs "key" (copied exactly from the list),
-"title", "purpose", "how" and "why". No other keys, no prose, no fences.`,
+Output a single JSON object with exactly the keys "intro" and "blocks". Every
+"blocks" entry needs "block" (its number) and "note". No other keys, no prose,
+no fences.`,
           },
         ],
         json: true,
@@ -1168,37 +936,16 @@ Output a single JSON object with exactly the keys "intro", "weeks" and
     return { ...mergeDescriptions(skeleton, {}), described: false }
   }
 
-  const merged = mergeDescriptions(skeleton, described)
-  if (merged.warnings.length) {
-    console.warn(
-      `[plan] ⚠️ The AI tried to change ${merged.warnings.length} calculated value(s); ` +
-        'the calculated plan was kept. Details:'
-    )
-    for (const w of merged.warnings.slice(0, 10)) console.warn(`  - ${w}`)
-  }
-  if (DEBUG) {
-    const covered = described.workouts?.length ?? 0
-    console.log(
-      `[plan] one AI call described ${covered}/${shapes.length} session types ` +
-        `across ${merged.weeks.length} weeks` +
-        `${merged.warnings.length ? `, ${merged.warnings.length} value(s) rejected` : ''}.`
-    )
-  }
-  return { ...merged, described: true }
+  return { ...mergeDescriptions(skeleton, described), described: true }
 }
 
-/** @returns {{weeks, workouts, intro}|null} null if the response is unusable. */
+/** @returns {{blocks, intro}|null} null if the response is unusable. */
 function parseDescribed(text) {
   try {
-    const parsed = JSON.parse(cleanJson(text))
-    const workouts = Array.isArray(parsed?.workouts) ? parsed.workouts : []
-    // At least one session must carry usable text, or this was pointless.
-    if (!workouts.some((w) => w?.key && (w.how || w.why))) return null
-    return {
-      intro: typeof parsed.intro === 'string' ? parsed.intro : '',
-      weeks: Array.isArray(parsed.weeks) ? parsed.weeks : [],
-      workouts,
-    }
+    const parsed = JSON.parse(forAnyone(cleanJson(text)))
+    const intro = typeof parsed?.intro === 'string' ? parsed.intro : ''
+    const blocks = Array.isArray(parsed?.blocks) ? parsed.blocks : []
+    return intro || blocks.some((b) => b?.note) ? { intro, blocks } : null
   } catch {
     return null
   }

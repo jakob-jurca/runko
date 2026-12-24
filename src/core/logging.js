@@ -76,7 +76,7 @@ export function plannedWorkoutRow(day, { userId, date = todayISO() } = {}) {
 export function prefillFromPlan(day, date = todayISO()) {
   if (!day) return { distance: '', duration: '', effort: DEFAULT_EFFORT, date }
   if (day.type === 'time_trial') {
-    return { distance: String(day.trial_km ?? day.distance_km), duration: '', effort: defaultEffortFor(day.type), date }
+    return { distance: String(day.trial_km ?? day.distance_km), duration: '', effort: day.kind === 'goal_day' ? DEFAULT_EFFORT : defaultEffortFor(day.type), date }
   }
   return {
     distance: Number(day.distance_km) > 0 ? String(day.distance_km) : '',

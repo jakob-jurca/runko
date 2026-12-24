@@ -246,16 +246,16 @@ export default function Chat() {
   return (
     <div className="mx-auto flex h-[calc(100dvh-5.5rem-env(safe-area-inset-bottom))] max-w-2xl flex-col md:h-[100dvh]">
       <header className="flex items-center gap-3 border-b border-surface-line px-4 pb-3 pt-[max(1rem,env(safe-area-inset-top))] sm:px-6">
-        <img src="/runko.svg" alt="" className="h-10 w-10 rounded-xl" />
+        <img src="/runko.svg" alt="" className="h-10 w-10" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-base font-semibold leading-tight">{t.chat.title}</h1>
+          <h1 className="text-2xl leading-none">{t.chat.title}</h1>
           {/* No fake "online" status (V8): what is real is today's message count. */}
           {left !== null && <p className="text-xs text-zinc-400">{t.chat.leftHeader(left)}</p>}
         </div>
         {messages.length > 0 && (
           <button
             onClick={() => setConfirmClear(true)}
-            className="flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-zinc-400 transition hover:bg-rose-500/10 hover:text-rose-300"
+            className="flex min-h-[36px] shrink-0 items-center gap-1.5 rounded-full px-3 text-sm text-zinc-400 transition hover:bg-rose-500/10 hover:text-rose-300"
           >
             <Trash size={14} />
             {t.chat.clear}
@@ -278,15 +278,15 @@ export default function Chat() {
 
         {messages.length === 0 && (
           <div className="animate-fade-up">
-            <div className="max-w-[85%] rounded-card rounded-tl-md bg-surface px-4 py-3 text-[15px] leading-relaxed text-zinc-100 ring-1 ring-inset ring-surface-line">
+            <div className="max-w-[46ch] text-lg leading-relaxed text-zinc-100">
               {t.chat.greeting(profile.name?.split(' ')[0])}
             </div>
-            <div className="mt-4 flex flex-col items-start gap-2">
+            <div className="mt-6 flex flex-col gap-2">
               {SUGGESTIONS.map((s) => (
                 <button
                   key={s}
                   onClick={() => send(s)}
-                  className="min-h-[44px] rounded-full bg-surface-raised px-4 py-2 text-left text-sm text-zinc-200 ring-1 ring-inset ring-white/10 transition hover:text-white hover:ring-primary/50 active:scale-[0.98]"
+                  className="option !py-3.5 text-zinc-100"
                 >
                   {s}
                 </button>
@@ -298,10 +298,10 @@ export default function Chat() {
         {messages.map((m) => (
           <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
             <div
-              className={`max-w-[85%] whitespace-pre-wrap rounded-card px-4 py-2.5 text-[15px] leading-relaxed ${
+              className={`max-w-[85%] whitespace-pre-wrap rounded-card px-4 py-2.5 text-base leading-relaxed ${
                 m.role === 'user'
-                  ? 'rounded-br-md bg-primary text-white'
-                  : 'rounded-tl-md bg-surface text-zinc-100 ring-1 ring-inset ring-surface-line'
+                  ? 'rounded-br-md bg-surface-raised text-zinc-50'
+                  : '!max-w-full !px-0 text-zinc-100'
               }`}
             >
               {m.content}
@@ -320,7 +320,7 @@ export default function Chat() {
 
         {thinking && (
           <div className="flex justify-start" aria-label={t.common.thinking}>
-            <div className="flex gap-1.5 rounded-card rounded-tl-md bg-surface px-4 py-4 ring-1 ring-inset ring-surface-line">
+            <div className="flex gap-1.5 py-3">
               {[0, 1, 2].map((i) => (
                 <span
                   key={i}

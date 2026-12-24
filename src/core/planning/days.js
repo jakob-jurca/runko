@@ -27,11 +27,26 @@ function combinations(pool, k) {
   return out
 }
 
-/** How evenly a set of days spreads over the week (bigger = better). */
+/**
+ * The week a coach would draw when every day is open: the long run on Sunday
+ * after an easy or free day, Monday off, room between the two key days.
+ */
+const CLASSIC = {
+  2: ['Wednesday', 'Sunday'],
+  3: ['Tuesday', 'Thursday', 'Sunday'],
+  4: ['Tuesday', 'Wednesday', 'Friday', 'Sunday'],
+  5: ['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Sunday'],
+  6: ['Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+}
+
+/** How evenly a set of days spreads over the week (bigger = better), then how classic it is. */
 function spreadScore(days) {
   const i = days.map(idx).sort((a, b) => a - b)
   const gaps = i.map((d, k) => (k === 0 ? d + 7 - i[i.length - 1] : d - i[k - 1]))
-  return Math.min(...gaps) * 10 + (i[i.length - 1] >= 5 ? 1 : 0) // prefer a weekend long run
+  const uneven = gaps.reduce((s, g) => s + g * g, 0)
+  const classic = days.filter((d) => CLASSIC[days.length]?.includes(d)).length
+  const weekend = days.includes('Sunday') ? 3 : days.includes('Saturday') ? 2 : 0
+  return -uneven * 10 + classic + weekend
 }
 
 /**

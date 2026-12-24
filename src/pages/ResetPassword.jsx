@@ -4,6 +4,7 @@ import { useAuth } from '../context/AuthContext'
 import { supabase } from '../core/supabase'
 import { parseAuthUrl } from '../core/auth-url'
 import { setNewPassword, requestPasswordReset, confirmEmailLink, MIN_PASSWORD_LENGTH } from '../core/auth-flows'
+import AuthShell from '../components/AuthShell'
 import Spinner from '../components/Spinner'
 import { t } from '../core/strings'
 import { RESET_REDIRECT_PATH } from './Auth'
@@ -128,34 +129,25 @@ export default function ResetPassword() {
   const brokenLink = !done && !awaitingConfirm && (linkFailed || !recovery || !session)
 
   return (
-    <div className="flex min-h-[100dvh] flex-col items-center justify-center px-6">
-      <div className="w-full max-w-sm animate-fade-up">
-        <div className="mb-10 text-center">
-          <img src="/runko.svg" alt="" className="mx-auto mb-4 h-16 w-16" />
-          <h1 className="text-3xl font-extrabold tracking-tight">
-            {awaitingConfirm ? t.reset.confirmTitle : brokenLink ? t.reset.expiredTitle : t.reset.title}
-          </h1>
-          <p className="mt-2 text-sm text-zinc-400">
-            {awaitingConfirm ? t.reset.confirmBody : brokenLink ? t.reset.expiredSubtitle : t.reset.subtitle}
-          </p>
-        </div>
-
+    <AuthShell
+      title={done ? t.reset.doneTitle : awaitingConfirm ? t.reset.confirmTitle : brokenLink ? t.reset.expiredTitle : t.reset.title}
+      subtitle={done ? t.reset.doneBody : awaitingConfirm ? t.reset.confirmBody : brokenLink ? t.reset.expiredBody : t.reset.subtitle}
+    >
         {awaitingConfirm ? (
           <div className="space-y-4">
             <button type="button" onClick={confirmLink} disabled={busy} className="btn-primary w-full">
-              {busy ? <Spinner className="h-5 w-5 text-white" /> : t.reset.confirmButton}
+              {busy ? <Spinner className="h-5 w-5 text-canvas" /> : t.reset.confirmButton}
             </button>
             <Link
               to="/auth"
               replace
-              className="block pt-1 text-center text-xs text-zinc-500 underline underline-offset-4 hover:text-zinc-300"
+              className="block pt-2 text-center text-sm text-zinc-300 underline underline-offset-4 hover:text-white"
             >
               {t.reset.backToLogin}
             </Link>
           </div>
         ) : brokenLink ? (
-          <form onSubmit={requestNewLink} className="card space-y-4">
-            <p className="text-sm leading-relaxed text-zinc-400">{t.reset.expiredBody}</p>
+          <form onSubmit={requestNewLink} className="space-y-4">
             <div>
               <label className="label" htmlFor="reset-email">{t.auth.email}</label>
               <input
@@ -172,33 +164,27 @@ export default function ResetPassword() {
               />
             </div>
 
-            {resendError && <p className="text-sm text-rose-400" role="alert">{resendError}</p>}
-            {resendInfo && <p className="text-sm text-emerald-400" role="status">{resendInfo}</p>}
+            {resendError && <p className="text-sm text-rose-300" role="alert">{resendError}</p>}
+            {resendInfo && <p className="text-sm text-zinc-100" role="status">{resendInfo}</p>}
 
             <button type="submit" disabled={busy} className="btn-primary w-full">
-              {busy ? <Spinner className="h-5 w-5 text-white" /> : t.reset.requestNew}
+              {busy ? <Spinner className="h-5 w-5 text-canvas" /> : t.reset.requestNew}
             </button>
 
             <Link
               to={session ? '/' : '/auth'}
               replace
-              className="block pt-1 text-center text-xs text-zinc-500 underline underline-offset-4 hover:text-zinc-300"
+              className="block pt-2 text-center text-sm text-zinc-300 underline underline-offset-4 hover:text-white"
             >
               {session ? t.log.backToDashboard : t.reset.backToLogin}
             </Link>
           </form>
-        ) : done ? (
-          <div className="card text-center">
-            <p className="text-3xl">✅</p>
-            <p className="mt-3 font-semibold">{t.reset.doneTitle}</p>
-            <p className="mt-1 text-sm text-zinc-400">{t.reset.doneBody}</p>
-          </div>
-        ) : (
+        ) : done ? null : (
           <form onSubmit={submit} className="space-y-4">
             {/* Whose password this is: a link opened while someone else was
                 signed in here replaces that session, and it should be plain. */}
             {session?.user?.email && (
-              <p className="text-center text-sm text-zinc-400">{session.user.email}</p>
+              <p className="text-zinc-300">{session.user.email}</p>
             )}
             <div>
               <label className="label" htmlFor="reset-new">{t.reset.newPassword}</label>
@@ -230,10 +216,10 @@ export default function ResetPassword() {
               />
             </div>
 
-            {error && <p className="text-sm text-rose-400" role="alert">{error}</p>}
+            {error && <p className="text-sm text-rose-300" role="alert">{error}</p>}
 
             <button type="submit" disabled={busy} className="btn-primary w-full">
-              {busy ? <Spinner className="h-5 w-5 text-white" /> : t.reset.submit}
+              {busy ? <Spinner className="h-5 w-5 text-canvas" /> : t.reset.submit}
             </button>
 
             {/* Leaving must end the recovery session, not just the screen —
@@ -242,13 +228,12 @@ export default function ResetPassword() {
               type="button"
               onClick={cancel}
               disabled={busy}
-              className="block w-full pt-1 text-center text-xs text-zinc-400 underline underline-offset-4 hover:text-zinc-400"
+              className="block w-full pt-2 text-center text-sm text-zinc-300 underline underline-offset-4 hover:text-white"
             >
               {t.reset.cancel}
             </button>
           </form>
         )}
-      </div>
-    </div>
+    </AuthShell>
   )
 }

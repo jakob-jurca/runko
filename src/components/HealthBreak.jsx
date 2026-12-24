@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { FirstAidKit, Minus, Plus, Stethoscope } from '@phosphor-icons/react'
+import { CaretRight, FirstAidKit, Minus, Plus, Stethoscope } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
 import { reportHealthBreak, undoHealthBreak } from '../core/plan'
 import { doctorAdvised, BREAK_KINDS, MIN_BREAK_DAYS, MAX_BREAK_DAYS } from '../core/health-break'
 import { friendlyError } from '../core/errors'
 import { todayISO, dayMonthLongSl } from '../core/dates'
 import { t } from '../core/strings'
+import Dialog from './Dialog'
 
 /** "8. oktober" from an ISO date. */
 const dayMonth = (iso) =>
@@ -59,25 +60,15 @@ export function HealthBreakButton({ plans, onChanged, className = '' }) {
     <>
       <button
         onClick={() => setOpen(true)}
-        className={`inline-flex min-h-[44px] items-center gap-2 rounded-full bg-surface-raised px-4 text-sm font-semibold text-zinc-200 ring-1 ring-inset ring-white/10 transition hover:text-white active:scale-[0.98] ${className}`}
+        className={className || 'link !text-zinc-300'}
       >
-        <FirstAidKit size={18} className="text-rose-300" />
         {H.button}
+        {className && <CaretRight size={16} className="shrink-0 text-zinc-500" aria-hidden />}
       </button>
 
       {open && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 animate-fade-in sm:items-center sm:p-6"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="health-break-title"
-          onClick={close}
-        >
-          <div
-            className="max-h-[90dvh] w-full max-w-sm overflow-y-auto rounded-card bg-surface-raised p-6 ring-1 ring-inset ring-white/10 animate-fade-up"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h2 id="health-break-title" className="text-lg font-semibold">{H.title}</h2>
+        <Dialog labelledBy="health-break-title" onClose={close} busy={busy}>
+            <h2 id="health-break-title" className="display text-3xl">{H.title}</h2>
 
             {result ? (
               <div className="mt-3 space-y-3 text-sm leading-relaxed">
@@ -103,9 +94,7 @@ export function HealthBreakButton({ plans, onChanged, className = '' }) {
                         key={k}
                         aria-pressed={kind === k}
                         onClick={() => setKind(k)}
-                        className={`min-h-[44px] rounded-xl px-2 text-sm font-medium ring-1 ring-inset transition ${
-                          kind === k ? 'bg-primary-faint text-primary-light ring-primary/50' : 'bg-canvas/60 text-zinc-300 ring-white/10'
-                        }`}
+                        className="chip !px-2"
                       >
                         {H.kinds[k]}
                       </button>
@@ -119,7 +108,7 @@ export function HealthBreakButton({ plans, onChanged, className = '' }) {
                     <button type="button" onClick={() => step(-1)} aria-label={H.fewer} className="flex h-11 w-11 items-center justify-center rounded-full bg-canvas/60 ring-1 ring-inset ring-white/10">
                       <Minus size={16} />
                     </button>
-                    <span className="min-w-[5.5rem] text-center font-mono text-lg font-semibold" aria-live="polite">
+                    <span className="display min-w-[6rem] text-center text-3xl" aria-live="polite">
                       {days} {H.daysUnit(days)}
                     </span>
                     <button type="button" onClick={() => step(1)} aria-label={H.more} className="flex h-11 w-11 items-center justify-center rounded-full bg-canvas/60 ring-1 ring-inset ring-white/10">
@@ -128,7 +117,7 @@ export function HealthBreakButton({ plans, onChanged, className = '' }) {
                   </div>
                   <div className="mt-2 flex gap-2">
                     {[3, 7, 14].map((n) => (
-                      <button type="button" key={n} onClick={() => setDays(n)} className="min-h-[36px] rounded-full bg-canvas/60 px-3 text-xs text-zinc-300 ring-1 ring-inset ring-white/10">
+                      <button type="button" key={n} onClick={() => setDays(n)} className="chip">
                         {n} {H.daysUnit(n)}
                       </button>
                     ))}
@@ -156,8 +145,7 @@ export function HealthBreakButton({ plans, onChanged, className = '' }) {
                 </div>
               </form>
             )}
-          </div>
-        </div>
+        </Dialog>
       )}
     </>
   )
@@ -199,7 +187,7 @@ export function HealthBreakNotice({ breakRow, plans, onUndone }) {
   }
 
   return (
-    <section className="mt-3 rounded-card bg-rose-500/[0.07] p-4 ring-1 ring-inset ring-rose-500/20 animate-fade-in">
+    <section className="mt-5 rounded-card bg-surface p-4 animate-fade-in">
       <div className="flex items-start gap-3">
         <FirstAidKit size={20} className="mt-0.5 shrink-0 text-rose-300" />
         <div className="min-w-0 flex-1 text-sm leading-relaxed">
@@ -211,7 +199,7 @@ export function HealthBreakNotice({ breakRow, plans, onUndone }) {
             <div className="mt-3"><DoctorNote kind={breakRow.kind} /></div>
           )}
           {error && <p className="mt-2 text-rose-300" role="alert">{error}</p>}
-          <button onClick={undo} disabled={busy} className="mt-2 text-xs text-zinc-400 underline underline-offset-4 hover:text-zinc-200">
+          <button onClick={undo} disabled={busy} className="mt-1 min-h-[44px] text-sm text-zinc-300 underline underline-offset-4 hover:text-zinc-200">
             {busy ? H.saving : H.undo}
           </button>
         </div>

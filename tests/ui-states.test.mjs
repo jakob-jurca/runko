@@ -9,7 +9,7 @@ const dash = read('src/pages/Dashboard.jsx')
 
 console.log('\n=== U4: a failed Dashboard load is not "no plan" ===')
 check('the load error is kept in state', /\.catch\(\(err\) => \{[\s\S]{0,80}setLoadError\(true\)/.test(dash))
-check('the error state renders before the no-plan state', dash.indexOf('if (loadError)') > 0 && dash.indexOf('if (loadError)') < dash.indexOf('<main className="mx-auto max-w-2xl'))
+check('the error state renders before the no-plan state', dash.indexOf('if (loadError)') > 0 && dash.indexOf('if (loadError)') < dash.indexOf('<NoPlan '))
 check('retry reloads the data', /setReloadKey\(\(k\) => k \+ 1\)/.test(dash) && /\[profile, reloadKey\]/.test(dash))
 check('Slovenian error copy says nothing was deleted', /nič ni izbrisano/.test(t.dashboard.loadFailed))
 
@@ -92,8 +92,8 @@ for (const [fn, kind] of [['savePlan', 'plans'], ['replacePlan', 'plans'], ['add
   check(`${fn} drops cached ${kind}`, (fnOf(fn).match(new RegExp(`invalidateReads\\('${kind}'`, 'g')) || []).length >= 2)
 }
 check('every write to plans/workouts goes through a function that invalidates',
-  ['savePlan', 'replacePlan', 'addWorkout', 'updateWorkout', 'deleteWorkout'].every((fn) => /invalidateReads\(/.test(fnOf(fn))) &&
-    (db3.match(/from\('(training_plans|workouts)'\)\s*\.(insert|upsert|update|delete)/g) || []).length <= 6)
+  ['savePlan', 'savePlanWeeks', 'replacePlan', 'addWorkout', 'updateWorkout', 'deleteWorkout'].every((fn) => /invalidateReads\(/.test(fnOf(fn))) &&
+    (db3.match(/from\('(training_plans|workouts)'\)\s*\.(insert|upsert|update|delete)/g) || []).length <= 7)
 check('sign-out clears the cache', /SIGNED_OUT[\s\S]{0,40}clearReadCache\(\)/.test(read('src/context/AuthContext.jsx')))
 check('Dashboard has one visibility listener, no focus listener', !/addEventListener\('focus'/.test(dash) || !/addEventListener\('focus'/.test(read('src/pages/Dashboard.jsx')))
 
@@ -117,14 +117,14 @@ check('t.common.continue is Slovenian', t.common.continue === 'Naprej')
 console.log('\n=== U3: today first on the Dashboard ===')
 const dash3 = read('src/pages/Dashboard.jsx')
 const main = dash3.slice(dash3.indexOf('return (\n    <main'))
-check('the Danes card comes right after the header, before the coach line', main.indexOf('today-title') > main.indexOf('</header>') && main.indexOf('today-title') < main.indexOf('coach message + progress ring'))
-check('the Danes card can log the session', /<WorkoutCard\s+day=\{todayDay\}[\s\S]{0,300}onQuickLog=\{quickLog\}/.test(dash3))
+check('the Danes card comes right after the header, before the coach line', main.indexOf('today-title') > main.indexOf('</header>') && main.indexOf('today-title') < main.indexOf("the coach's line for today") && main.indexOf("the coach's line for today") > 0)
+check('the Danes card can log the session', /<SessionBody day=\{todayDay\}[^>]*\{\.\.\.actions\(todayIndex\)\}/.test(dash3) && /const actions = [\s\S]{0,200}onQuickLog: quickLog/.test(dash3))
 check('copy is Slovenian', t.dashboard.todayTitle === 'Danes')
 
 console.log('\n=== U7: the full plan is reachable without a phase card ===')
 const dash4 = read('src/pages/Dashboard.jsx')
-const weekSection = dash4.slice(dash4.indexOf('/* weekly plan */'))
-check('week header links to /plan', /<Link to="\/plan"[\s\S]{0,200}t\.dashboard\.fullPlan/.test(weekSection.slice(0, 1500)))
+check('the road card links to /plan', /<Link to="\/plan"[\s\S]{0,2500}t\.journey\.openPlan/.test(dash4))
+check('Plan is in the main navigation', /to: '\/plan', label: t\.nav\.plan/.test(read('src/components/NavBar.jsx')))
 
 console.log('\n=== U8: shorter onboarding ===')
 const onb3 = read('src/pages/Onboarding.jsx')

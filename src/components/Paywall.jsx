@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Check, Hourglass, LockKey, Minus } from '@phosphor-icons/react'
+import { Check, Minus } from '@phosphor-icons/react'
 import { useAuth } from '../context/AuthContext'
 import { startCheckout, openPortal, formatDateSl } from '../core/subscription'
 import { PLANS, FEATURES, displayPrice, trialCopy } from '../core/pricing'
@@ -55,11 +55,9 @@ export default function Paywall() {
 
   return (
     <main className="mx-auto flex min-h-[100dvh] max-w-3xl flex-col px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))] animate-fade-up sm:px-6">
-      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-faint text-primary">
-        <LockKey size={24} />
-      </div>
-      <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{title}</h1>
-      <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-400">
+      <img src="/runko.svg" alt="Runko" className="mb-8 h-10 w-10" />
+      <h1 className="text-5xl leading-[0.95]">{title}</h1>
+      <p className="mt-2 max-w-[60ch] leading-relaxed text-zinc-300">
         {fixPayment ? P.bodyPayment : returning ? P.bodyEnded : P.bodyNew}
       </p>
       {cancelled && <p className="mt-3 text-sm text-amber-200">{P.checkoutCancelled}</p>}
@@ -81,9 +79,7 @@ export default function Paywall() {
                 role="radio"
                 aria-checked={interval === o.id}
                 onClick={() => setBillingInterval(o.id)}
-                className={`min-h-[40px] rounded-full px-5 text-sm font-semibold transition ${
-                  interval === o.id ? 'bg-primary text-white' : 'text-zinc-400 hover:text-zinc-200'
-                }`}
+                className="chip !bg-transparent px-5 aria-checked:!bg-zinc-50"
               >
                 {o.label}
               </button>
@@ -97,22 +93,22 @@ export default function Paywall() {
               return (
                 <section
                   key={plan.tier}
-                  className={`card flex flex-col ${plan.featured ? 'ring-1 ring-inset ring-primary/40' : ''}`}
+                  className={`card flex flex-col ${plan.featured ? '!ring-2 !ring-primary' : ''}`}
                 >
                   <div className="flex items-center justify-between gap-3">
-                    <h2 className="text-lg font-semibold">{plan.name}</h2>
+                    <h2 className="display text-3xl">{plan.name}</h2>
                     {price.saving && (
-                      <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-300">
+                      <span className="text-sm font-semibold text-primary-light">
                         {price.saving}
                       </span>
                     )}
                   </div>
                   <p className="mt-1 text-sm text-zinc-400">{plan.tagline}</p>
                   <p className="mt-5 flex items-baseline gap-1">
-                    <span className="font-mono text-3xl font-semibold text-zinc-50">{price.main}</span>
+                    <span className="display text-5xl text-zinc-50">{price.main}</span>
                     <span className="text-sm text-zinc-400">{price.unit}</span>
                   </p>
-                  <p className="mt-1 text-xs text-zinc-500">{interval === 'year' ? P.billedYearly(price.billed) : P.billedMonthly}</p>
+                  <p className="mt-1 text-sm text-zinc-400">{interval === 'year' ? P.billedYearly(price.billed) : P.billedMonthly}</p>
                   <ul className="mb-6 mt-5 space-y-2.5">
                     {FEATURES.map((f) => {
                       const v = f[plan.tier]
@@ -146,13 +142,13 @@ export default function Paywall() {
           <p className="mt-5 max-w-[65ch] text-sm leading-relaxed text-zinc-300">
             {a.trialAvailable ? trialCopy(true).line : P.noTrialLine}
           </p>
-          <p className="mt-2 text-xs text-zinc-500">{P.promoHint}</p>
+          <p className="mt-2 text-sm text-zinc-400">{P.promoHint}</p>
         </>
       )}
 
       {error && <p className="mt-4 text-sm text-rose-300" role="alert">{error}</p>}
 
-      <button onClick={signOut} className="mt-10 self-start text-xs text-zinc-500 underline underline-offset-4 hover:text-zinc-300">
+      <button onClick={signOut} className="mt-10 self-start text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-300">
         {t.settings.signOut}
       </button>
     </main>
@@ -166,25 +162,23 @@ export default function Paywall() {
 function ComingSoon({ ended, endedOn, hasProfile, onSignOut }) {
   const C = t.billing.comingSoon
   return (
-    <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-4 py-10 animate-fade-up sm:px-6">
-      <div className="mb-5 flex h-12 w-12 items-center justify-center rounded-xl bg-primary-faint text-primary">
-        <Hourglass size={24} />
-      </div>
-      <h1 className="text-[1.75rem] font-bold leading-tight tracking-tight">{ended ? C.titleEnded : C.title}</h1>
-      <p className="mt-3 leading-relaxed text-zinc-400">{C.body}</p>
+    <main className="mx-auto flex min-h-[100dvh] max-w-md flex-col justify-center px-5 py-10 animate-fade-up sm:px-6">
+      <img src="/runko.svg" alt="Runko" className="mb-8 h-10 w-10" />
+      <h1 className="text-5xl leading-[0.95]">{ended ? C.titleEnded : C.title}</h1>
+      <p className="mt-3 leading-relaxed text-zinc-300">{C.body}</p>
       {ended && endedOn && <p className="mt-3 text-sm text-zinc-400">{C.endedOn(formatDateSl(endedOn))}</p>}
-      {ended && <p className="mt-3 leading-relaxed text-zinc-400">{C.data}</p>}
-      {ended && <p className="mt-3 leading-relaxed text-zinc-400">{C.next}</p>}
+      {ended && <p className="mt-3 leading-relaxed text-zinc-300">{C.data}</p>}
+      {ended && <p className="mt-3 leading-relaxed text-zinc-300">{C.next}</p>}
       {/* Account matters stay reachable without access (U12). */}
       <section className="mt-8 space-y-3">
         <ExportData />
         <DeleteAccount needsPassword={hasProfile} />
       </section>
-      <p className="mt-6 flex gap-4 text-xs text-zinc-400">
+      <p className="mt-6 flex gap-4 text-sm text-zinc-400">
         <Link to="/zasebnost" className="underline underline-offset-4 hover:text-zinc-200">{t.legal.privacy}</Link>
         <Link to="/pogoji" className="underline underline-offset-4 hover:text-zinc-200">{t.legal.terms}</Link>
       </p>
-      <button onClick={onSignOut} className="mt-8 self-start text-xs text-zinc-400 underline underline-offset-4 hover:text-zinc-200">
+      <button onClick={onSignOut} className="mt-8 self-start text-sm text-zinc-400 underline underline-offset-4 hover:text-zinc-200">
         {t.settings.signOut}
       </button>
     </main>

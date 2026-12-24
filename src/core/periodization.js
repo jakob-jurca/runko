@@ -193,6 +193,12 @@ export function pacesFromVdot(vdot) {
   return out
 }
 
+/** Race pace over a distance for the runner these training paces belong to. */
+export function racePaceFrom(paces, distanceKm) {
+  const vdot = vo2AtVelocity(1000 / paces.threshold) / PACE_INTENSITIES.threshold
+  return raceTimeForVdot(vdot, distanceKm) / distanceKm
+}
+
 /**
  * How wide a pace target should be, by intensity.
  *
@@ -343,6 +349,50 @@ export function predictRaceTime(vdot, distanceKm, weeklyKm = null) {
   return half === null ? null : round2(half * (distanceKm / 21.0975) ** k)
 }
 
+/** The fitness that runs `minutes` over the distance: predictRaceTime() read backwards. */
+export function vdotForTarget(distanceKm, minutes, weeklyKm = null) {
+  if (!(distanceKm > 0) || !(minutes > 0)) return null
+  let lo = VDOT_MIN - 10
+  let hi = VDOT_MAX + 10
+  for (let i = 0; i < 40; i++) {
+    const mid = (lo + hi) / 2
+    if (predictRaceTime(mid, distanceKm, weeklyKm) > minutes) lo = mid
+    else hi = mid
+  }
+  return (lo + hi) / 2
+}
+
+/**
+ * The level's default, moved by what else is known: "intermediate" on 15 km a
+ * week is not the same runner as on 45, nor at 70 the same as at 27. VO2max
+ * falls by up to about 10% per decade in trained masters runners (Tanaka &
+ * Seals 2008). Only used until a run or a test says more.
+ */
+export function levelVdot({ fitnessLevel = 'beginner', weeklyKm = null, age = null }) {
+  const level = VDOT_BY_LEVEL[fitnessLevel] ? fitnessLevel : 'beginner'
+  const km = weeklyKm ?? Infinity
+  const less = level === 'intermediate' ? (km < 20 ? 3 : km < 30 ? 1.5 : 0) : level === 'advanced' ? (km < 40 ? 4 : km < 55 ? 2 : 0) : 0
+  const byAge = age > 40 ? 1 - 0.008 * (Math.min(age, 80) - 40) : 1
+  return round1(clamp((VDOT_BY_LEVEL[level] - less) * byAge, VDOT_MIN, VDOT_MAX))
+}
+
+/** How far above the level's default a target time may lift the training paces. */
+const TARGET_LIFT = { beginner: 3, intermediate: 6, advanced: 10 }
+
+/**
+ * Nothing logged, but a target time: people ask for times near what they can
+ * run, so today's fitness is read a little under the target. A target far above
+ * the stated level only counts up to TARGET_LIFT; the rest stays a gap that the
+ * feasibility check names. Without this the paces came from the level label
+ * alone and contradicted the goal pace (DECISIONS.md P7).
+ */
+export function vdotFromTarget({ distanceKm, minutes, weeklyKm = null, fitnessLevel = 'beginner' }) {
+  const wanted = vdotForTarget(distanceKm, minutes, weeklyKm)
+  if (!wanted) return null
+  const level = VDOT_BY_LEVEL[fitnessLevel] ? fitnessLevel : 'beginner'
+  return round1(clamp(wanted * 0.985, VDOT_MIN, VDOT_BY_LEVEL[level] + TARGET_LIFT[level]))
+}
+
 export function raceTimeForVdot(vdot, distanceKm) {
   if (!(vdot > 0) || !(distanceKm > 0)) return null
   let lo = 1
@@ -491,6 +541,13 @@ export const PHASE_INTENT = {
   return: 'ponovno navajanje kit, kosti in sklepov na tek, brez intenzivnosti',
   consistency: 'rednost in užitek v teku, večinoma lahkotno',
   maintain: 'ohranjanje forme brez nadgradnje obsega',
+}
+
+/** The development blocks of a long season, before the race block (planning/season.js). */
+export const SEASON_INTENT = {
+  speed: 'hitrost in ekonomičen korak, da bo ciljni tempo lažji',
+  threshold: 'tempo, ki ga zdržiš dlje časa, in daljši dolgi teki',
+  strength: 'moč nog v klancih in vzdržljivost na utrujenih nogah',
 }
 
 export const TAPER_WEEKS = 2

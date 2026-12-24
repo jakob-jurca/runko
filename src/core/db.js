@@ -260,6 +260,16 @@ export async function savePlan(userId, weekNumber, planJson) {
   return data
 }
 
+/** Save several weeks of the plan in one write; the plan's start date stays. */
+export async function savePlanWeeks(userId, weeks) {
+  invalidateReads('plans', userId)
+  const { error } = await supabase
+    .from('training_plans')
+    .upsert(weeks.map((w) => ({ user_id: userId, week_number: w.week_number, plan_json: w.plan_json })), { onConflict: 'user_id,week_number' })
+  if (error) throw error
+  invalidateReads('plans', userId)
+}
+
 // ---------- training_breaks ("Poškodba / bolezen") ----------
 
 /**
