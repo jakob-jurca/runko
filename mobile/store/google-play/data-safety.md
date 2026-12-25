@@ -21,7 +21,7 @@ processing terms of both in place; without them, mark the Groq rows as shared.
 | Health and fitness: Fitness info | Yes | No | Required | App functionality, Personalization |
 | Messages: Other in-app messages | Yes | No | Optional | App functionality, Personalization |
 | App activity: App interactions | Yes | No | Optional (switch in Settings) | Analytics |
-| App activity: Other user-generated content (notes) | Yes | No | Optional | App functionality, Personalization |
+| App activity: Other user-generated content (notes, reports of coach answers) | Yes | No | Optional | App functionality, Personalization |
 
 Not collected: location, financial info, photos, videos, audio, files, calendar, contacts, web history, crash logs,
 diagnostics, device or other IDs. No advertising ID.

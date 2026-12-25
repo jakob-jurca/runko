@@ -112,6 +112,13 @@ if (unique.includes('subscriptions')) {
   check('subscriptions: client writes revoked', /revoke\s+insert,\s*update,\s*delete\s+on\s+public\.subscriptions\s+from\s+anon,\s*authenticated/i.test(code))
 }
 
+// --- answer_reports: add and read your own, never change or remove -----------
+{
+  const own = policies.filter((p) => p.table === 'answer_reports')
+  check('answer_reports: only read and add policies', own.length === 2 && own.every((p) => /for\s+(select|insert)/i.test(p.body)))
+  check('answer_reports: everything else is revoked', /revoke\s+all\s+on\s+public\.answer_reports\s+from\s+anon,\s*authenticated/i.test(code) && !/grant\s+(all|update|delete)[^;]*answer_reports/i.test(code))
+}
+
 // --- S5: the client cannot delete its users row (re-insert = new trial) -------
 check('users: client DELETE revoked (no trial reset by re-insert)',
   /revoke\s+delete\s+on\s+public\.users\s+from\s+anon,\s*authenticated/i.test(code))

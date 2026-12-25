@@ -26,7 +26,7 @@ Naredi ga na enem iPhonu in enem Androidu, s testno gradnjo in novim testnim ra�
 **Trener**
 
 16. Pošlji vprašanje. Tipkovnica ne prekriva polja, zadnje sporočilo je vidno.
-17. »Prijavi odgovor«: izberi razlog, odpre se pošta s pripravljenim besedilom. Nato odgovor skrij.
+17. »Prijavi odgovor«: izberi razlog, dopiši nekaj besed (tipkovnica ne prekriva polja) in pošlji. Ostaneš v aplikaciji, vidiš zahvalo, odgovor je skrit.
 18. Nastavitve › AI trener › Prekliči dovoljenje: Trener pokaže, da je izklopljen.
 
 **Opomniki**

@@ -15,6 +15,7 @@ store and Expo accounts, Supabase redirect addresses, final screenshots from a p
 - Not in the app: landing page, /pregled, payments, web push.
 - No payments: `lib/neutral.js` also cleans server messages. `tests/no-payments.test.mjs` scans the source.
 - AI: nothing is sent before the runner allows it (`lib/consent.js`; `src/core/ai.js` asks `aiAllowed`).
+- Reports of coach answers: `components/ReportAnswer.jsx`, `src/core/reports.js`, table `answer_reports` (migration v14).
 - Offline: last copy of the screens (`lib/offline.js`), reading only.
 - Reminders: local, same rules as the server (`lib/reminders.js`).
 - Store material: `store/`.
@@ -25,7 +26,6 @@ store and Expo accounts, Supabase redirect addresses, final screenshots from a p
 - Looking at screens without a real account: `tests/fake-backend.mjs` and `scripts/browser.mjs` (invented runner in `tests/fixtures/`).
 
 ## Known limits
-- Reporting a coach answer opens the mail app. Google's policy says "without needing to exit the app", so this is the likeliest
-  reason for a Play rejection; a form that sends directly needs a server function (owner's decision).
+- Nobody is told about a new report; the owner looks (`OWNER_STEPS.md`, "Pregled prijav").
 - An account whose web subscription still renews cannot be deleted until it is cancelled on the website (server rule).
 - With PAYMENTS_ENABLED on, an account made in the app has no access: add in-app purchases first.

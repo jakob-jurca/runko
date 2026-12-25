@@ -18,11 +18,10 @@ Users interact or exchange content with each other: **No** (the coach is softwar
 Shares the user's location with others: **No**. Digital purchases: **No**.
 
 ## AI-generated content
-Yes, text answers from the coach. Every answer can be reported from inside the app: the runner picks a reason, the
-answer can be hidden at once, and a prefilled e-mail is prepared. Topics are limited to running, and warning signs lead to
-advice to seek medical help. **Rejection risk:** the policy wants reporting "without needing to exit the app"
-(https://support.google.com/googleplay/android-developer/answer/13985936, read 2026-12-25). Sending the e-mail opens the
-mail app, so this may be refused. The safe fix is a form that sends directly, which needs a small server function.
+Yes, text answers from the coach. Every answer can be reported without leaving the app, as the policy asks
+(https://support.google.com/googleplay/android-developer/answer/13985936, read 2026-12-25): the runner picks a reason, may
+add words and sends it to our own database; the answer is then hidden. Reports are reviewed by the owner (`OWNER_STEPS.md`,
+"Pregled prijav"). Topics are limited to running, and warning signs lead to advice to seek medical help.
 
 ## Store settings
 Category: Health & Fitness. Contact e-mail: [missing]. Countries: Slovenia first.

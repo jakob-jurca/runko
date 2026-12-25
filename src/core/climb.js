@@ -96,6 +96,9 @@ function plannedByDate(plans, archive) {
   return map
 }
 
+/** What a screen holds once a break is undone: that break no longer pauses a week. */
+export const withoutBreak = (extras, id) => ({ ...extras, breaks: extras.breaks.filter((b) => b.id !== id) })
+
 const inBreak = (breaks, date) => breaks.some((b) => !b.undone_at && b.start_date <= date && b.rest_until >= date)
 
 /**

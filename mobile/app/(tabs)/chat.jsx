@@ -231,7 +231,7 @@ function Chat() {
           </View>
         </Sheet>
       )}
-      {reporting && <ReportSheet text={reporting.content} onHide={() => hide(reporting.id)} onClose={() => setReporting(null)} />}
+      {reporting && <ReportSheet place="chat" text={reporting.content} onHide={() => hide(reporting.id)} onClose={() => setReporting(null)} />}
     </SafeAreaView>
   )
 }

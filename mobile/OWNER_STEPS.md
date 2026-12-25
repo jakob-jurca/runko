@@ -18,7 +18,7 @@ račun iz aplikacije nima dostopa in vidi samo zaslon »Dostop do Runka trenutno
    - `mobile/lib/config.js`, vrstica `SUPPORT_EMAIL = ''`
    - Vercel › Project › Settings › Environment Variables: `VITE_SUPPORT_EMAIL`
 2. V `src/core/strings.js` poišči `[ime in naslov upravljavca` (dvakrat) in `[kontaktni e-naslov]` ter vpiši prave podatke.
-3. Pravnik naj pregleda pogoje in politiko zasebnosti. Potem v isti datoteki odstrani oznako osnutka (`draftBadge`, `draftNote`).
+3. Pravnik naj pregleda pogoje in politiko zasebnosti. Potem v isti datoteki izbriši vrstici `draftBadge` in `draftNote`; do takrat gradnja za trgovini ne steče.
    Naj pove tudi, ali je besedilo o Groqu dovolj, in preveri pogodbi o obdelavi podatkov s Supabase in Groq.
 4. Preveri, ali je vse vpisano:
 
@@ -140,6 +140,18 @@ Naslovi, ki jih trgovini zahtevata:
 - izbris računa: https://runko-omega.vercel.app/izbris-racuna
 
 V App Store Connect pod Business izpolni še podatke o trgovcu po evropskem aktu DSA.
+
+## Pregled prijav
+
+Prijave odgovorov trenerja preglej vsaj enkrat na teden, Google to pričakuje. Obvestila ob novi prijavi ni.
+V Supabase › SQL Editor zaženi:
+
+```sql
+select created_at, place, reason, answer, comment
+from public.answer_reports
+order by created_at desc
+limit 50;
+```
 
 ## 9. Oddaja
 

@@ -28,6 +28,7 @@ export const USER_TABLES = [
   ['runner_prefs', 'user_id'],
   ['push_subscriptions', 'user_id'],
   ['usage_events', 'user_id'],
+  ['answer_reports', 'user_id'],
 ]
 
 /** Stripe statuses that still bill: deleting would leave a charge running. */

@@ -11,7 +11,7 @@ import { extensionOffer } from '../../../src/core/planning/long-extension.js'
 import { moveTargets } from '../../../src/core/planning/move.js'
 import { journey, daysBetween } from '../../../src/core/journey'
 import { goalProgress, repeatParams } from '../../../src/core/goal-progress'
-import { climb as climbOf, awayFor, heightAtEnd } from '../../../src/core/climb'
+import { climb as climbOf, awayFor, heightAtEnd, withoutBreak } from '../../../src/core/climb'
 import { ALL_RUNS, getClimbExtras } from '../../../src/core/habit'
 import { metres, t } from '../../../src/core/strings'
 import { friendlyError } from '../../../src/core/errors'
@@ -242,7 +242,7 @@ export default function Today() {
       {plans.length === 0 ? <NoPlan workouts={workouts} router={router} /> : (
         <>
           {/* Injury or illness changes what today means, so it comes first. */}
-          {healthBreak && <HealthBreakNotice breakRow={healthBreak} plans={plans} onUndone={(restored) => patch({ plans: restored, healthBreak: null })} />}
+          {healthBreak && <HealthBreakNotice breakRow={healthBreak} plans={plans} onUndone={(restored) => patch((d) => ({ plans: restored, healthBreak: null, extras: withoutBreak(d.extras, healthBreak.id) }))} />}
           {lastAway.current && !healthBreak && <Comeback away={lastAway.current} climb={climb} userId={profile.id} plans={plans} onPaused={addBreak} onBreak={onBreak} />}
 
           {todayDay && (
@@ -302,7 +302,7 @@ export default function Today() {
             {message ? <Text className="mt-1 leading-relaxed text-zinc-300">{message.text}</Text> : <Skeleton className="mt-2 h-4 w-3/4" />}
             <View className="flex-row flex-wrap gap-x-6">
               <LinkText onPress={() => router.navigate('/chat')}>{t.today.askCoach}</LinkText>
-              {message?.byAi && <ReportAnswer text={message.text} onHide={() => setMessage({ text: FALLBACK_QUOTES[0], byAi: false })} />}
+              {message?.byAi && <ReportAnswer place="today" text={message.text} onHide={() => setMessage({ text: FALLBACK_QUOTES[0], byAi: false })} />}
             </View>
           </View>
 

@@ -1,7 +1,8 @@
 import { check, summary } from '../../tests/harness.mjs'
 import { parseDecimal, parseWhole } from '../lib/parse.js'
 import { readSeed, dot } from '../lib/onboarding-seed.js'
-import { reportUrl, REASONS } from '../lib/report.js'
+import { readFileSync } from 'node:fs'
+import { REPORT_COMMENT_MAX, REPORT_PLACES, REPORT_REASONS, reportRow } from '../../src/core/report-row.js'
 import { t } from '../../src/core/strings.js'
 
 // Slovenian keyboards type a decimal comma.
@@ -26,11 +27,15 @@ check('block length outside 4/8/12 is dropped', readSeed({ next: 'repeat', weeks
 check('level is clamped to 1..5', readSeed({ next: 'repeat', level: '99' }).level === 5 && readSeed({ next: 'repeat' }).level === 1)
 
 // A reported coach answer.
-const url = reportUrl({ to: 'x@example.com', reason: 'harmful', text: 'Teci 40 km & več? #1', version: '1.0.0' })
-const body = new URLSearchParams(url.split('?')[1]).get('body')
-check('report goes to the one address', url.startsWith('mailto:x@example.com?subject='))
-check('report carries the reason and the answer', body.includes(t.mobile.report.reasons.harmful) && body.includes('Teci 40 km & več? #1'))
-check('a long answer is cut so mail apps accept it', decodeURIComponent(reportUrl({ to: 'x', reason: 'other', text: 'a'.repeat(9000), version: '1' })).length < 1800)
-check('every reason has a text', REASONS.every((r) => t.mobile.report.reasons[r]))
+const report = reportRow({ userId: 'u', place: 'chat', reason: 'harmful', answer: 'Teci 40 km & več?', comment: '  ' })
+check('a report holds only what a reviewer needs', Object.keys(report).sort().join() === 'answer,comment,place,reason,user_id')
+check('no words given: none stored', report.comment === null && report.answer === 'Teci 40 km & več?')
+check('long texts fit the database', reportRow({ answer: 'a'.repeat(9000), comment: 'b'.repeat(900) }).answer.length === 8000 && reportRow({ comment: 'b'.repeat(900) }).comment.length === REPORT_COMMENT_MAX)
+check('every reason has a text', REPORT_REASONS.every((r) => t.mobile.report.reasons[r]))
+const v14 = readFileSync(new URL('../../supabase/migration_v14.sql', import.meta.url), 'utf8')
+const listed = (column) => new RegExp(`${column} in \\(([^)]+)\\)`).exec(v14)[1].replace(/'/g, '').split(', ')
+check('app and database know the same reasons and places', listed('reason').join() === REPORT_REASONS.join() && listed('place').join() === REPORT_PLACES.join())
+const sheet = readFileSync(new URL('../components/ReportAnswer.jsx', import.meta.url), 'utf8')
+check('reporting never leaves the app', !/Linking|mailto/.test(sheet))
 
 export const result = summary('logic')

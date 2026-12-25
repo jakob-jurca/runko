@@ -34,6 +34,7 @@ const good = { email: 'pomoc@example.com', legalText: 'Upravljavec je podjetje.'
 check('a complete setup may be built', releaseProblems(good).length === 0)
 check('no support address: no store build', releaseProblems({ ...good, email: '' }).length === 1)
 check('unfinished legal texts: no store build', releaseProblems({ ...good, legalText: 'Upravljavec je [ime].' }).length === 1)
+check('legal texts marked as a draft: no store build', releaseProblems({ ...good, draft: true }).length === 1)
 check('a local backend: no store build', releaseProblems({ ...good, env: { ...good.env, EXPO_PUBLIC_SUPABASE_URL: 'http://localhost:54399' } }).length === 1)
 const eas = JSON.parse(readFileSync(path.join(mobile, 'eas.json'), 'utf8'))
 check('the store build is a bundle with a rising build number', eas.build.production.android.buildType === 'app-bundle' && eas.build.production.autoIncrement === true)

@@ -24,7 +24,7 @@ const env = Object.fromEntries(fs.readFileSync('.env', 'utf8').split(/\r?\n/).fi
 const api = local ? process.env.SIM_URL : env.VITE_SUPABASE_URL
 const anon = local ? 'sim' : env.VITE_SUPABASE_ANON_KEY
 const CHROME = process.env.CHROME_PATH ?? { win32: 'C:/Program Files/Google/Chrome/Application/chrome.exe', darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' }[process.platform] ?? 'google-chrome'
-const TABLES = ['training_plans', 'workouts', 'chat_messages', 'coach_memory', 'health_profiles', 'training_breaks', 'weekly_reviews', 'plan_weeks', 'daily_checkins', 'runner_prefs', 'push_subscriptions', 'usage_events']
+const TABLES = ['training_plans', 'workouts', 'chat_messages', 'coach_memory', 'health_profiles', 'training_breaks', 'weekly_reviews', 'plan_weeks', 'daily_checkins', 'runner_prefs', 'push_subscriptions', 'usage_events', 'answer_reports']
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 const creds = { email: `verify-${Date.now()}@example.test`, password: crypto.randomBytes(24).toString('base64url') }

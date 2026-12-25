@@ -181,7 +181,7 @@ export function Choice({ label, value, onChange, options }) {
     <View>
       <Text className="font-medium leading-relaxed text-zinc-200">{label}</Text>
       <View className="mt-2 flex-row flex-wrap gap-2">
-        {options.map((o) => <Chip key={String(o.value)} label={o.label} selected={value === o.value} onPress={() => onChange(value === o.value ? null : o.value)} />)}
+        {options.map((o) => <Chip key={String(o.value)} label={o.label} accessibilityLabel={`${label} ${o.label}`} selected={value === o.value} onPress={() => onChange(value === o.value ? null : o.value)} />)}
       </View>
     </View>
   )

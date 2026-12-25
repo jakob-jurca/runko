@@ -213,10 +213,12 @@ This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
   would have no trial. Written in mobile/STORE_CHECKLIST.md.
 - **Permission before AI.** The phone asks before the first request to Groq (Apple 5.1.2(i)) and works without it. The answer is
   kept in the auth user's metadata. src/core/ai.js asks `aiAllowed`; on the web it is always yes, as before.
-- **Reporting an answer:** reason and hiding inside the app, sending by a prefilled e-mail. No new server function.
+- **Reporting an answer** (changed the same day; first it was a prefilled e-mail): a form in the app writes to `answer_reports`
+  (migration v14). Kept: the answer, where it stood, the reason, optional words, the time. Not kept: the question or the
+  conversation. A runner can add and read only their own, at most 20 a day; nobody can change one. Gone after 13 months at most.
 - **Reminders are local** and use the server's own rules file. Turning them on never touches web push.
 - **Offline is for reading.** Screens keep their last copy for 14 days; nothing is written offline and sent later.
 - **Nothing in phone backups:** Android backup is off, the session is in the secure store.
 - **/izbris-racuna** is a public web page, because Google asks for a way to delete an account without the app.
 - **Release check:** a store build stops while the support address or legal names are missing (mobile/scripts/check-release.mjs).
-- **LEGAL_VERSION not raised.** The privacy text gained a section about the phone app; what is collected did not change.
+- **LEGAL_VERSION 2026-12-25:** reports are new personal data, so everybody accepts the text once more.

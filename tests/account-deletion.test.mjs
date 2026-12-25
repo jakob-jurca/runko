@@ -9,7 +9,7 @@ console.log('\n=== S2: account deletion ===')
 // --- every table that holds a runner's rows is covered and cascades -------
 const sql = fs.readdirSync('supabase').filter((f) => f.endsWith('.sql'))
   .map((f) => fs.readFileSync(path.join('supabase', f), 'utf8')).join('\n').replace(/--[^\n]*/g, '')
-const tables = [...sql.matchAll(/create table if not exists public\.(\w+)\s*\(([\s\S]*?)\n\);/g)]
+const tables = [...sql.matchAll(/create table (?:if not exists )?public\.(\w+)\s*\(([\s\S]*?)\n\);/g)]
 const owned = tables.filter(([, , body]) => /references\s+(auth|public)\.users/.test(body))
 const listed = new Set(USER_TABLES.map(([name]) => name))
 for (const [, name, body] of owned) {
@@ -94,7 +94,7 @@ const goodPw = async (_e, pw) => pw === 'pravilno-geslo'
 
 // --- export covers every client-readable table -----------------------------
 const account = fs.readFileSync('src/core/account.js', 'utf8')
-for (const name of ['users', 'training_plans', 'workouts', 'chat_messages', 'coach_memory', 'health_profiles', 'training_breaks', 'weekly_reviews']) {
+for (const name of ['users', 'training_plans', 'workouts', 'chat_messages', 'coach_memory', 'health_profiles', 'training_breaks', 'weekly_reviews', 'answer_reports']) {
   check(`export includes ${name}`, account.includes(`['${name}',`))
 }
 

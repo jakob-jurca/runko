@@ -27,7 +27,7 @@ import WeeklyReview from '../components/WeeklyReview'
 import WorkoutCard, { SessionBody, sessionSize } from '../components/WorkoutCard'
 import { GoalProgressCard, BlockEndCard, RaceEndCard } from '../components/GoalProgress'
 import { goalProgress, repeatParams } from '../core/goal-progress'
-import { climb as climbOf, awayFor, heightAtEnd } from '../core/climb'
+import { climb as climbOf, awayFor, heightAtEnd, withoutBreak } from '../core/climb'
 import { ALL_RUNS, getClimbExtras } from '../core/habit'
 import { ClimbCard } from '../components/Climb'
 import Comeback from '../components/Comeback'
@@ -324,6 +324,7 @@ export default function Dashboard() {
                 onUndone={(restored) => {
                   setPlans(restored)
                   setHealthBreak(null)
+                  setExtras((x) => withoutBreak(x, healthBreak.id))
                 }}
               />
             )}

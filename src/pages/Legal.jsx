@@ -19,12 +19,10 @@ export default function Legal({ doc }) {
       >
         {t.legal.back}
       </button>
-      <p className="mt-4 text-sm font-semibold text-primary-light">
-        {t.legal.draftBadge}
-      </p>
+      {t.legal.draftBadge && <p className="mt-4 text-sm font-semibold text-primary-light">{t.legal.draftBadge}</p>}
       <h1 className="mt-4 text-5xl leading-[0.95]">{title}</h1>
       <p className="mt-2 text-sm text-zinc-400">{t.legal.updated(LEGAL_VERSION)}</p>
-      <p className="mt-4 text-sm leading-relaxed text-zinc-300">{t.legal.draftNote}</p>
+      {t.legal.draftNote && <p className="mt-4 text-sm leading-relaxed text-zinc-300">{t.legal.draftNote}</p>}
       <div className="mt-8 space-y-6">
         {sections.map(([heading, ...paragraphs]) => (
           <section key={heading}>

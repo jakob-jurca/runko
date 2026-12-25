@@ -17,9 +17,9 @@ export default function LegalDoc({ doc }) {
   return (
     <Screen edges={['top', 'bottom']}>
       <BackHeader title={privacy ? t.legal.privacy : t.legal.terms} onBack={back} />
-      <Text className="text-sm font-semibold text-primary-light">{t.legal.draftBadge}</Text>
+      {t.legal.draftBadge && <Text className="text-sm font-semibold text-primary-light">{t.legal.draftBadge}</Text>}
       <Text className="mt-1 text-sm text-zinc-400">{t.legal.updated(LEGAL_VERSION)}</Text>
-      <Text className="mt-3 text-sm leading-relaxed text-zinc-300">{t.legal.draftNote}</Text>
+      {t.legal.draftNote && <Text className="mt-3 text-sm leading-relaxed text-zinc-300">{t.legal.draftNote}</Text>}
       {(privacy ? t.legal.privacyDoc : TERMS).map(([heading, ...paragraphs]) => (
         <View key={heading} className="mt-7">
           <Text accessibilityRole="header" className="display text-2xl text-zinc-50">{heading}</Text>

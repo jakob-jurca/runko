@@ -427,6 +427,31 @@ async function audit() {
     check("workouts: A's row was not modified by B", intact.data?.notes === 'A-secret-run')
   }
 
+  // --- reports of coach answers (migration_v14) ------------------------------
+  // A client cannot delete a report, so A keeps one and it is reused.
+  const probe14 = await A.sb.from('answer_reports').select('id').limit(1)
+  const v14Missing = probe14.error?.code === 'PGRST205' || probe14.error?.code === '42P01'
+  if (!v14Missing) {
+    const report = { place: 'chat', reason: 'other', answer: 'RLS audit' }
+    if (!probe14.data?.length) {
+      const sent = await A.sb.from('answer_reports').insert({ user_id: A.id, ...report })
+      check(detail('answer_reports: A can report an answer', sent.error), !sent.error)
+    }
+    const mine = await A.sb.from('answer_reports').select('*')
+    const id = mine.data?.[0]?.id
+    check('answer_reports: A reads its own report', Boolean(id) && mine.data.every((r) => r.user_id === A.id))
+    check("answer_reports: B cannot read A's report", ((await B.sb.from('answer_reports').select('*')).data ?? []).every((r) => r.user_id !== A.id))
+    check('answer_reports: anonymous reads nothing', ((await anon.from('answer_reports').select('*')).data ?? []).length === 0)
+    check('answer_reports: anonymous cannot report', Boolean((await anon.from('answer_reports').insert({ user_id: A.id, ...report })).error))
+    check('answer_reports: B cannot report as A', Boolean((await B.sb.from('answer_reports').insert({ user_id: A.id, ...report })).error))
+    check('answer_reports: the time cannot be made up', Boolean((await A.sb.from('answer_reports').insert({ user_id: A.id, ...report, created_at: '2020-01-01' })).error))
+    check('answer_reports: an unknown reason is refused', Boolean((await A.sb.from('answer_reports').insert({ user_id: A.id, ...report, reason: 'x' })).error))
+    for (const [who, u] of [['A', A], ['B', B]]) {
+      check(`answer_reports: ${who} cannot change A's report`, refused(await u.sb.from('answer_reports').update({ answer: 'HACKED' }).eq('id', id).select()))
+      check(`answer_reports: ${who} cannot delete A's report`, refused(await u.sb.from('answer_reports').delete().eq('id', id).select()))
+    }
+  }
+
   await cleanup()
 
   const result = summary('rls-live')
@@ -434,6 +459,7 @@ async function audit() {
   if (v7Missing) skipped.push('health_profiles and the safety columns — run supabase/migration_v7.sql')
   if (v9Missing) skipped.push('subscriptions, plan_builds, weekly_reviews, training_breaks — run supabase/migration_v9.sql')
   if (v13Missing) skipped.push('habit tables — run supabase/migration_v13.sql')
+  if (v14Missing) skipped.push('answer_reports — run supabase/migration_v14.sql')
   if (skipped.length) result.skipped = skipped.join('; ')
   return result
 }

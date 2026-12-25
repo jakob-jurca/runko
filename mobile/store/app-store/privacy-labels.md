@@ -12,7 +12,7 @@ User privacy choices URL (optional): https://runko-omega.vercel.app/izbris-racun
 | Contact Info: Email Address | Yes | App Functionality | the account (Supabase Auth) |
 | Health & Fitness: Health | Yes | App Functionality | safety answers (pregnancy or birth, pain, injury), optional weight and health profile, injury and illness breaks |
 | Health & Fitness: Fitness | Yes | App Functionality | logged runs, experience, goal, training plan, height climbed |
-| User Content: Other User Content | Yes | App Functionality | messages to the coach, notes on runs, notes for the coach, facts the coach remembers |
+| User Content: Other User Content | Yes | App Functionality | messages to the coach, notes on runs, notes for the coach, facts the coach remembers, reports of coach answers (the answer, the reason, optional words) |
 | Identifiers: User ID | Yes | App Functionality | the account id |
 | Usage Data: Product Interaction | Yes | Analytics | first-party count: one row per runner, day and event (`usage_events`); can be turned off in Settings |
 

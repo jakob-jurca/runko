@@ -1,3 +1,7 @@
+# Reports of coach answers (2026-12-25)
+Table `answer_reports` (supabase/migration_v14.sql, additive), written by the phone app only. delete-account knows the table.
+Next migration file (if any): supabase/migration_v15.sql.
+
 # First weeks of a plan (2026-12-24)
 Fault and rules: DECISIONS.md P12. Test: tests/first-weeks.test.mjs. Rollback target for main: b1b026e. Web only, no functions
 or migrations. `npm test` really runs every suite again (3457 checks); totals reported between 12-23 and this were one suite's.

@@ -1,5 +1,5 @@
 // Vzpon: height, weeks, records. The rules that must hold whatever the runner does.
-import { climb, heightAtEnd, awayFor, PLACES, DAY_M, isRealRun } from '../src/core/climb.js'
+import { climb, heightAtEnd, awayFor, PLACES, DAY_M, isRealRun, withoutBreak } from '../src/core/climb.js'
 import { momentFor } from '../src/core/moment.js'
 import { addDaysISO } from '../src/core/dates.js'
 import { check, summary } from './harness.mjs'
@@ -127,5 +127,7 @@ check('the finish of the plan is the finish', moment([run(1)], run(6, 10), { pla
   const kinds = (m) => [m.kind, ...m.facts.map((f) => f.kind)]
   check('a first 5 km is a first only if they had never run it', kinds(momentFor(args)).includes('firstKm') && !kinds(momentFor({ ...args, knownKm: 8 })).some((k) => ['firstKm', 'longest'].includes(k)))
 }
+
+check('an undone break is gone from the screen, others stay', withoutBreak({ checkins: [], breaks: [{ id: 'a' }, { id: 'b' }] }, 'a').breaks.map((b) => b.id).join() === 'b')
 
 export default summary('climb')

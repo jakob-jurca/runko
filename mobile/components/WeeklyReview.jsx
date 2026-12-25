@@ -58,7 +58,7 @@ export default function WeeklyReview({ access, ai, profile, plans, workouts, hea
             </View>
           ))}
           {review.focus && <Text className="mt-3 leading-relaxed text-zinc-100"><Text className="font-semibold text-primary-light">{R.focus}</Text> {review.focus}</Text>}
-          <ReportAnswer text={written} onHide={() => setHidden(true)} />
+          <ReportAnswer place="review" text={written} onHide={() => setHidden(true)} />
         </>
       )}
     </View>

@@ -152,7 +152,7 @@ function Log({ params, onFinished }) {
               : (!moment || done.fromCoach) && <Text className="mt-1 leading-relaxed text-zinc-200">{done.reaction}</Text>}
             {done.adapted && <Text className="mt-3 leading-relaxed text-zinc-200">{t.log.adapted}</Text>}
             {done.repaced && <Text className="mt-3 leading-relaxed text-zinc-200">{done.repaced.faster ? t.log.repacedFaster : t.log.repacedSlower}</Text>}
-            {done.fromCoach && <ReportAnswer text={done.reaction} onHide={() => setDone((d) => ({ ...d, fromCoach: false, reaction: t.log.fallbackReaction }))} />}
+            {done.fromCoach && <ReportAnswer place="run" text={done.reaction} onHide={() => setDone((d) => ({ ...d, fromCoach: false, reaction: t.log.fallbackReaction }))} />}
           </View>
         )}
         {moment && <ReminderAsk userId={profile.id} />}
