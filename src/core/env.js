@@ -24,3 +24,8 @@ export const SUPABASE_ANON_KEY = clean(import.meta.env.VITE_SUPABASE_ANON_KEY)
 // Extra supabase-js auth options for this platform. On the web the SDK reads
 // the emailed link from the URL; a native port swaps in its own storage.
 export const AUTH_OPTIONS = { detectSessionInUrl: true }
+
+// May this runner's data go to the AI provider right now? Asked before every
+// AI call (ai.js callAi). On the web it is part of the accepted terms; the
+// mobile app asks on its own screen first, as the stores require.
+export const aiAllowed = () => true

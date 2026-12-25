@@ -13,7 +13,7 @@
  * valid auth JWT and rate-limits per user. Swapping models or providers
  * means touching this file and the function — nothing else.
  */
-import { IS_DEV, SUPABASE_URL } from './env'
+import { IS_DEV, SUPABASE_URL, aiAllowed } from './env'
 import { supabase } from './supabase'
 import { t } from './strings'
 import { isBodyGoal } from './planning/goals.js'
@@ -141,6 +141,13 @@ async function authToken() {
  * @returns {Promise<string>} model text output
  */
 async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKENS.chat, kind = null, extra = null }) {
+  // Every AI call passes here, so this is the one place the choice is kept.
+  if (!aiAllowed()) {
+    const err = new Error('The runner has not allowed AI processing.')
+    err.code = 'ai_not_allowed'
+    err.friendly = t.mobile.ai.off
+    throw err
+  }
   const token = await authToken()
   if (!token) {
     const err = new Error('No Supabase session — the AI proxy requires a signed-in user.')

@@ -566,7 +566,6 @@ export const t = {
   chat: {
     retry: 'Poskusi znova',
     title: 'Trener Runko',
-    online: '● na voljo', // mobile only; the web header shows leftHeader (AUDIT V8)
     leftHeader: (n) => `Danes še ${n} ${slPlural(n, ['sporočilo', 'sporočili', 'sporočila', 'sporočil'])}`,
     placeholder: 'Vprašaj trenerja…',
     send: 'Pošlji',
@@ -1394,24 +1393,6 @@ approach: {
   },
 
   // -------------------------------------------------------------------------
-  // Local reminders (mobile app; scheduled on the device, nothing sent to a server)
-  // -------------------------------------------------------------------------
-  reminders: {
-    title: 'Opomniki',
-    body: 'Opomniki se ustvarijo na tvoji napravi. Na strežnik se ne pošlje nič.',
-    morning: 'Jutranji opomnik',
-    morningHint: 'Vsako jutro na dan treninga: kaj te čaka danes.',
-    time: 'Ura opomnika',
-    evening: 'Večerni opomnik',
-    eveningHint: 'Večer pred dolgim tekom ali zahtevnim treningom (tempo, intervali, ponovitve, preizkus).',
-    denied: 'Obvestila so izklopljena. Vklopi jih v nastavitvah telefona in poskusi znova.',
-    unavailable: 'Obvestila v tem okolju niso na voljo.',
-    morningTitle: 'Danes te čaka trening',
-    eveningTitle: 'Jutri je zahteven trening',
-    line: (type, distance, time) => [type, distance, time].filter(Boolean).join(' · '),
-  },
-
-  // -------------------------------------------------------------------------
   // Paywall
   // -------------------------------------------------------------------------
   paywall: {
@@ -1588,6 +1569,7 @@ approach: {
       ['Koliko časa hranimo', 'Dokler imaš račun. Ko račun izbrišeš, takoj izbrišemo račun in vse podatke, povezane z njim. Zapise o porabi AI hranimo največ 90 dni, štetje uporabe največ 13 mesecev.'],
       ['Tvoje pravice', 'Pravica do dostopa in prenosljivosti (Nastavitve › Izvozi podatke), popravka, izbrisa (Nastavitve › Izbriši račun), omejitve obdelave, ugovora in preklica privolitve. Pritožbo lahko vložiš pri Informacijskem pooblaščencu RS (www.ip-rs.si).'],
       ['Mladoletni', 'Runko je namenjen osebam, starim 15 let ali več. Za mlajše ne shranimo nobenih podatkov.'],
+      ['Aplikacija za telefon', 'V aplikaciji za iPhone in Android veljajo ista pravila. Opomniki nastanejo na telefonu in jih ne pošilja naš strežnik. Na telefonu hranimo prijavo, osnutek uvoda, zadnji naloženi načrt in teke za ogled brez povezave ter drobne zapiske za prikaz. Ob odjavi jih izbrišemo. Podatke ponudniku umetne inteligence pošljemo šele, ko to v aplikaciji dovoliš, dovoljenje pa lahko prekličeš v Nastavitvah. Aplikacija ne uporablja lokacije, stikov, kamere ali oglasnega identifikatorja.'],
       ['Piškotki', 'Ne uporabljamo piškotkov za analitiko ali oglaševanje. V brskalniku hranimo le prijavo, osnutek uvoda in drobne zapiske za prikaz (na primer današnji odgovor o nogah).'],
     ],
     termsDoc: [
@@ -1691,6 +1673,114 @@ approach: {
     ],
     checkoutComingSoon:
       'Plačila so skoraj pripravljena! Stripe blagajna bo omogočena v eni prihodnjih posodobitev.',
+  },
+
+  // -------------------------------------------------------------------------
+  // Mobile app only. No prices, no packages, no hint that access can be bought.
+  // -------------------------------------------------------------------------
+  mobile: {
+    signupTitle: 'Ustvari račun',
+    signupButton: 'Ustvari račun',
+    signupNote: 'Potrebuješ samo e-naslov in geslo.',
+    emailConfirmed: 'E-naslov je potrjen. Zdaj se lahko prijaviš.',
+    showPassword: 'Pokaži geslo',
+    hidePassword: 'Skrij geslo',
+    offline: 'Ni povezave. Vidiš zadnji shranjeni načrt in teke.',
+    offlineAccess: 'Ni povezave s strežnikom. Ko se povežeš, poskusi znova.',
+    pullToRefresh: 'Osveži',
+    close: 'Zapri',
+    version: (v) => `Runko ${v}`,
+    ended: {
+      title: 'Dostop do Runka trenutno ni aktiven',
+      body: 'Nič ni izbrisano. Načrt, teki in pogovori s trenerjem ostajajo shranjeni v tvojem računu.',
+      data: 'Podatke lahko preneseš ali račun izbrišeš tudi zdaj.',
+      check: 'Preveri znova',
+    },
+    planLimitTitle: 'Novega načrta zdaj ni mogoče sestaviti',
+    planLimit: 'Trenutni načrt velja naprej, teke vpisuješ kot običajno.',
+    planLimitNext: (date) => `Nov načrt lahko sestaviš ${date}. Trenutni do takrat velja naprej.`,
+    notAvailable: 'To trenutno ni na voljo.',
+    ai: {
+      title: 'Trener uporablja umetno inteligenco',
+      intro: 'Odgovore trenerja in opise treningov sestavi jezikovni model podjetja Groq, Inc. iz ZDA. Podatke mu pošljemo samo, če to dovoliš.',
+      sentTitle: 'Kar mu pošljemo',
+      sent: [
+        'Ime, starost, cilj, izkušnje in načrt.',
+        'Zadnje teke z zapiski in oceno napora.',
+        'Tvoja sporočila, zapiske za trenerja in dejstva, ki si jih trener zapomni.',
+        'Poškodbo ali bolezen, ki jo vpišeš v aplikacijo ali omeniš trenerju.',
+      ],
+      notSentTitle: 'Česar mu ne pošljemo',
+      notSent: 'E-naslova, telesne teže, varnostnih odgovorov iz uvoda in zdravstvenega profila.',
+      use: 'Podatkov ne prodajamo in jih ne uporabljamo za oglaševanje.',
+      without: 'Brez dovoljenja načrt, vpis tekov in opomniki delujejo. Pogovora s trenerjem in njegovih komentarjev ni.',
+      allow: 'Dovolim',
+      decline: 'Nadaljuj brez AI trenerja',
+      change: 'Izbiro lahko kadar koli spremeniš v Nastavitvah.',
+      failed: 'Izbire ni bilo mogoče shraniti. Preveri povezavo in poskusi znova.',
+      off: 'AI trener je izklopljen.',
+      offBody: 'Za pogovor s trenerjem moramo nekaj podatkov poslati ponudniku umetne inteligence. Najprej preberi, katerih.',
+      read: 'Preberi in izberi',
+      settingsTitle: 'AI trener',
+      settingsOn: 'Trener sme uporabiti tvoje podatke za odgovore. Obdela jih Groq, Inc. iz ZDA.',
+      settingsOff: 'Tvojih podatkov ne pošiljamo ponudniku umetne inteligence.',
+      turnOff: 'Prekliči dovoljenje',
+    },
+    report: {
+      action: 'Prijavi odgovor',
+      title: 'Kaj je narobe s tem odgovorom?',
+      reasons: { harmful: 'Nevaren nasvet', offensive: 'Žaljiva ali neprimerna vsebina', wrong: 'Napačen podatek', other: 'Nekaj drugega' },
+      body: 'Odpre se e-pošta z odgovorom trenerja in izbranim razlogom. Pred pošiljanjem jo lahko urediš.',
+      send: 'Pripravi prijavo',
+      hidden: 'Odgovor je skrit.',
+      hide: 'Skrij odgovor v pogovoru',
+      sent: 'Hvala. Prijavo pošlješ v e-poštni aplikaciji.',
+      noMail: 'E-pošte ni bilo mogoče odpreti.',
+      noAddress: 'Naslov za prijave še ni nastavljen.',
+      writeTo: (email) => `Piši nam na ${email}.`,
+      subject: 'Prijava odgovora trenerja',
+      reason: 'Razlog',
+      answer: 'Odgovor trenerja',
+    },
+    reminders: {
+      local: 'Opomniki nastanejo na tem telefonu. Izbrana ura velja samo zanj.',
+      denied: 'Obvestila za Runko so v telefonu izklopljena.',
+      openSettings: 'Odpri nastavitve telefona',
+      unavailable: 'Obvestila v tem okolju ne delujejo.',
+      isOn: (time) => `Vklopljeno. Opomnik pride ob ${time}.`,
+    },
+    health: 'Runko ni medicinski pripomoček in ne nadomešča zdravnika. Ob bolečini v prsih, omotici ali nenavadni zadihanosti prenehaj teči in poišči zdravniško pomoč.',
+    ask: 'O bolečini ali bolezni se posvetuj z zdravnikom.',
+    exportTitle: 'Izvoz podatkov Runko',
+    contactTitle: 'Pomoč',
+    contactMissing: 'Kontaktni naslov še ni nastavljen.',
+    deleteBlocked: 'Račun ima še aktivno naročnino. Najprej jo prekliči v nastavitvah na spletu, nato lahko račun izbrišeš tudi tukaj.',
+    exportReady: 'Datoteka je pripravljena.',
+    exportFailed: 'Datoteke ni bilo mogoče pripraviti. Poskusi znova.',
+    pickDate: 'Izberi datum',
+    pickTime: 'Izberi uro',
+    done: 'Končano',
+  },
+
+  // -------------------------------------------------------------------------
+  // /izbris-racuna: the public page Google Play links to (pages/DeleteInfo.jsx)
+  // -------------------------------------------------------------------------
+  deletion: {
+    title: 'Izbris računa Runko',
+    intro: 'Račun v aplikaciji Runko in vse podatke v njem lahko izbrišeš kadar koli. Aplikacije na telefonu za to ne potrebuješ.',
+    webTitle: 'Izbriši račun v brskalniku',
+    webBody: 'Prijavi se in odpri Nastavitve. Na dnu strani izberi »Izbriši račun« in izbris potrdi z geslom.',
+    signIn: 'Prijava',
+    openSettings: 'Odpri Nastavitve',
+    appTitle: 'Izbriši račun v aplikaciji',
+    appBody: 'Odpri Nastavitve, izberi »Izbriši račun« in izbris potrdi z geslom.',
+    forgotTitle: 'Če gesla nimaš več',
+    forgotBody: 'Na strani za prijavo izberi »Pozabljeno geslo?« in nastavi novo. Potem lahko račun izbrišeš.',
+    whatTitle: 'Kaj se izbriše',
+    whatBody: 'Izbrišemo račun z e-naslovom, profil, načrt, vpisane teke, pogovor s trenerjem, njegove zapiske o tebi, zdravstvene podatke, premore, nastavitve opomnikov in štetje uporabe. To se zgodi takoj in ga ni mogoče razveljaviti.',
+    partTitle: 'Izbris samo dela podatkov',
+    partBody: 'V Nastavitvah lahko brez izbrisa računa izbrišeš zdravstvene podatke, zapiske trenerja in štetje uporabe. Pogovor počistiš pri Trenerju, posamezen tek pa v seznamu tekov.',
+    contact: (email) => `Če ti ne uspe, piši na ${email} z naslova, s katerim se prijavljaš.`,
   },
 }
 

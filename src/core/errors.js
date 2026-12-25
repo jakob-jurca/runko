@@ -35,7 +35,7 @@ const BY_CODE = {
 export function friendlyError(err) {
   if (!err) return E.generic
   // Offline, DNS, CORS: fetch rejects with a TypeError.
-  if (err instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(String(err.message || ''))) return E.network
+  if (err instanceof TypeError || /failed to fetch|networkerror|load failed|network request failed/i.test(String(err.message || ''))) return E.network
   if (typeof err.name === 'string' && err.name.startsWith('Auth')) {
     const { code, message } = describeAuthError(err)
     return code === 'session_missing' ? E.sessionInvalid : message
