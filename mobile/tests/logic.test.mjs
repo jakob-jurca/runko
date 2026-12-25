@@ -1,8 +1,8 @@
 import { check, summary } from '../../tests/harness.mjs'
 import { parseDecimal, parseWhole } from '../lib/parse.js'
 import { readSeed, dot } from '../lib/onboarding-seed.js'
-import { phaseStyle, PHASE_STYLES } from '../lib/phase.js'
-import { PHASE_INTENT } from '../../src/core/periodization.js'
+import { reportUrl, REASONS } from '../lib/report.js'
+import { t } from '../../src/core/strings.js'
 
 // Slovenian keyboards type a decimal comma.
 check('comma decimal parses', parseDecimal('5,2') === 5.2)
@@ -25,8 +25,12 @@ check('unknown goal is dropped', readSeed({ next: 'switch', main: 'nonsense' }).
 check('block length outside 4/8/12 is dropped', readSeed({ next: 'repeat', weeks: '7' }).weeks === null)
 check('level is clamped to 1..5', readSeed({ next: 'repeat', level: '99' }).level === 5 && readSeed({ next: 'repeat' }).level === 1)
 
-// Every phase the engine can produce has a colour.
-check('every phase with an intent has a style', Object.keys(PHASE_INTENT).every((p) => PHASE_STYLES[p]))
-check('unknown phase falls back', phaseStyle('zzz') === PHASE_STYLES.base)
+// A reported coach answer.
+const url = reportUrl({ to: 'x@example.com', reason: 'harmful', text: 'Teci 40 km & več? #1', version: '1.0.0' })
+const body = new URLSearchParams(url.split('?')[1]).get('body')
+check('report goes to the one address', url.startsWith('mailto:x@example.com?subject='))
+check('report carries the reason and the answer', body.includes(t.mobile.report.reasons.harmful) && body.includes('Teci 40 km & več? #1'))
+check('a long answer is cut so mail apps accept it', decodeURIComponent(reportUrl({ to: 'x', reason: 'other', text: 'a'.repeat(9000), version: '1' })).length < 1800)
+check('every reason has a text', REASONS.every((r) => t.mobile.report.reasons[r]))
 
 export const result = summary('logic')
