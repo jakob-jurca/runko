@@ -3,6 +3,7 @@ import { t } from '../../src/core/strings'
 import { getPlans, getWorkouts, getActiveBreak } from '../../src/core/db'
 import { addDaysISO, todayISO } from '../../src/core/dates'
 import { buildReminders, DEFAULT_REMINDERS } from './reminders'
+import { oneAtATime } from './latest'
 import { note } from './notes'
 
 /**
@@ -67,7 +68,9 @@ export async function permissionGranted() {
 
 export const openPhoneSettings = () => Linking.openSettings().catch(() => {})
 
-export async function cancelReminders() {
+const jobs = oneAtATime()
+
+async function clearScheduled() {
   try {
     await native()?.cancelAllScheduledNotificationsAsync()
   } catch {
@@ -75,7 +78,11 @@ export async function cancelReminders() {
   }
 }
 
-let running = Promise.resolve()
+/** Nothing stays scheduled, not even by a syncReminders that is still loading. */
+export function cancelReminders() {
+  jobs.callOff()
+  return clearScheduled()
+}
 
 /**
  * Replace everything scheduled with what the plan, the log and the breaks say
@@ -86,12 +93,12 @@ let running = Promise.resolve()
  * @returns {Promise<number>} how many are scheduled
  */
 export function syncReminders(userId, data = {}) {
-  const run = async () => {
+  return jobs.add(async (wanted) => {
     const N = native()
-    if (!N || !userId) return 0
+    if (!N || !userId || !wanted()) return 0
     const settings = loadReminderSettings()
     if (!settings.enabled || !(await permissionGranted())) {
-      await cancelReminders()
+      await clearScheduled()
       return 0
     }
     const [plans, runs, breaks] = await Promise.all([
@@ -100,21 +107,23 @@ export function syncReminders(userId, data = {}) {
       data.breaks ?? getActiveBreak(userId).then((b) => (b ? [b] : [])),
     ])
     const list = buildReminders({ settings, plans, runs, breaks })
-    await cancelReminders()
+    if (!wanted()) return 0
+    await clearScheduled()
     for (const r of list) {
+      if (!wanted()) break
       await N.scheduleNotificationAsync({
         identifier: r.id,
         content: { title: r.title, body: r.body, data: { url: r.url } },
         trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: CHANNEL },
       })
     }
-    return list.length
-  }
-  running = running.then(run, run).catch((err) => {
+    if (wanted()) return list.length
+    await clearScheduled() // called off while the last one was being written
+    return 0
+  }).catch((err) => {
     console.warn('[reminders] scheduling failed:', err?.message)
     return 0
   })
-  return running
 }
 
 /** Where a tapped reminder leads, for a cold and a warm start. */

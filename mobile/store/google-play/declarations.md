@@ -20,8 +20,9 @@ Shares the user's location with others: **No**. Digital purchases: **No**.
 ## AI-generated content
 Yes, text answers from the coach. Every answer can be reported from inside the app: the runner picks a reason, the
 answer can be hidden at once, and a prefilled e-mail is prepared. Topics are limited to running, and warning signs lead to
-advice to seek medical help. Google asks for reporting "without needing to exit the app"; sending the e-mail opens the
-mail app, so a reviewer may want a form that sends directly.
+advice to seek medical help. **Rejection risk:** the policy wants reporting "without needing to exit the app"
+(https://support.google.com/googleplay/android-developer/answer/13985936, read 2026-12-25). Sending the e-mail opens the
+mail app, so this may be refused. The safe fix is a form that sends directly, which needs a small server function.
 
 ## Store settings
 Category: Health & Fitness. Contact e-mail: [missing]. Countries: Slovenia first.

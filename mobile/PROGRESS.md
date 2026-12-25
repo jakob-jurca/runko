@@ -21,9 +21,11 @@ store and Expo accounts, Supabase redirect addresses, final screenshots from a p
 
 ## Checks
 - `npm test` here; the root checks in `../CLAUDE.md`; `npx expo-doctor`; `npx expo export --platform android|ios`.
+- Settings shows an old version number in a local export? That is Metro's cache: add `--clear`.
 - Looking at screens without a real account: `tests/fake-backend.mjs` and `scripts/browser.mjs` (invented runner in `tests/fixtures/`).
 
 ## Known limits
-- Reporting a coach answer opens the mail app; a form that sends directly needs a server function.
+- Reporting a coach answer opens the mail app. Google's policy says "without needing to exit the app", so this is the likeliest
+  reason for a Play rejection; a form that sends directly needs a server function (owner's decision).
 - An account whose web subscription still renews cannot be deleted until it is cancelled on the website (server rule).
 - With PAYMENTS_ENABLED on, an account made in the app has no access: add in-app purchases first.

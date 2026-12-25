@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs'
 import { check, summary } from '../../tests/harness.mjs'
 import { buildReminders, DEFAULT_REMINDERS, HORIZON_DAYS, toTime } from '../lib/reminders.js'
+import { oneAtATime } from '../lib/latest.js'
 import { mentionsPayment } from '../lib/neutral.js'
 
 const week = ['easy', 'rest', 'tempo', 'easy', 'rest', 'long', 'rest'].map((type) => ({ type, title: type === 'rest' ? 'Počitek' : 'Lahkoten tek', distance_km: type === 'rest' ? 0 : 6 }))
@@ -31,5 +33,21 @@ check('each has a text and a place to open', list.every((r) => r.title && r.body
 check('no reminder is about paying', list.every((r) => !mentionsPayment(`${r.title} ${r.body}`)))
 check('ids are stable, so a new schedule replaces the old', JSON.stringify(make().map((r) => r.id)) === JSON.stringify(list.map((r) => r.id)))
 check('time label', toTime(450) === '07:30' && toTime(1050) === '17:30')
+
+// Signing out while a reschedule is still loading (lib/notifications.js).
+const jobs = oneAtATime()
+let answer
+const phone = []
+const loading = jobs.add(async (wanted) => { await new Promise((r) => { answer = r }); if (wanted()) phone.push('old runner') })
+await Promise.resolve()
+jobs.callOff()
+answer()
+await loading
+check('signing out beats a reschedule that is still loading', phone.length === 0)
+await jobs.add(async () => { throw new Error('x') }).catch(() => {})
+await jobs.add(async (wanted) => { if (wanted()) phone.push('new runner') })
+check('the next runner gets theirs, also after a failure', phone.join() === 'new runner')
+const source = readFileSync(new URL('../lib/notifications.js', import.meta.url), 'utf8')
+check('cancelling calls off what is loading', /function cancelReminders\(\) \{\s+jobs\.callOff\(\)/.test(source))
 
 export const result = summary('reminders')
