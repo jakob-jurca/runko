@@ -7,8 +7,7 @@ the Slovenian error mapping, and static checks on the screens. This list is the
 rest: what needs a real inbox, several tabs, a second device or a network you
 can switch off.
 
-Web only for now. The mobile app has not caught up yet (see `mobile/PROGRESS.md`,
-"To catch up"), so do not tick mobile behaviour off from this list.
+This list is for the web. The phone app has its own: `mobile/PHONE_TEST.md`.
 
 Use a test address you can read (`ime+test1@gmail.com`, `+test2`, …: Gmail
 delivers them all to one inbox). Production is https://runko-omega.vercel.app.
@@ -31,8 +30,9 @@ delivers them all to one inbox). Production is https://runko-omega.vercel.app.
 - [ ] Optional, recommended if testers use Outlook or company mail: mail scanners open every link
       in a message, and an opened one-time link is a used one ("Povezava ne deluje več" on the
       first real click). Change **Emails → Templates → Reset password** so the button links to
-      `{{ .SiteURL }}/reset-password?token_hash={{ .TokenHash }}&type=recovery`. The app then
-      shows a "Nadaljuj" button and spends the link only when it is pressed. The default template
+      `{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery`. The app then
+      shows a "Nadaljuj" button and spends the link only when it is pressed. `RedirectTo` leads back to
+      wherever the reset was asked for, the website or the phone app. The default template
       keeps working as before if you leave it.
 
 ## 1. Sign up

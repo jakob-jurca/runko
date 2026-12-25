@@ -28,6 +28,7 @@ const Chat = lazy(() => import('./pages/Chat'))
 const Log = lazy(() => import('./pages/Log'))
 const Settings = lazy(() => import('./pages/Settings'))
 const Legal = lazy(() => import('./pages/Legal'))
+const DeleteInfo = lazy(() => import('./pages/DeleteInfo'))
 const History = lazy(() => import('./pages/History'))
 const Start = lazy(() => import('./pages/Start'))
 const Vzpon = lazy(() => import('./pages/Vzpon'))
@@ -241,6 +242,8 @@ export default function App() {
           />
           {/* Public: readable signed in or out (signup links here). */}
           <Route path="/zasebnost" element={<Legal doc="privacy" />} />
+          {/* Google Play links here: deleting an account without the app. */}
+          <Route path="/izbris-racuna" element={<DeleteInfo />} />
           <Route path="/pogoji" element={<Legal doc="terms" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
