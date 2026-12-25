@@ -11,7 +11,15 @@ const config = getDefaultConfig(projectRoot)
 
 // Watch the shared code. Packages imported from ../src resolve from
 // mobile/node_modules (the repo root has the web app's own copies).
-config.watchFolders = [path.join(repoRoot, 'src'), path.join(repoRoot, 'knowledge')]
+// src/core also reads three pure files that the Edge Functions share with it
+// (entitlements, reminder rules, AI limits).
+const functionsDir = path.join(repoRoot, 'supabase', 'functions')
+config.watchFolders = [
+  path.join(repoRoot, 'src'),
+  path.join(repoRoot, 'knowledge'),
+  path.join(functionsDir, '_shared'),
+  path.join(functionsDir, 'ai-proxy'),
+]
 
 // The two platform touchpoints of src/core (see src/core/README.md): env.js
 // and the knowledge bundle are replaced by mobile/platform equivalents.
