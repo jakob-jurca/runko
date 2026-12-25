@@ -1,174 +1,92 @@
 import { useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native'
-import { useRouter } from 'expo-router'
+import { View } from 'react-native'
 import { supabase } from '../../src/core/supabase'
+import { setNewPassword, requestPasswordReset, confirmEmailLink, MIN_PASSWORD_LENGTH } from '../../src/core/auth-flows'
 import { t } from '../../src/core/strings'
 import { useAuth, resetRedirectUrl } from '../context/AuthContext'
-import Logo from '../components/Logo'
-import { Button, Card, ErrorText, FullScreenSpinner, Input, Label, Screen, Text } from '../components/ui'
-
-const MIN_LENGTH = 6
-
-/** Supabase updateUser error -> something a Slovenian runner can act on. */
-function describeUpdateError(err) {
-  const code = err?.code || ''
-  const msg = err?.message || ''
-  if (code === 'same_password' || /different from the old/i.test(msg)) return t.reset.samePassword
-  if (code === 'weak_password' || /weak/i.test(msg)) return t.reset.weakPassword
-  if (err?.name === 'AuthSessionMissingError' || code === 'session_not_found' || /session/i.test(msg)) {
-    return t.reset.sessionGone
-  }
-  if (err?.status === 429 || /rate limit/i.test(msg)) return t.reset.rateLimited
-  return t.reset.genericError
-}
+import AuthShell from '../components/AuthShell'
+import { Button, ErrorText, Input, LinkText, PasswordInput, StatusText, Text } from '../components/ui'
 
 /**
- * Where the emailed link lands (runko://reset-password). AuthContext has
- * already turned the link into a recovery session and raised the recovery
- * flag; every other screen redirects here until the password is changed or
- * the runner cancels (which ends the session). A rejected link (expired,
- * already used) shows a form to request a fresh one.
+ * Where an emailed link opens the app. Three faces: confirm a link that is
+ * spent only on a tap, set the new password, or explain a link that did not
+ * work and send a fresh one. Open only while there is such a link or a
+ * recovery session (lib/gate.js), never for an ordinary session.
  */
 export default function ResetPassword() {
-  const { session, clearRecovery, cancelRecovery, loading, linkFailed } = useAuth()
-  const router = useRouter()
+  const { session, recovery, link, clearRecovery, dropLink, failLink, signOut } = useAuth()
   const [password, setPassword] = useState('')
   const [confirm, setConfirm] = useState('')
+  const [email, setEmail] = useState('')
   const [error, setError] = useState('')
+  const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
-  const [email, setEmail] = useState('')
-  const [resendInfo, setResendInfo] = useState('')
-  const [resendError, setResendError] = useState('')
 
-  const submit = async () => {
+  const run = async (work) => {
+    if (busy) return
     setError('')
-    if (password.length < MIN_LENGTH) return setError(t.reset.tooShort(MIN_LENGTH))
-    if (password !== confirm) return setError(t.reset.mismatch)
+    setInfo('')
     setBusy(true)
     try {
-      const userEmail = session?.user?.email
-      const { error: updateError } = await supabase.auth.updateUser({ password })
-      if (updateError) throw updateError
-      // Swap the recovery session for an ordinary one by signing in with the
-      // new password (which also proves it works), then revoke other sessions.
-      if (userEmail) {
-        const { error: signInError } = await supabase.auth.signInWithPassword({ email: userEmail, password })
-        if (signInError) console.warn('[reset] Password changed but re-login failed:', signInError.message)
-        else await supabase.auth.signOut({ scope: 'others' }).catch(() => {})
-      }
-      await clearRecovery()
-      setDone(true)
-      setTimeout(() => router.replace('/'), 900)
-    } catch (err) {
-      setError(describeUpdateError(err))
-      setBusy(false)
-    }
-  }
-
-  const requestNewLink = async () => {
-    setResendError('')
-    setResendInfo('')
-    setBusy(true)
-    try {
-      const { error: resetError } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-        redirectTo: resetRedirectUrl(),
-      })
-      if (resetError) throw resetError
-      setResendInfo(t.reset.newSent)
-    } catch (err) {
-      setResendError(
-        err?.status === 429 || /rate limit/i.test(err?.message || '') ? t.reset.rateLimited : t.reset.genericError,
-      )
+      await work()
     } finally {
       setBusy(false)
     }
   }
+  const save = () => run(async () => {
+    const result = await setNewPassword(supabase, { password, confirm, email: session?.user?.email })
+    if (!result.ok) return setError(result.message)
+    setDone(true)
+    setTimeout(clearRecovery, 900) // long enough to read that it worked
+  })
+  const spend = () => run(async () => {
+    const result = await confirmEmailLink(supabase, { tokenHash: link.tokenHash, type: link.tokenType })
+    if (!result.ok) failLink()
+    else if (link.tokenType !== 'recovery') dropLink()
+    // For a recovery the SDK fires PASSWORD_RECOVERY and the form appears.
+  })
+  const again = () => run(async () => {
+    const result = await requestPasswordReset(supabase, { email, redirectTo: resetRedirectUrl() })
+    if (result.ok) setInfo(t.reset.newSent)
+    else setError(result.message)
+  })
 
-  const cancel = async () => {
-    await cancelRecovery()
-    router.replace('/auth')
+  if (done) return <AuthShell title={t.reset.doneTitle} subtitle={t.reset.doneBody} />
+
+  if (link?.kind === 'confirm') {
+    return (
+      <AuthShell title={t.reset.confirmTitle} subtitle={t.reset.confirmBody}>
+        <Button title={t.reset.confirmButton} onPress={spend} busy={busy} />
+        <LinkText tone="plain" className="mt-3 self-center" onPress={dropLink}>{t.reset.backToLogin}</LinkText>
+      </AuthShell>
+    )
   }
 
-  if (loading && !done) return <FullScreenSpinner />
-
-  const brokenLink = !done && (linkFailed || !session)
+  if (recovery && session && !link) {
+    return (
+      <AuthShell title={t.reset.title} subtitle={t.reset.subtitle}>
+        <View className="gap-5">
+          {session.user?.email && <Text className="text-zinc-300">{session.user.email}</Text>}
+          <PasswordInput label={t.reset.newPassword} value={password} onChangeText={setPassword} autoComplete="new-password" textContentType="newPassword" placeholder={t.reset.tooShort(MIN_PASSWORD_LENGTH)} />
+          <PasswordInput label={t.reset.confirmPassword} value={confirm} onChangeText={setConfirm} autoComplete="new-password" textContentType="newPassword" returnKeyType="go" onSubmitEditing={save} />
+          <ErrorText>{error}</ErrorText>
+          <Button title={t.reset.submit} onPress={save} busy={busy} disabled={!password || !confirm} />
+          <LinkText tone="plain" className="self-center" disabled={busy} onPress={signOut}>{t.reset.cancel}</LinkText>
+        </View>
+      </AuthShell>
+    )
+  }
 
   return (
-    <Screen edges={['top', 'bottom']} scroll={false}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-        <Screen.Scroll contentContainerClassName="flex-grow justify-center px-6 py-8">
-          <View className="mb-10 items-center">
-            <Logo size={64} />
-            <Text className="mt-4 text-center text-3xl font-extrabold">
-              {brokenLink ? t.reset.expiredTitle : t.reset.title}
-            </Text>
-            <Text className="mt-2 text-center text-sm text-zinc-400">
-              {brokenLink ? t.reset.expiredSubtitle : t.reset.subtitle}
-            </Text>
-          </View>
-
-          {brokenLink ? (
-            <Card className="gap-4">
-              <Text className="text-sm leading-5 text-zinc-400">{t.reset.expiredBody}</Text>
-              <View>
-                <Label>{t.auth.email}</Label>
-                <Input
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder={t.auth.emailPlaceholder}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoComplete="email"
-                />
-              </View>
-              <ErrorText>{resendError}</ErrorText>
-              {!!resendInfo && <Text className="text-sm text-emerald-400">{resendInfo}</Text>}
-              <Button busy={busy} disabled={!email.trim()} onPress={requestNewLink} title={t.reset.requestNew} />
-              <Pressable onPress={() => router.replace('/auth')} className="items-center py-1">
-                <Text className="text-xs text-zinc-500 underline">{t.reset.backToLogin}</Text>
-              </Pressable>
-            </Card>
-          ) : done ? (
-            <Card className="items-center">
-              <Text className="text-3xl">✅</Text>
-              <Text className="mt-3 font-semibold">{t.reset.doneTitle}</Text>
-              <Text className="mt-1 text-sm text-zinc-400">{t.reset.doneBody}</Text>
-            </Card>
-          ) : (
-            <View className="gap-4">
-              <View>
-                <Label>{t.reset.newPassword}</Label>
-                <Input
-                  value={password}
-                  onChangeText={setPassword}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  autoComplete="new-password"
-                  placeholder="••••••••"
-                />
-              </View>
-              <View>
-                <Label>{t.reset.confirmPassword}</Label>
-                <Input
-                  value={confirm}
-                  onChangeText={setConfirm}
-                  secureTextEntry
-                  autoCapitalize="none"
-                  autoComplete="new-password"
-                  placeholder="••••••••"
-                />
-              </View>
-              <ErrorText>{error}</ErrorText>
-              <Button busy={busy} disabled={!password || !confirm} onPress={submit} title={t.reset.submit} />
-              {/* Leaving must end the recovery session, not just the screen. */}
-              <Pressable onPress={cancel} disabled={busy} className="items-center py-1">
-                <Text className="text-xs text-zinc-600 underline">{t.reset.cancel}</Text>
-              </Pressable>
-            </View>
-          )}
-        </Screen.Scroll>
-      </KeyboardAvoidingView>
-    </Screen>
+    <AuthShell title={t.reset.expiredTitle} subtitle={t.reset.expiredBody}>
+      <View className="gap-5">
+        <Input label={t.auth.email} value={email} onChangeText={setEmail} placeholder={t.auth.emailPlaceholder} keyboardType="email-address" autoComplete="email" autoCapitalize="none" autoCorrect={false} returnKeyType="send" onSubmitEditing={again} />
+        <ErrorText>{error}</ErrorText>
+        <StatusText>{info}</StatusText>
+        <Button title={t.reset.requestNew} onPress={again} busy={busy} disabled={!email.trim()} />
+        <LinkText tone="plain" className="self-center" onPress={clearRecovery}>{session ? t.log.backToDashboard : t.reset.backToLogin}</LinkText>
+      </View>
+    </AuthShell>
   )
 }

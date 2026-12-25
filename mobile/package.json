@@ -1,7 +1,7 @@
 {
   "name": "runko-mobile",
   "main": "expo-router/entry",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "scripts": {
     "start": "npm run gen:knowledge && expo start",
@@ -9,11 +9,12 @@
     "ios": "npm run gen:knowledge && expo start --ios",
     "web": "npm run gen:knowledge && expo start --web",
     "gen:knowledge": "node scripts/gen-knowledge.mjs",
-    "test": "node tests/run.mjs"
+    "test": "node tests/run.mjs",
+    "check:release": "node scripts/check-release.mjs",
+    "eas-build-pre-install": "node scripts/check-release.mjs --eas",
+    "eas-build-post-install": "npm run gen:knowledge"
   },
   "dependencies": {
-    "@expo-google-fonts/geist": "^0.4.2",
-    "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "2.2.0",
     "@react-native-community/datetimepicker": "9.2.1",
     "@supabase/supabase-js": "^2.117.2",
@@ -33,7 +34,6 @@
     "expo-splash-screen": "~58.0.16",
     "expo-status-bar": "~58.0.6",
     "expo-system-ui": "~58.0.7",
-    "expo-web-browser": "~58.1.0",
     "nativewind": "^4.2.7",
     "react": "19.3.0",
     "react-dom": "19.3.0",

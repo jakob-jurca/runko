@@ -1,46 +1,57 @@
-import { Redirect, Tabs } from 'expo-router'
-import { Ionicons } from '@expo/vector-icons'
+import { useEffect } from 'react'
+import { AppState, useWindowDimensions } from 'react-native'
+import { Tabs, useRouter } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { t } from '../../../src/core/strings'
+import Icon from '../../components/Icon'
 import { useAuth } from '../../context/AuthContext'
-import { FullScreenSpinner } from '../../components/ui'
-import { colors } from '../../lib/theme'
+import { buzz } from '../../lib/feel'
+import { onReminderTap } from '../../lib/notifications'
+import { colors, FONTS } from '../../lib/theme'
+import { noteOpened } from '../../lib/track'
 
-/** Signed-in area. Same guard as the web's <Protected>: recovery, session, profile. */
+const TABS = [
+  ['index', t.nav.home, 'PersonSimpleRun'],
+  ['plan', t.nav.plan, 'Mountains'],
+  ['log', t.nav.log, 'PlusCircle'],
+  ['chat', t.nav.coach, 'ChatCircleText'],
+  ['settings', t.nav.settings, 'GearSix'],
+]
+
+/** The five places of the app, in the web's order. Who gets here is decided in app/_layout.jsx. */
 export default function TabsLayout() {
-  const { session, profile, loading, recovery } = useAuth()
+  const { profile } = useAuth()
   const insets = useSafeAreaInsets()
-  if (loading) return <FullScreenSpinner />
-  if (recovery) return <Redirect href="/reset-password" />
-  if (!session) return <Redirect href="/auth" />
-  if (!profile) return <Redirect href="/onboarding" />
+  const router = useRouter()
+  const { width } = useWindowDimensions()
+  const userId = profile?.id
 
-  const icon = (name) =>
-    function TabIcon({ color, focused }) {
-      return <Ionicons name={focused ? name : `${name}-outline`} size={24} color={color} />
-    }
+  useEffect(() => {
+    if (!userId) return
+    noteOpened(userId)
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && noteOpened(userId))
+    return () => sub.remove()
+  }, [userId])
+  useEffect(() => onReminderTap((url) => router.navigate(url)), [router])
 
   return (
     <Tabs
+      backBehavior="firstRoute"
+      screenListeners={{ tabPress: () => buzz('tap') }}
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.zinc500,
-        tabBarLabelStyle: { fontFamily: 'Geist_500Medium', fontSize: 11 },
-        tabBarStyle: {
-          backgroundColor: colors.canvas,
-          borderTopColor: colors.line,
-          height: 56 + insets.bottom,
-          paddingTop: 6,
-        },
+        tabBarHideOnKeyboard: true,
+        tabBarActiveTintColor: colors.primaryLight,
+        tabBarInactiveTintColor: colors.zinc[400],
+        tabBarAllowFontScaling: false,
+        tabBarLabelStyle: { fontFamily: FONTS.semibold, fontSize: width < 350 ? 10.5 : 12, lineHeight: 16 },
+        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.line, height: 66 + insets.bottom, paddingTop: 6, paddingBottom: insets.bottom + 6 },
         sceneStyle: { backgroundColor: colors.canvas },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: t.nav.home, tabBarIcon: icon('home') }} />
-      <Tabs.Screen name="chat" options={{ title: t.nav.coach, tabBarIcon: icon('chatbubble-ellipses') }} />
-      <Tabs.Screen name="log" options={{ title: t.nav.log, tabBarIcon: icon('add-circle') }} />
-      <Tabs.Screen name="settings" options={{ title: t.nav.settings, tabBarIcon: icon('settings') }} />
-      <Tabs.Screen name="plan" options={{ href: null }} />
+      {TABS.map(([name, title, icon]) => (
+        <Tabs.Screen key={name} name={name} options={{ title, tabBarIcon: ({ color, focused }) => <Icon name={focused ? `${icon}Fill` : icon} size={26} color={color} /> }} />
+      ))}
     </Tabs>
   )
 }

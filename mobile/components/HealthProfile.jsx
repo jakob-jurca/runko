@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
-import { Pressable, View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
+import { View } from 'react-native'
 import { getHealthProfile, saveHealthProfile, deleteHealthProfile, updateProfile } from '../../src/core/db'
+import { healthConsentCurrent } from '../../src/core/legal'
+import { friendlyError } from '../../src/core/errors'
 import { t } from '../../src/core/strings'
-import { Button, Card, Input, Label, Spinner, Text } from './ui'
-import { Choice } from './Chips'
 import { parseDecimal } from '../lib/parse'
-import { colors } from '../lib/theme'
+import { Button, Chip, ErrorText, Input, LinkText, Skeleton, StatusText, Text } from './ui'
 
 const H = t.settings.health
 
@@ -62,7 +61,8 @@ export default function HealthProfile({ profile, onChanged }) {
         if (cancelled) return
         setStored(row)
         if (row) {
-          setConsent(true)
+          // Consent given to the old text: show the new one first.
+          setConsent(healthConsentCurrent(row.consent_at))
           setForm({
             ...EMPTY,
             ...Object.fromEntries(Object.keys(EMPTY).map((k) => [k, row[k] ?? EMPTY[k]])),
@@ -72,7 +72,7 @@ export default function HealthProfile({ profile, onChanged }) {
           })
         }
       })
-      .catch((err) => !cancelled && setError(err.message))
+      .catch((err) => !cancelled && setError(friendlyError(err)))
     return () => {
       cancelled = true
     }
@@ -106,12 +106,12 @@ export default function HealthProfile({ profile, onChanged }) {
       for (const k of ['height_cm', 'marathons_completed', 'height_gain_cm_3mo']) {
         if (Number.isNaN(fields[k])) fields[k] = null
       }
-      const row = await saveHealthProfile(profile.id, fields, stored?.consent_at || new Date().toISOString())
+      const row = await saveHealthProfile(profile.id, fields, healthConsentCurrent(stored?.consent_at) ? stored.consent_at : new Date().toISOString())
       setStored(row)
       flash(H.saved)
       onChanged?.()
     } catch (err) {
-      setError(err.message)
+      setError(friendlyError(err))
     } finally {
       setBusy(false)
     }
@@ -129,71 +129,60 @@ export default function HealthProfile({ profile, onChanged }) {
       flash(H.deleted)
       onChanged?.()
     } catch (err) {
-      setError(err.message)
+      setError(friendlyError(err))
     } finally {
       setBusy(false)
     }
   }
 
-  return (
-    <Card>
-      <View className="mb-1 flex-row items-center gap-2">
-        <Ionicons name="shield-checkmark-outline" size={18} color={colors.zinc400} />
-        <Text className="text-base font-semibold">{H.title}</Text>
-      </View>
-      <Text className="mb-4 text-sm leading-5 text-zinc-500">{H.body}</Text>
+  const number = (key, label, placeholder, keyboardType = 'number-pad') => (
+    <Input label={label} keyboardType={keyboardType} placeholder={placeholder} value={form[key]} onChangeText={set(key)} />
+  )
+  const yesNo = (key, label) => <Choice label={label} value={form[key]} onChange={set(key)} options={YES_NO} />
 
+  return (
+    <View>
+      <Text className="leading-relaxed text-zinc-300">{H.body}</Text>
       {stored === undefined && !error ? (
-        <View className="h-24 items-center justify-center">
-          <Spinner />
-        </View>
+        <View className="mt-6 gap-3"><Skeleton className="h-12" /><Skeleton className="h-24" /></View>
       ) : !consent ? (
-        <View className="gap-4">
-          <Text className="rounded-xl bg-canvas/70 p-4 text-sm leading-5 text-zinc-300">{H.consent}</Text>
+        <View className="mt-6 gap-4">
+          {stored && <Text className="font-medium text-amber-200">{H.consentUpdated}</Text>}
+          <Text className="rounded-xl bg-surface p-4 leading-relaxed text-zinc-300">{H.consent}</Text>
           <Button title={H.accept} onPress={() => setConsent(true)} />
         </View>
       ) : (
-        <View className="gap-6">
-          <Text className="text-sm text-zinc-500">{H.optionalHint}</Text>
+        <View className="mt-6 gap-7">
+          <Text className="text-sm text-zinc-400">{H.optionalHint}</Text>
           <Choice label={H.sex} value={form.sex} onChange={set('sex')} options={H.sexOptions} />
-          <View>
-            <Label>{H.height}</Label>
-            <View className="flex-row items-center gap-2">
-              <Input className="flex-1" keyboardType="number-pad" placeholder="172" value={form.height_cm} onChangeText={set('height_cm')} />
-              <Text className="text-sm text-zinc-500">cm</Text>
-            </View>
-          </View>
-          <Choice label={H.cardiac} value={form.cardiac_symptoms} onChange={set('cardiac_symptoms')} options={YES_NO} />
-          <Choice label={H.condition} value={form.known_condition} onChange={set('known_condition')} options={YES_NO} />
-          {needsClearance && <Choice label={H.clearance} value={form.medical_clearance} onChange={set('medical_clearance')} options={YES_NO} />}
-          {postpartum && (
-            <>
-              <Choice label={H.caesarean} value={form.caesarean} onChange={set('caesarean')} options={YES_NO} />
-              <Choice label={H.postpartumCleared} value={form.postpartum_cleared} onChange={set('postpartum_cleared')} options={YES_NO} />
-              <Choice label={H.pelvicFloor} value={form.pelvic_floor_symptoms} onChange={set('pelvic_floor_symptoms')} options={YES_NO} />
-              <Choice label={H.severeTear} value={form.severe_tear} onChange={set('severe_tear')} options={YES_NO} />
-            </>
-          )}
-          {teen && (
-            <View>
-              <Label>{H.heightGain}</Label>
-              <Input keyboardType="decimal-pad" placeholder="0" value={form.height_gain_cm_3mo} onChangeText={set('height_gain_cm_3mo')} />
-            </View>
-          )}
-          <View>
-            <Label>{H.marathons}</Label>
-            <Input keyboardType="number-pad" placeholder="0" value={form.marathons_completed} onChangeText={set('marathons_completed')} />
-          </View>
-          <Button busy={busy} title={H.save} onPress={save} />
+          {number('height_cm', `${H.height} (cm)`, '172')}
+          {yesNo('cardiac_symptoms', H.cardiac)}
+          {yesNo('known_condition', H.condition)}
+          {needsClearance && yesNo('medical_clearance', H.clearance)}
+          {postpartum && yesNo('caesarean', H.caesarean)}
+          {postpartum && yesNo('postpartum_cleared', H.postpartumCleared)}
+          {postpartum && yesNo('pelvic_floor_symptoms', H.pelvicFloor)}
+          {postpartum && yesNo('severe_tear', H.severeTear)}
+          {teen && number('height_gain_cm_3mo', H.heightGain, '0', 'decimal-pad')}
+          {number('marathons_completed', H.marathons, '0')}
+          <Button title={H.save} onPress={save} busy={busy} />
         </View>
       )}
+      <StatusText className="mt-4 text-primary-light">{status}</StatusText>
+      <ErrorText className="mt-4">{error}</ErrorText>
+      <LinkText tone="danger" icon="Trash" className="mt-6" onPress={removeAll} disabled={busy}>{H.deleteAll}</LinkText>
+    </View>
+  )
+}
 
-      <Pressable onPress={removeAll} disabled={busy} className={`mt-5 min-h-[44px] flex-row items-center justify-center gap-1.5 ${busy ? 'opacity-50' : ''}`}>
-        <Ionicons name="trash-outline" size={16} color={colors.zinc500} />
-        <Text className="text-sm text-zinc-500">{H.deleteAll}</Text>
-      </Pressable>
-      {!!status && <Text className="mt-3 text-sm text-primary-light">{status}</Text>}
-      {!!error && <Text className="mt-3 text-sm text-rose-300">{error}</Text>}
-    </Card>
+/** A question with short answers; tapping the chosen one again clears it. */
+export function Choice({ label, value, onChange, options }) {
+  return (
+    <View>
+      <Text className="font-medium leading-relaxed text-zinc-200">{label}</Text>
+      <View className="mt-2 flex-row flex-wrap gap-2">
+        {options.map((o) => <Chip key={String(o.value)} label={o.label} selected={value === o.value} onPress={() => onChange(value === o.value ? null : o.value)} />)}
+      </View>
+    </View>
   )
 }

@@ -1,37 +1,37 @@
 /**
- * Reads the link Supabase sends in the password reset email once it opens the
- * app (runko://reset-password#access_token=…&refresh_token=…&type=recovery).
- * Pure, so it is tested without a device. Tokens arrive in the fragment for
- * the implicit flow; errors (expired, already used) may sit in either part.
+ * The links Supabase emails, once they open the app. What a link means is read
+ * by the web's own rules (src/core/auth-url.js); here a runko:// address is
+ * only taken apart. Both kinds of reset link work:
+ *
+ *   runko://reset-password#access_token=…&refresh_token=…&type=recovery
+ *   runko://reset-password?token_hash=…&type=recovery   (spent on a tap)
  */
-function params(str) {
-  const out = {}
-  for (const pair of (str || '').split('&')) {
-    if (!pair) continue
-    const i = pair.indexOf('=')
-    const k = decodeURIComponent(i < 0 ? pair : pair.slice(0, i))
-    const v = i < 0 ? '' : decodeURIComponent(pair.slice(i + 1).replace(/\+/g, ' '))
-    out[k] = v
-  }
-  return out
-}
+import { parseAuthUrl } from '../../src/core/auth-url.js'
 
+/**
+ * @returns {{kind: null}
+ *   | {kind: 'recovery', accessToken: string, refreshToken: string}
+ *   | {kind: 'confirm', tokenHash: string, tokenType: string}
+ *   | {kind: 'confirmed'}                    the e-mail address was confirmed
+ *   | {kind: 'error', errorCode: string|null}}
+ */
 export function parseAuthLink(url) {
-  if (!url || typeof url !== 'string') return { kind: null }
-  const hashAt = url.indexOf('#')
-  const hash = hashAt >= 0 ? url.slice(hashAt + 1) : ''
-  const beforeHash = hashAt >= 0 ? url.slice(0, hashAt) : url
-  const queryAt = beforeHash.indexOf('?')
-  const query = queryAt >= 0 ? beforeHash.slice(queryAt + 1) : ''
-  let p
-  try {
-    p = { ...params(query), ...params(hash) }
-  } catch {
-    return { kind: null }
+  if (typeof url !== 'string' || !url) return { kind: null }
+  const [beforeHash, ...rest] = url.split('#')
+  const hash = rest.length ? `#${rest.join('#')}` : ''
+  const q = beforeHash.indexOf('?')
+  const search = q >= 0 ? beforeHash.slice(q) : ''
+  const link = parseAuthUrl({ hash, search })
+  if (link.failed) return { kind: 'error', errorCode: link.errorCode }
+  if (link.tokenHash) return { kind: 'confirm', tokenHash: link.tokenHash, tokenType: link.tokenType }
+  const h = new URLSearchParams(hash.replace(/^#/, ''))
+  if (link.recoveryLink) {
+    return h.get('refresh_token')
+      ? { kind: 'recovery', accessToken: h.get('access_token'), refreshToken: h.get('refresh_token') }
+      : { kind: 'error', errorCode: null }
   }
-  if (p.error_code || p.error) return { kind: 'error', errorCode: p.error_code || p.error }
-  if (p.type === 'recovery' && p.access_token && p.refresh_token) {
-    return { kind: 'recovery', accessToken: p.access_token, refreshToken: p.refresh_token }
-  }
+  // Any other session in a link is NOT taken: a link could carry someone
+  // else's. The address is confirmed by now; the runner signs in as usual.
+  if (h.has('access_token')) return { kind: 'confirmed' }
   return { kind: null }
 }

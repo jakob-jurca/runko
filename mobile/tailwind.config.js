@@ -1,4 +1,6 @@
-// Same design language as the web app's tailwind.config.js.
+// The web app's design tokens (../tailwind.config.js) for NativeWind.
+const { colors, FONTS } = require('./lib/theme-tokens')
+
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ['./app/**/*.{js,jsx}', './components/**/*.{js,jsx}', './lib/**/*.js'],
@@ -6,17 +8,12 @@ module.exports = {
   theme: {
     extend: {
       colors: {
-        primary: { DEFAULT: '#F97316', dark: '#EA580C', light: '#FB923C', faint: 'rgba(249, 115, 22, 0.12)' },
-        canvas: '#0B0B0D',
-        surface: { DEFAULT: '#141417', raised: '#1B1B1F', line: 'rgba(255, 255, 255, 0.07)' },
+        primary: { DEFAULT: colors.primary, dark: colors.primaryDark, light: colors.primaryLight, faint: 'rgba(249, 115, 22, 0.12)' },
+        canvas: colors.canvas,
+        surface: { DEFAULT: colors.surface, raised: colors.raised, line: colors.line },
+        zinc: colors.zinc,
       },
-      fontFamily: {
-        g4: ['Geist_400Regular'],
-        g5: ['Geist_500Medium'],
-        g6: ['Geist_600SemiBold'],
-        g7: ['Geist_700Bold'],
-        g8: ['Geist_800ExtraBold'],
-      },
+      fontFamily: Object.fromEntries(Object.entries(FONTS).map(([k, v]) => [`f-${k}`, [v]])),
       borderRadius: { card: 20 },
     },
   },

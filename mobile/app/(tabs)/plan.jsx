@@ -1,291 +1,285 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { Pressable, View } from 'react-native'
-import { useRouter } from 'expo-router'
-import { Ionicons } from '@expo/vector-icons'
+import { useFocusEffect, useRouter } from 'expo-router'
 import { useAuth } from '../../context/AuthContext'
-import { currentWeekNumber, weekStartISO } from '../../../src/core/db'
-import { PHASE_INTENT, goalLabel } from '../../../src/core/periodization'
+import { currentWeekNumber, getActiveBreak, getWorkouts, todayISO } from '../../../src/core/db'
+import { dayMonthShortSl, fullDateSl } from '../../../src/core/dates'
 import { getHydratedPlans } from '../../../src/core/plan'
+import { journey, daysBetween } from '../../../src/core/journey'
 import { t } from '../../../src/core/strings'
-import BackBar from '../../components/ScreenHeader'
-import { Button, Card, FullScreenSpinner, Screen, Text } from '../../components/ui'
-import { PHASE_STYLES, phaseStyle } from '../../lib/phase'
+import { HealthBreakButton, HealthBreakNotice } from '../../components/HealthBreak'
+import Icon from '../../components/Icon'
+import { SeasonRidge } from '../../components/Ridge'
+import WorkoutCard from '../../components/WorkoutCard'
+import { Button, LinkRow, Notice, Screen, Skeleton, Text, Title } from '../../components/ui'
+import { planNote } from '../../lib/neutral'
+import { withCopy } from '../../lib/offline'
+import { milestoneText } from '../../lib/session'
+import { colors } from '../../lib/theme'
 
-const VERDICT_STYLES = { feasible: 'text-emerald-400', stretch: 'text-amber-400', unsafe: 'text-rose-400' }
+const J = t.journey
+const comma = (n) => String(n).replace('.', ',')
+const lower = (x) => x.charAt(0).toLowerCase() + x.slice(1)
 
-const shortDate = (iso) => new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
-
-function Line({ label, children, valueClass = '' }) {
-  return (
-    <Text className="text-xs leading-5 text-zinc-400">
-      <Text className="text-xs font-semibold text-zinc-300">{label}:</Text> <Text className={`text-xs ${valueClass || 'text-zinc-400'}`}>{children}</Text>
-    </Text>
-  )
-}
-
-/** What kind of plan this is, how the goal was judged, and what was built instead if it was unsafe. */
-function VerdictCard({ explain }) {
-  return (
-    <View className="mt-3 gap-1 rounded-xl bg-zinc-950/60 p-3">
-      <Line label={t.plan.scenarioLabel}>{explain.scenario_label}</Line>
-      {!!explain.verdict_label && (
-        <Line label={t.plan.verdictLabel} valueClass={`font-semibold ${VERDICT_STYLES[explain.verdict] || ''}`}>
-          {explain.verdict_label}
-        </Line>
-      )}
-      {explain.verdict === 'unsafe' && !!explain.original_goal_text && (
-        <>
-          <Line label={t.plan.originalGoal}>{explain.original_goal_text}</Line>
-          <Line label={t.plan.builtFor}>{explain.adopted_goal_text}</Line>
-          {!!explain.other_options?.[0] && <Line label={t.plan.otherOption}>{explain.other_options[0]}</Line>}
-        </>
-      )}
-      {explain.verdict === 'stretch' && !!explain.fallback_text && <Line label={t.plan.fallbackLabel}>{explain.fallback_text}</Line>}
-    </View>
-  )
-}
-
-/** Plan overview: every week with its phase, the volume curve and what each phase builds toward. */
+/** The plan as a road: the season as one line, then its stages, weeks and sessions. */
 export default function Plan() {
-  const { profile } = useAuth()
+  const { profile, access } = useAuth()
   const router = useRouter()
-  const [plans, setPlans] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [openWeek, setOpenWeek] = useState(null)
+  const [data, setData] = useState(null)
+  const [stale, setStale] = useState(false)
+  const [loadError, setLoadError] = useState(false)
+  // null: the current stage; false: all closed; a number: that stage.
+  const [picked, setPicked] = useState(null)
 
-  useEffect(() => {
-    let cancelled = false
-    getHydratedPlans(profile)
-      .then((rows) => !cancelled && setPlans(rows))
-      .catch((err) => console.error(err))
-      .finally(() => !cancelled && setLoading(false))
-    return () => {
-      cancelled = true
+  const load = useCallback(async () => {
+    setLoadError(false)
+    try {
+      await withCopy(profile.id, 'plan', async () => {
+        const [plans, workouts, healthBreak] = await Promise.all([
+          getHydratedPlans(profile),
+          getWorkouts(profile.id, { limit: 200 }).catch(() => []), // done marks are a bonus
+          getActiveBreak(profile.id).catch(() => null),
+        ])
+        return { plans, workouts, healthBreak }
+      }, (value, old) => {
+        setData(value)
+        setStale(old)
+      })
+    } catch (err) {
+      console.warn('[plan] load failed:', err?.message)
+      setLoadError(true)
     }
   }, [profile])
+  useFocusEffect(useCallback(() => { load() }, [load]))
 
+  const { plans, workouts, healthBreak } = data ?? { plans: [], workouts: [], healthBreak: null }
   const currentWeek = useMemo(() => currentWeekNumber(plans), [plans])
-  const timeBased = plans.length > 0 && plans.every((row) => row.plan_json?.unit === 'time')
-  const weeks = useMemo(
-    () =>
-      plans.map((row) => {
-        const j = row.plan_json || {}
-        const inMinutes = j.unit === 'time'
-        const minutes = j.target_minutes ?? (j.days || []).reduce((s, d) => s + (d.type === 'race' ? 0 : Number(d.duration_min) || 0), 0)
-        const km = j.target_volume_km ?? (j.days || []).reduce((s, d) => s + (Number(d.distance_km) || 0), 0)
-        const volume = timeBased ? minutes : km
-        return {
-          number: row.week_number,
-          phase: j.phase || 'base',
-          isRecovery: Boolean(j.is_recovery),
-          focus: j.focus || '',
-          intent: j.intent || '',
-          volume: Math.round(volume * 10) / 10,
-          ownVolume: Math.round((inMinutes ? minutes : km) * 10) / 10,
-          ownUnit: inMinutes ? t.common.min : t.common.km,
-          days: j.days || [],
-          start: weekStartISO(plans, row.week_number),
-        }
-      }),
-    [plans, timeBased],
-  )
+  const today = todayISO()
+  const road = useMemo(() => journey({ plans, workouts, currentWeek, today }), [plans, workouts, currentWeek, today])
+  const logged = useMemo(() => new Set(workouts.filter((x) => Number(x.distance) > 0).map((x) => x.date)), [workouts])
 
-  if (loading) return <FullScreenSpinner />
-
-  if (!weeks.length) {
+  if (loadError && !data) {
+    return (
+      <Screen contentClassName="flex-grow justify-center">
+        <Icon name="WarningCircle" size={32} color={colors.amber} />
+        <Text className="mt-4 text-lg leading-relaxed text-zinc-200">{t.dashboard.loadFailed}</Text>
+        <Button className="mt-6" title={t.auth.retry} onPress={load} />
+      </Screen>
+    )
+  }
+  if (!data) {
     return (
       <Screen>
-        <BackBar />
-        <Text className="text-2xl font-extrabold">{t.plan.title}</Text>
-        <Card className="mt-6 items-center">
-          <Text className="text-center text-zinc-400">{t.plan.noPlan}</Text>
-          <Button className="mt-4" title={t.dashboard.createPlan} onPress={() => router.push({ pathname: '/onboarding', params: { rebuild: '1' } })} />
-        </Card>
+        <View accessible accessibilityLabel={t.common.loading}>
+          <Skeleton className="mt-2 h-12 w-56" />
+          <Skeleton className="mt-4 h-5 w-40" />
+          <Skeleton className="mt-6 h-[150px]" />
+          <Skeleton className="mt-8 h-16" />
+          <Skeleton className="mt-4 h-16" />
+        </View>
+      </Screen>
+    )
+  }
+  if (!road) {
+    return (
+      <Screen onRefresh={load}>
+        <Title className="mt-6">{t.dashboard.noPlanTitle}</Title>
+        <Text className="mt-4 leading-relaxed text-zinc-300">{t.dashboard.noPlanBody}</Text>
+        <Button className="mt-7" title={t.dashboard.createPlan} onPress={() => router.push('/onboarding?rebuild=1')} />
       </Screen>
     )
   }
 
-  const peak = Math.max(1, ...weeks.map((w) => w.volume))
-  const totalKm = Math.round(weeks.reduce((s, w) => s + w.volume, 0))
-  const vdot = plans[0]?.plan_json?.vdot
-  const paces = plans[0]?.plan_json?.paces
-  const intro = plans[0]?.plan_json?.intro
-  const explain = plans[0]?.plan_json?.planning?.explain
-  const unit = timeBased ? t.common.min : t.common.km
-  const hasWalkRun = plans.some((row) => row.plan_json?.unit === 'time')
-  const genericWording = plans[0]?.plan_json?.ai_described === false
-
-  const blocks = []
-  for (const w of weeks) {
-    const last = blocks[blocks.length - 1]
-    if (last && last.phase === w.phase) last.count++
-    else blocks.push({ phase: w.phase, count: 1 })
-  }
+  const first = plans[0].plan_json || {}
+  const explain = first.planning?.explain
+  const isRace = Boolean(profile.event_date) && road.finish?.kind === 'finish'
+  const title = road.finish ? J.distance(road.finish.km) : first.goal_plan ? t.goals.items[first.goal_plan.main]?.label ?? t.plan.title : t.plan.title
+  // Paces mean nothing to someone still learning to run.
+  const hasWalkRun = road.weeks.some((w) => w.unit === 'time')
+  const openIndex = picked === null ? road.stage.index : picked
+  const openStage = road.stages.find((s) => s.index === openIndex) ?? null
+  const paces = Object.entries(first.paces ?? {}).filter(([name, p]) => p?.label && t.plan.paceNames[name])
 
   return (
-    <Screen>
-      <BackBar />
-      <Text className="text-2xl font-extrabold">{t.plan.title}</Text>
-      <Text className="mt-1 text-sm text-zinc-500">
-        {timeBased ? t.plan.summaryTime(weeks.length, Math.round(totalKm / 60)) : t.plan.summary(weeks.length, totalKm)}
-        {vdot && !hasWalkRun ? ` · VDOT ${vdot}` : ''}
+    <Screen onRefresh={load}>
+      <Title className="mt-2">{title}</Title>
+      <Text className="mt-3 leading-relaxed text-zinc-300">
+        {road.finish ? `${fullDateSl(road.finish.date)}${road.daysToFinish >= 0 ? `, ${J.inDays(road.daysToFinish)}` : ''}` : J.weeksCount(road.weeks.length)}
       </Text>
-      <Text className="mt-1 text-sm font-medium text-primary">
-        {explain?.goal_plan ? explain.adopted_goal_text : explain?.verdict === 'unsafe' ? explain.adopted_goal_text : goalLabel(profile)}
-      </Text>
+      {stale && <Notice icon="WifiSlash" className="mt-3">{t.mobile.offline}</Notice>}
 
-      {genericWording && (
-        <Text className="mt-4 rounded-xl bg-zinc-950/60 p-3 text-xs leading-5 text-zinc-400">
-          {t.paywall.planLocked}{' '}
-          <Text className="text-xs text-primary underline" onPress={() => router.push('/paywall')}>
-            {t.paywall.ended}
-          </Text>
-        </Text>
-      )}
+      <View className="mt-4">
+        <SeasonRidge weeks={road.weeks} currentWeek={currentWeek} milestones={road.milestones} focus={openStage && openStage.state !== 'now' ? openStage : null} height={150} bleed={20} label={J.routeLabel(currentWeek, road.weeks.length)} />
+      </View>
+      {road.doneRuns > 0 && <Text className="mt-3 text-sm text-zinc-400">{J.totals(road.doneRuns, road.doneKm)}</Text>}
+      {healthBreak && <HealthBreakNotice breakRow={healthBreak} plans={plans} onUndone={(restored) => setData((d) => ({ ...d, plans: restored, healthBreak: null }))} />}
 
-      {!!intro && (
-        <Card className="mt-6">
-          <Text className="text-xs font-semibold text-primary-light">Coach Runko</Text>
-          <Text className="mt-1.5 text-sm leading-5 text-zinc-200">{intro}</Text>
-          {explain && <VerdictCard explain={explain} />}
-        </Card>
-      )}
-
-      <Text className="mt-4 rounded-xl border border-zinc-800 bg-zinc-950/60 p-3 text-xs leading-5 text-zinc-400">{t.plan.rangeNote}</Text>
-
-      {paces && !hasWalkRun && (
-        <Card className="mt-6">
-          <Text className="mb-3 text-base font-semibold">{t.plan.yourPaces}</Text>
-          <View className="flex-row flex-wrap">
-            {Object.entries(paces).map(([name, p]) => (
-              <View key={name} className="w-1/2 flex-row items-baseline justify-between gap-2 py-1 pr-4">
-                <Text className="text-xs capitalize text-zinc-500">{name}</Text>
-                <Text className="text-sm font-semibold tabular-nums">{p.label}/km</Text>
-              </View>
-            ))}
-          </View>
-        </Card>
-      )}
-
-      <Card className="mt-4">
-        <View className="mb-1 flex-row items-baseline justify-between">
-          <Text className="text-base font-semibold">{t.plan.weeklyVolume}</Text>
-          <Text className="text-xs text-zinc-500">{t.plan.peak(peak, unit)}</Text>
-        </View>
-        <View className="mb-2 h-1.5 flex-row gap-0.5 overflow-hidden rounded-full">
-          {blocks.map((b, i) => (
-            <View key={i} className={`h-1.5 opacity-70 ${phaseStyle(b.phase).bar}`} style={{ flexGrow: b.count }} />
-          ))}
-        </View>
-        <View className="h-36 flex-row items-end gap-1">
-          {weeks.map((w) => {
-            const s = phaseStyle(w.phase)
-            const isNow = w.number === currentWeek
-            return (
-              <Pressable
-                key={w.number}
-                onPress={() => setOpenWeek(openWeek === w.number ? null : w.number)}
-                accessibilityLabel={t.plan.weekTooltip(w.number, w.volume, w.isRecovery, unit)}
-                className="h-full flex-1 justify-end"
-              >
-                <View
-                  className={`w-full rounded-t ${s.bar} ${w.isRecovery ? 'opacity-40' : 'opacity-85'} ${isNow ? 'border-2 border-white/70' : ''}`}
-                  style={{ height: `${Math.max(4, (w.volume / peak) * 100)}%` }}
-                />
-                <Text className={`mt-1 text-center text-[9px] ${isNow ? 'font-bold text-primary' : 'text-zinc-600'}`}>{w.number}</Text>
-              </Pressable>
-            )
-          })}
-        </View>
-        <View className="mt-3 flex-row flex-wrap gap-x-4 gap-y-1">
-          {Object.entries(PHASE_STYLES)
-            .filter(([phase]) => blocks.some((b) => b.phase === phase))
-            .map(([phase, s]) => (
-              <View key={phase} className="flex-row items-center gap-1.5">
-                <View className={`h-2 w-2 rounded-full ${s.bar}`} />
-                <Text className="text-[10px] text-zinc-500">{s.label}</Text>
-              </View>
-            ))}
-          <View className="flex-row items-center gap-1.5">
-            <View className="h-2 w-2 rounded-full bg-zinc-500 opacity-40" />
-            <Text className="text-[10px] text-zinc-500">{t.plan.recoveryWeekLegend}</Text>
-          </View>
-        </View>
-      </Card>
-
-      <Text className="mb-3 mt-6 text-base font-semibold">{t.plan.weekByWeek}</Text>
-      <View className="gap-2">
-        {weeks.map((w) => {
-          const s = phaseStyle(w.phase)
-          const isNow = w.number === currentWeek
-          const open = openWeek === w.number
-          return (
-            <View key={w.number} className={`overflow-hidden rounded-card border bg-surface ${isNow ? 'border-primary/50' : 'border-surface-line'}`}>
-              <Pressable onPress={() => setOpenWeek(open ? null : w.number)} accessibilityState={{ expanded: open }} className="flex-row items-center gap-3 p-4">
-                <View className="w-9 items-center">
-                  <Text className={`text-lg font-extrabold ${isNow ? 'text-primary' : ''}`}>{w.number}</Text>
-                  <Text className="text-[9px] uppercase text-zinc-600">{t.common.week}</Text>
-                </View>
-                <View className="flex-1">
-                  <View className="flex-row flex-wrap items-center gap-2">
-                    <View className={`rounded-md px-1.5 py-0.5 ${s.chip}`}>
-                      <Text className={`text-[11px] font-semibold ${s.chipText}`}>{s.label}</Text>
-                    </View>
-                    {w.isRecovery && (
-                      <View className="rounded-full bg-zinc-700/40 px-2 py-0.5">
-                        <Text className="text-[10px] font-bold uppercase text-zinc-400">{t.plan.recoveryShort}</Text>
-                      </View>
-                    )}
-                    {isNow && <Text className="text-[10px] font-bold uppercase text-primary">{t.common.current}</Text>}
-                  </View>
-                  <Text numberOfLines={1} className="mt-1 text-sm text-zinc-300">{w.focus || s.label}</Text>
-                  <Text className="mt-0.5 text-xs text-zinc-600">
-                    {shortDate(w.start)} · {w.ownVolume} {w.ownUnit}
-                  </Text>
-                </View>
-                <Ionicons name={open ? 'chevron-down' : 'chevron-forward'} size={16} color="#52525B" />
-              </Pressable>
-              {open && (
-                <View className="border-t border-zinc-800 px-4 py-3">
-                  {!!w.intent && <Text className="mb-3 text-xs italic text-zinc-500">{w.intent}</Text>}
-                  <View className="gap-1.5">
-                    {w.days.map((d) => (
-                      <View key={d.day} className="flex-row items-baseline gap-2">
-                        <Text className="w-9 text-xs text-zinc-600">{d.day.slice(0, 3)}</Text>
-                        <View className="flex-1">
-                          <Text className={`text-xs ${d.type === 'rest' ? 'text-zinc-600' : 'text-zinc-200'}`}>
-                            {d.title || d.type}
-                            {d.time_based && d.type !== 'race' && d.duration_min > 0 ? (
-                              <Text className="text-xs text-zinc-500"> — {d.duration_min} min</Text>
-                            ) : d.distance_km > 0 ? (
-                              <Text className="text-xs text-zinc-500">
-                                {' '}— {d.distance_km} km{d.pace ? ` @ ${d.pace}` : ''}
-                              </Text>
-                            ) : null}
-                          </Text>
-                          {!!d.purpose && <Text className="text-[11px] italic text-zinc-600">{d.purpose}</Text>}
-                        </View>
-                      </View>
-                    ))}
-                  </View>
-                </View>
-              )}
-            </View>
-          )
-        })}
+      <View className="mt-8">
+        {road.stages.map((s) => (
+          <Stage
+            key={s.index}
+            stage={s}
+            last={s.index === road.stages.length - 1}
+            currentWeek={currentWeek}
+            today={today}
+            open={openIndex === s.index}
+            onToggle={() => setPicked(openIndex === s.index ? false : s.index)}
+            logged={logged}
+            isRace={isRace}
+          />
+        ))}
       </View>
 
-      <View className="mt-6 rounded-xl bg-zinc-950/60 p-4">
-        <Text className="mb-1 text-xs font-semibold text-zinc-400">{t.plan.howBuilt}</Text>
-        <Text className="text-xs leading-5 text-zinc-500">
-          {t.plan.howBuiltBody}{' '}
-          {Object.entries(PHASE_INTENT)
-            .filter(([p]) => blocks.some((b) => b.phase === p))
-            .map(([p, intent]) => `${phaseStyle(p).label.toLowerCase()} — ${intent}`)
-            .join('; ')}
-          .
-        </Text>
+      {first.intro && (
+        <View className="mt-10">
+          <Heading>{t.plan.coachNote}</Heading>
+          <Text className="mt-2 leading-relaxed text-zinc-300">{first.intro}</Text>
+          {explain && <Verdict explain={explain} />}
+        </View>
+      )}
+      {paces.length > 0 && !hasWalkRun && (
+        <View className="mt-10">
+          <Heading>{t.plan.yourPaces}</Heading>
+          <View className="mt-3 border-t border-surface-line">
+            {paces.map(([name, p]) => (
+              <View key={name} accessible className="flex-row items-baseline justify-between gap-4 border-b border-surface-line py-3">
+                <Text className="flex-1 text-zinc-300">{t.plan.paceNames[name]}</Text>
+                <Text className="font-semibold">{p.label}/km</Text>
+              </View>
+            ))}
+          </View>
+          <Text className="mt-3 text-sm leading-relaxed text-zinc-400">{t.plan.rangeNote}</Text>
+        </View>
+      )}
+      <View className="mt-10">
+        <Heading>{t.plan.changeTitle}</Heading>
+        <View className="mt-3 border-t border-surface-line">
+          {!healthBreak && !road.ended && <HealthBreakButton row plans={plans} onChanged={(changed, row) => setData((d) => ({ ...d, plans: changed, healthBreak: row }))} />}
+          <LinkRow title={t.dashboard.createNewPlan} detail={planNote(access)} onPress={() => router.push('/onboarding?rebuild=1')} />
+        </View>
       </View>
     </Screen>
+  )
+}
+
+const Heading = ({ children }) => <Text accessibilityRole="header" className="display text-2xl text-zinc-50">{children}</Text>
+
+/** One stage on the road: a mark on the line, what it builds, and its weeks. */
+function Stage({ stage: s, last, currentWeek, today, open, onToggle, logged, isRace }) {
+  const now = s.state === 'now'
+  const done = s.state === 'done'
+  // Tests and first-time distances have their own list below.
+  const sessions = s.sessions.filter((x) => !/^(Mejnik|Preizkus)/.test(x)).slice(0, 5)
+  const sub = now
+    ? `${J.youAreHere}, ${J.stageWeek(currentWeek - s.from + 1, s.weeks)}`
+    : `${dayMonthShortSl(s.start)} - ${dayMonthShortSl(s.end)}, ${J.weeksCount(s.weeks)}`
+  return (
+    <View className={`pl-9 ${last ? '' : 'pb-7'}`}>
+      {!last && <View className={`absolute bottom-0 left-[9px] top-3 w-0.5 ${done ? 'bg-primary' : 'bg-zinc-800'}`} />}
+      <View className={`absolute left-0 top-1.5 h-5 w-5 items-center justify-center rounded-full ${done ? 'bg-primary' : now ? 'border-[3px] border-primary bg-zinc-50' : 'border-2 border-zinc-600 bg-canvas'}`}>
+        {done && <Icon name="Check" size={11} color={colors.canvas} />}
+      </View>
+      <Pressable onPress={onToggle} accessibilityRole="button" accessibilityState={{ expanded: open }} accessibilityLabel={`${s.label}, ${sub}`} className="min-h-[52px] flex-row items-start justify-between gap-3 active:opacity-70">
+        <View className="flex-1">
+          <Text className={`display text-[28px] leading-[32px] ${s.state === 'ahead' && !open ? 'text-zinc-300' : 'text-zinc-50'}`}>{s.label}</Text>
+          <Text className="mt-1 text-sm text-zinc-400">{sub}</Text>
+        </View>
+        <View className="mt-2" style={{ transform: [{ rotate: open ? '180deg' : '0deg' }] }}><Icon name="CaretDown" size={18} color={colors.zinc[500]} /></View>
+      </Pressable>
+      {!open && s.milestones.length > 0 && <Text className="mt-1.5 text-sm text-zinc-300">{s.milestones.map((m) => milestoneText(m, isRace)).join(', ')}</Text>}
+      {open && (
+        <View className="mt-3">
+          <Text className="leading-relaxed text-zinc-200">{s.note}</Text>
+          {sessions.length > 0 && (
+            <View className="mt-4">
+              <Text className="text-sm text-zinc-400">{J.keySessions}</Text>
+              <Text className="mt-0.5 leading-relaxed text-zinc-100">{sessions.map((x, i) => (i ? lower(x) : x)).join(', ')}</Text>
+            </View>
+          )}
+          {s.milestones.length > 0 && (
+            <View className="mt-3">
+              <Text className="text-sm text-zinc-400">{J.milestones}</Text>
+              {s.milestones.map((m) => (
+                <Text key={`${m.week}${m.kind}`} className="mt-0.5 text-zinc-100">
+                  {milestoneText(m, isRace)}<Text className="text-zinc-400">, {m.date >= today ? J.inDays(daysBetween(today, m.date)) : dayMonthShortSl(m.date)}</Text>
+                </Text>
+              ))}
+            </View>
+          )}
+          {done && <Text className="mt-3 text-sm text-zinc-300">{J.doneOf(s.done, s.planned).replace(/^./, (c) => c.toUpperCase())}.</Text>}
+          <View className="mt-5 border-t border-surface-line">
+            {s.list.map((w) => <Week key={w.week_number} week={w} isNow={w.week_number === currentWeek && now} logged={logged} today={today} />)}
+          </View>
+        </View>
+      )}
+    </View>
+  )
+}
+
+/** A week as one row; opens to its days, and each day to its session. */
+function Week({ week: w, isNow, logged, today }) {
+  const [open, setOpen] = useState(false)
+  const past = w.days[6]?.date < today
+  const runs = w.days.filter((d) => d.type !== 'rest')
+  const done = runs.filter((d) => logged.has(d.date)).length
+  const size = w.unit === 'time' ? `${w.minutes} min` : `${comma(w.km)} km`
+  const when = `${isNow ? J.thisWeek : dayMonthShortSl(w.start)}${w.is_recovery ? `, ${J.lighter}` : ''}`
+  return (
+    <View className="border-b border-surface-line">
+      <Pressable
+        onPress={() => setOpen((o) => !o)}
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        accessibilityLabel={[`${w.week_number}.`, weekTitle(w), when, size].join(', ')}
+        className="min-h-[60px] flex-row items-center gap-3 py-2.5 active:opacity-70"
+      >
+        <Text className={`display w-9 text-xl ${isNow ? 'text-primary-light' : past ? 'text-zinc-500' : 'text-zinc-300'}`}>{w.week_number}.</Text>
+        <View className="flex-1">
+          <Text className="leading-snug text-zinc-100">{weekTitle(w)}</Text>
+          <Text className="text-sm text-zinc-400">{when}</Text>
+        </View>
+        <View className="items-end">
+          <Text className="text-sm font-semibold text-zinc-200">{size}</Text>
+          {past && <Text className="text-sm text-zinc-500">{t.today.weekDone(done, runs.length)}</Text>}
+        </View>
+      </Pressable>
+      {open && (
+        <View className="mb-4 border-t border-surface-line pl-3">
+          {w.days.map((d) => <WorkoutCard key={d.day} day={d} date={d.date} completed={logged.has(d.date)} isToday={d.date === today} locked canLog={false} />)}
+        </View>
+      )}
+    </View>
+  )
+}
+
+/** What a runner would call this week: its sessions, not its number. */
+function weekTitle(w) {
+  const runs = w.days.filter((d) => d.type !== 'rest')
+  const named = runs.filter((d) => !['easy', 'recovery', 'shakeout', 'time_easy', 'time_short'].includes(d.kind ?? d.type))
+  const list = [...new Set((named.length ? named : runs).map((d) => d.title))]
+  return list.slice(0, 2).map((x, i) => (i ? lower(x) : x)).join(', ')
+}
+
+/** What kind of plan this is, how the goal was judged, and what was built instead of an unsafe one. */
+function Verdict({ explain }) {
+  const swapped = explain.verdict === 'unsafe' && !explain.against_advice
+  const rows = [
+    explain.verdict_label && [t.plan.verdictLabel, explain.verdict_label],
+    explain.against_advice && explain.other_options?.[0] && [t.plan.saferOption, explain.other_options[0]],
+    swapped && explain.original_goal_text && [t.plan.originalGoal, explain.original_goal_text],
+    swapped && explain.original_goal_text && [t.plan.builtFor, explain.adopted_goal_text],
+    swapped && explain.other_options?.[0] && [t.plan.otherOption, explain.other_options[0]],
+    explain.verdict === 'stretch' && explain.fallback_text && [t.plan.fallbackLabel, explain.fallback_text],
+  ].filter(Boolean)
+  return (
+    <View className="mt-3 gap-2">
+      {explain.against_advice && <Text className="font-semibold text-amber-200">{t.plan.againstAdvice}</Text>}
+      {rows.map(([label, text]) => (
+        <View key={label} accessible className="flex-row gap-3">
+          <Text className="w-[112px] text-sm text-zinc-400">{label}</Text>
+          <Text className="flex-1 text-sm leading-relaxed text-zinc-100">{text}</Text>
+        </View>
+      ))}
+    </View>
   )
 }

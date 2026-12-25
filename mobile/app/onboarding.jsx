@@ -1,960 +1,694 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native'
-import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
-import { useAuth } from '../context/AuthContext'
-import { saveProfile, addWorkout, getWorkouts, addDaysISO, todayISO } from '../../src/core/db'
-import { GOALS, BLOCK_WEEKS, goalsOffered } from '../../src/core/planning/goals'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AppState, BackHandler, KeyboardAvoidingView, Pressable, View } from 'react-native'
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { DRAFT_KEY, useAuth } from '../context/AuthContext'
+import { saveProfile, addWorkout, getWorkouts, addDaysISO, todayISO, startOfWeekISO } from '../../src/core/db'
+import { isUnderAge } from '../../src/core/legal'
+import { BLOCK_WEEKS, goalsOffered } from '../../src/core/planning/goals'
+import { OVERRIDE_GOAL } from '../../src/core/planning/feasibility'
 import { recentVolume } from '../../src/core/goal-progress'
-import { createInitialPlan, previewPlan, ClarificationNeededError, PlanBlockedError } from '../../src/core/plan'
-import {
-  parseDuration, targetTimeFromParts, targetTimeToParts, targetTimeHasSeconds, targetPaceCheck,
-} from '../../src/core/periodization'
+import { createInitialPlan, previewPlan, ClarificationNeededError, PlanBlockedError, PlanLimitError } from '../../src/core/plan'
+import { formatDateSl } from '../../src/core/subscription'
+import { parseDuration, targetTimeFromParts, targetTimeToParts, targetTimeHasSeconds, targetPaceCheck } from '../../src/core/periodization'
+import { friendlyError } from '../../src/core/errors'
 import { t } from '../../src/core/strings'
+import { DeleteAccount } from '../components/AccountActions'
 import DateField from '../components/DateField'
-import { Chip, Choice } from '../components/Chips'
-import { Button, Card, ErrorText, FullScreenSpinner, Input, Label, Screen, Text } from '../components/ui'
-import { loadDraft, saveDraft, clearDraft } from '../lib/onboarding-draft'
-import { readSeed, dot } from '../lib/onboarding-seed'
+import { EffortScale, UnitInput } from '../components/Fields'
+import { Choice } from '../components/HealthProfile'
+import Icon from '../components/Icon'
+import Logo from '../components/Logo'
+import { Button, Card, CheckRow, Chip, Chips, ErrorText, FullScreenSpinner, Input, Label, LinkText, Notice, Option, Screen, Text, Title } from '../components/ui'
+import { neutral, planNote } from '../lib/neutral'
+import { note } from '../lib/notes'
+import { readSeed } from '../lib/onboarding-seed'
+import { colors } from '../lib/theme'
+import { track } from '../lib/track'
 
-const LEVELS = t.onboarding.levels
-const EXPERIENCE_OPTIONS = t.onboarding.experienceOptions
-const EFFORTS = t.log.efforts
+const O = t.onboarding
+const DISTANCES = [[5, '5 km'], [10, '10 km'], [21.1, 'Polmaraton'], [42.2, 'Maraton']]
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday']
-
-/** Shortcuts for common distances: each chip just fills in the number. */
-const DISTANCE_CHIPS = [
-  { km: 5, label: '5 km' },
-  { km: 10, label: '10 km' },
-  { km: 21.1, label: 'Polmaraton · 21,1' },
-  { km: 42.2, label: 'Maraton · 42,2' },
-]
-
-const YES_NO = [
-  { value: true, label: t.onboarding.yes },
-  { value: false, label: t.onboarding.no },
-]
+const YES_NO = [{ value: true, label: O.yes }, { value: false, label: O.no }]
 
 const emptyRun = (daysAgo = 0) => ({ date: addDaysISO(todayISO(), -daysAgo), distance: '', duration: '', effort: 3, hr: '' })
 const runValid = (r) => Number(r.distance) > 0 && Number(r.duration) > 0
+const num = (v) => (v !== '' && v !== null && v !== undefined && Number.isFinite(Number(v)) ? Number(v) : null)
 
-function initialTargetTime(saved, prof) {
-  if (saved.targetTimeParts) return saved.targetTimeParts
-  if (saved.targetTime) return targetTimeToParts(parseDuration(saved.targetTime))
-  return targetTimeToParts(prof.target_time_min)
-}
-
-function prefill(draftValue, profileValue, fallback = '') {
-  if (draftValue !== undefined && draftValue !== null && draftValue !== '') return draftValue
-  if (profileValue !== undefined && profileValue !== null) return profileValue
-  return fallback
-}
-
-/** Both the string draft values and numeric profile values are shown as text in inputs. */
-const str = (v) => (v === null || v === undefined ? '' : String(v))
-
-function Title({ children }) {
-  return <Text className="text-[28px] font-bold leading-9">{children}</Text>
-}
-function Subtitle({ children }) {
-  return <Text className="mt-2 leading-6 text-zinc-400">{children}</Text>
-}
-
-/** A tappable card; selected ones get the orange outline. */
-function OptionCard({ title, desc, badge, selected, onPress }) {
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityState={{ selected: !!selected }}
-      className={`rounded-card border p-5 active:opacity-80 ${
-        selected ? 'border-2 border-primary/70 bg-primary-faint' : 'border-surface-line bg-surface'
-      }`}
-    >
-      <View className="flex-row items-center gap-2">
-        <Text className="font-semibold">{title}</Text>
-        {!!badge && (
-          <View className="rounded-md bg-primary-faint px-1.5 py-0.5">
-            <Text className="text-[11px] font-semibold text-primary-light">{badge}</Text>
-          </View>
-        )}
-      </View>
-      {!!desc && <Text className="mt-1 text-sm leading-5 text-zinc-400">{desc}</Text>}
-    </Pressable>
-  )
-}
-
-/** A number field with its unit label next to it. */
-function UnitField({ unit, ...props }) {
-  return (
-    <View className="flex-row items-center gap-2">
-      <Input className="flex-1" {...props} />
-      <Text className="text-sm text-zinc-500">{unit}</Text>
-    </View>
-  )
-}
-
-/**
- * The planning pipeline's follow-up: up to three questions answered with a
- * tap, or, for an unsafe goal, the coach's verdict and the safer goals to
- * build instead.
- */
-function ClarifyStep({ preview, answers, onAnswer, onChooseGoal, onChangeGoal }) {
-  if (preview.status === 'needs_answers') {
-    return (
-      <View>
-        <Title>{t.onboarding.clarifyTitle}</Title>
-        <Subtitle>{t.onboarding.clarifySubtitle}</Subtitle>
-        <View className="mt-8 gap-8">
-          {preview.questions.map((q) => (
-            <View key={q.id}>
-              <Text className="font-semibold">{q.text}</Text>
-              <Text className="mt-1 text-xs text-zinc-500">{q.why}</Text>
-              <View className="mt-3 flex-row flex-wrap gap-2">
-                {q.options.map((o) => (
-                  <Chip key={o.value} label={o.label} selected={answers[q.id] === o.value} onPress={() => onAnswer(q.id, o.value)} />
-                ))}
-                {q.id === 'event_date' && (
-                  <Pressable onPress={onChangeGoal} className="min-h-[44px] justify-center px-4">
-                    <Text className="text-sm font-medium text-zinc-400 underline">{t.onboarding.changeGoal}</Text>
-                  </Pressable>
-                )}
-              </View>
-            </View>
-          ))}
-        </View>
-      </View>
-    )
+function readDraft() {
+  try {
+    return JSON.parse(note.get(DRAFT_KEY)) || {}
+  } catch {
+    return {}
   }
+}
+/** The draft's answer, then what the profile already knows, then a blank. */
+function prefill(draft, stored, fallback = '') {
+  if (draft !== undefined && draft !== null && draft !== '') return draft
+  return stored ?? fallback
+}
 
-  const alternatives = (preview.proposal?.alternatives || []).filter((a) => a.kind !== 'more_days')
-  const moreDays = (preview.proposal?.alternatives || []).find((a) => a.kind === 'more_days')
-  const P = t.planning
-  const label = (a) => (a.kind === 'no_event' ? P.alternative.no_event : P.goal(a.distance_km, a.event_date, a.walk_breaks))
-  return (
-    <View>
-      <Title>{t.onboarding.verdictTitle}</Title>
-      <Card className="mt-6">
-        <Text className="text-xs font-semibold text-rose-300">{P.verdicts.unsafe}</Text>
-        <Text className="mt-2 text-sm leading-5 text-zinc-200">{preview.explain?.intro}</Text>
-      </Card>
-      <Text className="mt-6 text-sm font-semibold">{t.onboarding.chooseGoal}</Text>
-      <View className="mt-3 gap-2">
-        {alternatives.map((a) => (
-          <Pressable
-            key={a.id}
-            onPress={() => onChooseGoal(a.id)}
-            className="min-h-[52px] justify-center rounded-2xl border border-surface-line bg-surface px-4 py-3 active:opacity-70"
-          >
-            <Text className="text-sm font-medium text-zinc-100">{label(a)}</Text>
-          </Pressable>
-        ))}
-      </View>
-      {moreDays && (
-        <Text className="mt-4 text-xs text-zinc-500">
-          {P.alternative.more_days(P.goal(moreDays.distance_km, moreDays.event_date, false), moreDays.run_days)}
-        </Text>
-      )}
-      <Pressable onPress={onChangeGoal} className="mt-4 items-center py-2">
-        <Text className="text-xs text-zinc-500 underline">{t.onboarding.changeGoal}</Text>
-      </Pressable>
-    </View>
-  )
+/** Everything the runner answers, in the draft's own keys (the same as the web's). */
+function startForm(saved, prof, seed) {
+  return {
+    path: seed ? 'quick' : saved.path || '',
+    // A draft saved before this question existed was a race plan.
+    aim: seed ? (seed.next === 'race' ? 'race' : 'goal') : saved.aim || (saved.step && saved.step !== 'aim' ? 'race' : ''),
+    goalMain: seed ? seed.main : saved.goalMain || '',
+    goalSecondary: seed ? seed.secondary : saved.goalSecondary || '',
+    blockWeeks: seed?.weeks || saved.blockWeeks || 8,
+    blockLevel: seed?.next === 'repeat' ? seed.level : saved.blockLevel || 1,
+    name: prefill(saved.name, prof.name),
+    age: prefill(saved.age, prof.age),
+    weight: prefill(saved.weight, prof.weight),
+    level: prefill(saved.level, prof.fitness_level),
+    eventDate: prefill(saved.eventDate, prof.event_date),
+    targetDistance: prefill(saved.targetDistance, prof.target_distance_km),
+    hasDate: saved.hasDate ?? Boolean(prof.event_date),
+    targetTimeParts: saved.targetTimeParts ?? targetTimeToParts(saved.targetTime ? parseDuration(saved.targetTime) : prof.target_time_min),
+    experienceMonths: prefill(saved.experienceMonths, prof.experience_months),
+    weeklyVolume: prefill(saved.weeklyVolume, prof.weekly_volume_km),
+    longestRun: prefill(saved.longestRun, prof.longest_run_km),
+    daysPerWeek: prefill(saved.daysPerWeek, prof.days_per_week, '4'),
+    availableDays: saved.availableDays ?? (Array.isArray(prof.available_days) ? prof.available_days : []),
+    hasRun: saved.hasRun ?? null,
+    runs: saved.runs || [emptyRun(2)],
+    testRun: saved.testRun || { ...emptyRun(0), distance: '3' },
+    notes: prefill(saved.notes, prof.coach_notes),
+    // Safety questions (core/planning/gate.js): null until answered.
+    pregnancyStatus: prefill(saved.pregnancyStatus, prof.pregnancy_status),
+    weeksPostpartum: prefill(saved.weeksPostpartum, prof.weeks_postpartum),
+    painAtRest: saved.painAtRest ?? prof.pain_at_rest ?? null,
+    injury12m: saved.injury12m ?? prof.injury_last_12m ?? null,
+    breakBand: saved.breakBand ?? (prof.break_days === null || prof.break_days === undefined ? '' : String(prof.break_days)),
+    answers: saved.answers || {},
+  }
 }
 
 /**
- * Onboarding, same flow as the web: Tekma or Samo tečem (aim), quick or
- * thorough path, name, body, level, race goal or (no race) goals + block
- * length, experience, the four safety questions under the consent line, days,
- * running history, notes, then the planning pipeline: gate, clarify questions
- * or the verdict on an unsafe goal, and one plan build. Every step can be
- * skipped; the draft is kept until a plan exists.
+ * The questions before a plan, as on the web (pages/Onboarding.jsx): a short
+ * and a thorough path, then the planning rules run here without AI and either
+ * ask up to three things, show the verdict on an unsafe goal, or build.
+ * Leaving keeps the draft; it is dropped only once a plan exists.
+ * The same screen builds a new plan later (?rebuild=1).
  */
-function OnboardingFlow({ saved, params }) {
-  const { profile, refreshProfile } = useAuth()
+export default function Onboarding() {
+  const { session, profile, access, gate, refreshProfile, refreshAccess, signOut } = useAuth()
   const router = useRouter()
+  const params = useLocalSearchParams()
+  const saved = useRef(readDraft()).current
   const prof = useRef(profile).current || {}
   const rebuilding = Boolean(prof.id)
   const seed = useRef(readSeed(params)).current
+  const userId = session?.user?.id
 
-  const [step, setStep] = useState(seed ? { repeat: 'experience', switch: 'goals', race: 'goal' }[seed.next] : saved.step || 'aim')
-  const [building, setBuilding] = useState(false)
-  const [skipping, setSkipping] = useState(false)
+  const [step, setStep] = useState(seed ? { repeat: 'experience', switch: 'goals', race: 'goal' }[seed.next] : (saved.step === 'body' ? 'name' : saved.step) || 'aim')
+  const [f, setF] = useState(() => startForm(saved, prof, seed))
+  const set = (key) => (value) => setF((x) => ({ ...x, [key]: value }))
+  const [working, setWorking] = useState('') // the message while something is being made
   const [error, setError] = useState('')
-
-  const [path, setPath] = useState(seed ? 'quick' : saved.path || '')
-  const [aim, setAim] = useState(seed ? (seed.next === 'race' ? 'race' : 'goal') : saved.aim || (saved.step && saved.step !== 'aim' ? 'race' : ''))
-  const [goalMain, setGoalMain] = useState(seed ? seed.main : saved.goalMain || '')
-  const [goalSecondary, setGoalSecondary] = useState(seed ? seed.secondary : saved.goalSecondary || '')
-  const [blockWeeks, setBlockWeeks] = useState(seed?.weeks || saved.blockWeeks || 8)
-  const [blockLevel] = useState(seed?.next === 'repeat' ? seed.level : saved.blockLevel || 1)
-  const [name, setName] = useState(str(prefill(saved.name, prof.name)))
-  const [age, setAge] = useState(str(prefill(saved.age, prof.age)))
-  const [weight, setWeight] = useState(str(prefill(saved.weight, prof.weight)))
-  const [level, setLevel] = useState(prefill(saved.level, prof.fitness_level))
-  const [eventDate, setEventDate] = useState(str(prefill(saved.eventDate, prof.event_date)))
-  const [targetDistance, setTargetDistance] = useState(str(prefill(saved.targetDistance, prof.target_distance_km)))
-  const [hasDate, setHasDate] = useState(saved.hasDate ?? Boolean(prof.event_date))
-  const [targetTimeParts, setTargetTimeParts] = useState(() => initialTargetTime(saved, prof))
-  const setTargetTimePart = (key) => (text) => setTargetTimeParts((p) => ({ ...p, [key]: text }))
-  const [experienceMonths, setExperienceMonths] = useState(str(prefill(saved.experienceMonths, prof.experience_months)))
-  const [weeklyVolume, setWeeklyVolume] = useState(str(prefill(saved.weeklyVolume, prof.weekly_volume_km)))
-  const [longestRun, setLongestRun] = useState(str(prefill(saved.longestRun, prof.longest_run_km)))
-  const [daysPerWeek, setDaysPerWeek] = useState(str(prefill(saved.daysPerWeek, prof.days_per_week, '4')))
-  const [availableDays, setAvailableDays] = useState(saved.availableDays ?? (Array.isArray(prof.available_days) ? prof.available_days : []))
-  const [hasRun, setHasRun] = useState(saved.hasRun ?? null)
-  const [runs, setRuns] = useState(saved.runs || [emptyRun(2), emptyRun(5), emptyRun(8)])
-  const [testRun, setTestRun] = useState(saved.testRun || { ...emptyRun(0), distance: '3' })
-  const [notes, setNotes] = useState(str(prefill(saved.notes, prof.coach_notes)))
-  const [pregnancyStatus, setPregnancyStatus] = useState(prefill(saved.pregnancyStatus, prof.pregnancy_status))
-  const [weeksPostpartum, setWeeksPostpartum] = useState(str(prefill(saved.weeksPostpartum, prof.weeks_postpartum)))
-  const [painAtRest, setPainAtRest] = useState(saved.painAtRest ?? prof.pain_at_rest ?? null)
-  const [injury12m, setInjury12m] = useState(saved.injury12m ?? prof.injury_last_12m ?? null)
-  const [breakBand, setBreakBand] = useState(saved.breakBand ?? (prof.break_days === null || prof.break_days === undefined ? '' : String(prof.break_days)))
-  const [answers, setAnswers] = useState(saved.answers || {})
   const [preview, setPreview] = useState(null)
-  const [preparing, setPreparing] = useState(false)
+  // Under 15 (core/legal.js): stop at the age question, store nothing.
+  const [underAge, setUnderAge] = useState(false)
+  const [leaveTo, setLeaveTo] = useState(null)
+  // Runs of the questionnaire already stored: a second try must not store them twice.
+  const storedRuns = useRef(new Set())
+  const scroll = useRef(null)
 
-  // Persist progress on every change so an app restart never resets the flow.
+  // The guards open the app a moment after the profile is saved; go only then.
   useEffect(() => {
-    saveDraft({
-      step, path, aim, goalMain, goalSecondary, blockWeeks, blockLevel, name, age, weight, level, eventDate,
-      targetDistance, hasDate, targetTimeParts, experienceMonths, weeklyVolume, longestRun, daysPerWeek,
-      availableDays, hasRun, runs, testRun, notes, answers,
-      pregnancyStatus, weeksPostpartum, painAtRest, injury12m, breakBand,
-    })
-  }, [step, path, aim, goalMain, goalSecondary, blockWeeks, blockLevel, name, age, weight, level, eventDate, targetDistance, hasDate,
-      targetTimeParts, experienceMonths, weeklyVolume, longestRun, daysPerWeek, availableDays, hasRun, runs, testRun, notes, answers,
-      pregnancyStatus, weeksPostpartum, painAtRest, injury12m, breakBand])
+    if (leaveTo && gate === 'app') router.replace(leaveTo)
+  }, [leaveTo, gate, router])
 
-  // A repeat starts from what they actually ran in the last block.
+  // The draft: a little after the last change, and at once when the app is left.
+  const pending = useRef(null)
+  const flush = useCallback(() => {
+    if (pending.current) note.set(DRAFT_KEY, pending.current)
+    pending.current = null
+  }, [])
+  const finished = underAge || leaveTo !== null
+  useEffect(() => {
+    if (finished) return
+    pending.current = JSON.stringify({ ...f, step })
+    const timer = setTimeout(flush, 400)
+    return () => clearTimeout(timer)
+  }, [f, step, finished, flush])
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => s !== 'active' && flush())
+    return () => {
+      flush()
+      sub.remove()
+    }
+  }, [flush])
+  const dropDraft = () => {
+    pending.current = null
+    note.drop(DRAFT_KEY)
+  }
+
+  // A repeat starts from what was actually run in the last block.
   useEffect(() => {
     if (seed?.next !== 'repeat' || !prof.id) return
     getWorkouts(prof.id, { limit: 60 })
       .then((rows) => {
         const { weeklyKm, longestKm } = recentVolume(rows)
-        if (weeklyKm !== null) {
-          setWeeklyVolume(String(weeklyKm))
-          setLongestRun(String(longestKm))
-        }
+        if (weeklyKm !== null) setF((x) => ({ ...x, weeklyVolume: String(weeklyKm), longestRun: String(longestKm) }))
       })
       .catch(() => {})
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [seed, prof.id])
 
-  const stepOrder = useMemo(() => {
-    const s = ['aim', 'path', 'name', 'body', 'level', ...(aim === 'goal' ? ['goals', 'block'] : ['goal']), 'experience', 'safety', 'days']
-    if (path === 'thorough') {
+  const order = useMemo(() => {
+    const s = ['aim', 'path', 'name', 'level', ...(f.aim === 'goal' ? ['goals', 'block'] : ['goal']), 'experience', 'safety', 'days']
+    if (f.path === 'thorough') {
       s.push('runbefore')
-      if (hasRun === true) s.push('runs')
-      if (hasRun === false) s.push('gorun')
+      if (f.hasRun === true) s.push('runs')
+      if (f.hasRun === false) s.push('gorun')
     }
     s.push('notes')
-    if (step === 'clarify') s.push('clarify')
-    if (step === 'blocked') s.push('blocked')
+    if (step === 'clarify' || step === 'blocked') s.push(step)
     return s
-  }, [aim, path, hasRun, step])
+  }, [f.aim, f.path, f.hasRun, step])
+  const index = Math.max(0, order.indexOf(step))
+  const go = (dir) => {
+    setError('')
+    setStep(order[Math.min(order.length - 1, Math.max(0, index + dir))])
+  }
+  const to = (name) => {
+    setError('')
+    setStep(name)
+  }
+  useEffect(() => {
+    scroll.current?.scrollTo?.({ y: 0, animated: false })
+    // Where new runners stop (the step's name, never an answer).
+    if (!rebuilding) track(userId, `onb_${step}`)
+  }, [step, rebuilding, userId])
 
-  const targetDistanceValid = Number(targetDistance) > 0 && Number(targetDistance) <= 200
-  const showSeconds = targetTimeHasSeconds(targetDistance)
-  const targetTimeMin = targetTimeFromParts({ ...targetTimeParts, seconds: showSeconds ? targetTimeParts.seconds : '' })
-  const goalKind = hasDate && eventDate ? 'event' : 'general'
-  const paceCheck = targetDistanceValid ? targetPaceCheck(targetTimeMin, Number(targetDistance)) : null
+  // Android back goes one question back before it leaves the screen.
+  useFocusEffect(useCallback(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (working) return true
+      if (index === 0 || underAge) return false
+      setError('')
+      setStep(order[index - 1])
+      return true
+    })
+    return () => sub.remove()
+  }, [index, order, working, underAge]))
 
-  const stepIdx = Math.max(0, stepOrder.indexOf(step))
-  const go = (dir) => setStep(stepOrder[Math.min(stepOrder.length - 1, Math.max(0, stepIdx + dir))])
-
-  const offeredGoals = goalsOffered(age ? Number(age) : null)
-  const goalChosen = offeredGoals.includes(goalMain)
-  const goalPlan = aim === 'goal' && goalChosen ? { main: goalMain, secondary: goalSecondary || null, blockWeeks, level: blockLevel } : null
-
-  const buildIntake = () => ({
-    goalPlan,
-    name: name.trim(),
-    age: age ? Number(age) : null,
-    weight: weight ? Number(weight) : null,
-    fitness_level: level,
-    goal: aim === 'goal' ? 'general' : goalKind,
-    target_distance_km: aim !== 'goal' && targetDistanceValid ? Number(targetDistance) : null,
-    target_time_min: aim === 'goal' ? null : targetTimeMin,
-    event_date: aim !== 'goal' && hasDate ? eventDate || null : null,
-    experience_months: experienceMonths ? Number(experienceMonths) : null,
-    weekly_volume_km: weeklyVolume ? Number(weeklyVolume) : null,
-    longest_run_km: longestRun ? Number(longestRun) : null,
-    days_per_week: daysPerWeek ? Number(daysPerWeek) : null,
-    available_days: availableDays.length ? availableDays : null,
-    hasRunBefore: hasRun,
-    runs: (hasRun === false ? [testRun] : runs).filter(runValid),
-    notes,
-  })
-
+  // --- what the answers mean ---------------------------------------------
+  const km = num(f.targetDistance)
+  const distanceValid = km > 0 && km <= 200
+  // Seconds only count where the field is shown (under 10 km).
+  const showSeconds = targetTimeHasSeconds(f.targetDistance)
+  const targetTimeMin = targetTimeFromParts({ ...f.targetTimeParts, seconds: showSeconds ? f.targetTimeParts.seconds : '' })
+  const pace = distanceValid ? targetPaceCheck(targetTimeMin, km) : null
+  const offered = goalsOffered(num(f.age))
+  const goalChosen = offered.includes(f.goalMain)
+  const isGoal = f.aim === 'goal'
+  const goalPlan = isGoal && goalChosen ? { main: f.goalMain, secondary: f.goalSecondary || null, blockWeeks: f.blockWeeks, level: f.blockLevel } : null
+  const shared = {
+    age: num(f.age),
+    weight: num(f.weight),
+    goal: !isGoal && f.hasDate && f.eventDate ? 'event' : 'general',
+    target_distance_km: !isGoal && distanceValid ? km : null,
+    target_time_min: isGoal ? null : targetTimeMin,
+    event_date: !isGoal && f.hasDate ? f.eventDate || null : null,
+    experience_months: num(f.experienceMonths),
+    weekly_volume_km: num(f.weeklyVolume),
+    longest_run_km: num(f.longestRun),
+    days_per_week: num(f.daysPerWeek),
+    available_days: f.availableDays.length ? f.availableDays : null,
+  }
   const profileFields = () => ({
-    name: name.trim() || null,
-    age: age ? Number(age) : null,
-    weight: weight ? Number(weight) : null,
-    fitness_level: level || null,
-    goal: aim === 'goal' ? 'general' : goalKind,
+    ...shared,
+    name: String(f.name).trim() || null,
+    fitness_level: f.level || null,
     event_name: null,
-    event_date: aim !== 'goal' && hasDate ? eventDate || null : null,
-    target_distance_km: aim !== 'goal' && targetDistanceValid ? Number(targetDistance) : null,
-    target_time_min: aim === 'goal' ? null : targetTimeMin,
-    experience_months: experienceMonths ? Number(experienceMonths) : null,
-    weekly_volume_km: weeklyVolume ? Number(weeklyVolume) : null,
-    longest_run_km: longestRun ? Number(longestRun) : null,
-    days_per_week: daysPerWeek ? Number(daysPerWeek) : null,
-    available_days: availableDays.length ? availableDays : null,
-    coach_notes: notes.trim() || null,
-    pregnancy_status: pregnancyStatus || null,
-    weeks_postpartum: pregnancyStatus === 'postpartum' && weeksPostpartum !== '' ? Number(weeksPostpartum) : null,
-    pain_at_rest: painAtRest,
-    injury_last_12m: injury12m,
-    break_days: breakBand === '' || breakBand === 'never' ? null : Number(breakBand),
+    coach_notes: String(f.notes).trim() || null,
+    pregnancy_status: f.pregnancyStatus || null,
+    weeks_postpartum: f.pregnancyStatus === 'postpartum' ? num(f.weeksPostpartum) : null,
+    pain_at_rest: f.painAtRest,
+    injury_last_12m: f.injury12m,
+    break_days: f.breakBand === '' || f.breakBand === 'never' ? null : Number(f.breakBand),
   })
+  const intake = () => (f.path === 'thorough' || goalPlan
+    ? { ...shared, goalPlan, name: String(f.name).trim(), fitness_level: f.level, hasRunBefore: f.hasRun, runs: (f.hasRun === false ? [f.testRun] : f.runs).filter(runValid), notes: f.notes }
+    : null)
+  const safetyAnswered = Boolean(f.pregnancyStatus) && (f.pregnancyStatus !== 'postpartum' || f.weeksPostpartum !== '') && f.painAtRest !== null && f.injury12m !== null
 
-  const safetyAnswered =
-    Boolean(pregnancyStatus) && (pregnancyStatus !== 'postpartum' || weeksPostpartum !== '') && painAtRest !== null && injury12m !== null
-
-  /** "Skip for now": save what we have, build no plan, go into the app. The draft is kept. */
+  /** Leave without a plan: what is known is saved, the draft stays for later. */
   const skip = async () => {
-    setSkipping(true)
+    if (rebuilding) return router.canGoBack() ? router.back() : router.replace('/')
+    setWorking(O.saving)
     setError('')
     try {
       await saveProfile(profileFields())
+      flush()
       await refreshProfile()
-      router.replace('/')
+      setLeaveTo('/')
     } catch (err) {
-      setError(err.message)
-      setSkipping(false)
+      setError(friendlyError(err))
+      setWorking('')
     }
   }
 
-  const finish = async (finalAnswers = answers) => {
-    setBuilding(true)
+  /** Run the planning rules on this phone: ask, warn, or build. */
+  const prepare = async (given = f.answers) => {
+    if (!safetyAnswered) return to('safety')
+    setWorking(O.saving)
     setError('')
     try {
-      const savedProfile = await saveProfile(profileFields())
-      const intake = path === 'thorough' || goalPlan ? buildIntake() : null
-      for (const r of intake?.runs ?? []) {
-        await addWorkout({
-          user_id: savedProfile.id,
-          date: r.date,
-          distance: Number(r.distance),
-          duration: Number(r.duration),
-          effort: Number(r.effort),
-          notes: `Logged during onboarding${r.hr ? `, avg HR ${r.hr}` : ''}`,
-          source: 'manual',
-        })
+      // A choice or a risk confirmation from an earlier goal must never carry over.
+      const { safe_goal: _choice, override_confirmed: _risk, ...answers } = given
+      set('answers')(answers)
+      const result = await previewPlan({ ...prof, ...profileFields() }, intake(), answers)
+      setPreview(result)
+      if (result.status === 'blocked') {
+        setWorking('')
+        return setStep('blocked')
       }
-      await createInitialPlan(savedProfile, intake, finalAnswers)
-      await clearDraft()
+      if (result.status === 'needs_answers' || (result.status === 'ready' && result.verdict === 'unsafe')) {
+        setWorking('')
+        return setStep('clarify')
+      }
+      await build(answers)
+    } catch (err) {
+      setError(friendlyError(err))
+      setWorking('')
+    }
+  }
+  const answer = (id, value) => {
+    const next = { ...f.answers, [id]: value }
+    set('answers')(next)
+    if (!(preview?.questions || []).some((q) => next[q.id] === undefined)) prepare(next)
+  }
+
+  const build = async (answers) => {
+    setWorking(O.building)
+    setError('')
+    try {
+      const row = await saveProfile(profileFields())
+      // The runs told here become real ones, so the whole app sees them.
+      const given = intake()
+      for (const r of given?.runs ?? []) {
+        const key = `${r.date} ${r.distance} ${r.duration}`
+        if (storedRuns.current.has(key)) continue
+        await addWorkout({
+          user_id: row.id, date: r.date, distance: Number(r.distance), duration: Number(r.duration), effort: Number(r.effort),
+          notes: `Logged during onboarding${r.hr ? `, avg HR ${r.hr}` : ''}`, source: 'manual',
+        })
+        storedRuns.current.add(key)
+      }
+      await createInitialPlan(row, given, answers)
+      dropDraft()
+      setLeaveTo(rebuilding ? '/' : '/zacetek')
       await refreshProfile()
-      router.replace('/')
+      refreshAccess().catch(() => {}) // the build was counted
+      if (!rebuilding) track(row.id, 'onb_done')
     } catch (err) {
       if (err instanceof PlanBlockedError) {
         setPreview({ status: 'blocked', block: err.block })
         setStep('blocked')
+      } else if (err instanceof PlanLimitError) {
+        refreshAccess().catch(() => {})
+        setError(neutral(friendlyError(err), t.mobile.planLimit))
       } else if (err instanceof ClarificationNeededError) {
+        // The saved profile knew something the preview did not: ask rather than guess.
         setPreview({ status: 'needs_answers', questions: err.questions })
         setStep('clarify')
-      } else {
-        setError(err.message)
-      }
-      setBuilding(false)
+      } else setError(neutral(friendlyError(err)))
+      setWorking('')
     }
   }
 
-  /** Run the planning pipeline locally: ask follow-ups, show the verdict, or build. */
-  const prepare = async (nextAnswers = answers) => {
-    if (!safetyAnswered) {
-      setStep('safety')
-      return
-    }
-    setPreparing(true)
-    setError('')
-    try {
-      const intake = path === 'thorough' || goalPlan ? buildIntake() : null
-      const result = await previewPlan({ ...prof, ...profileFields() }, intake, nextAnswers)
-      setPreview(result)
-      if (result.status === 'blocked') {
-        setStep('blocked')
-        return
-      }
-      const unsafeUnchosen = result.status === 'ready' && result.verdict === 'unsafe' && !nextAnswers.safe_goal
-      if (result.status === 'needs_answers' || unsafeUnchosen) {
-        setStep('clarify')
-        return
-      }
-      await finish(nextAnswers)
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setPreparing(false)
-    }
+  if (working || leaveTo) return <FullScreenSpinner message={working} />
+
+  // A new plan that is not allowed yet: said before any question is asked.
+  const limit = rebuilding ? planNote(access) : null
+  if (limit) {
+    return (
+      <Screen edges={['top', 'bottom']} contentClassName="flex-grow justify-center">
+        <Title>{t.mobile.planLimitTitle}</Title>
+        <Text className="mt-4 leading-relaxed text-zinc-300">{limit}</Text>
+        <Button className="mt-8" title={t.common.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
+      </Screen>
+    )
+  }
+  if (underAge) {
+    return (
+      <Screen edges={['top', 'bottom']} contentClassName="flex-grow justify-center">
+        <Title>{t.legal.underAgeTitle}</Title>
+        <Text className="mb-8 mt-4 leading-relaxed text-zinc-300">{t.legal.underAgeBody}</Text>
+        <DeleteAccount needsPassword={rebuilding} />
+        <Button className="mt-3" variant="ghost" title={t.legal.underAgeSignOut} onPress={signOut} />
+      </Screen>
+    )
   }
 
-  const answer = (id, value) => {
-    const next = { ...answers, [id]: value }
-    setAnswers(next)
-    const open = (preview?.questions || []).filter((q) => next[q.id] === undefined)
-    if (!open.length) prepare(next)
-  }
-
-  if (building) return <FullScreenSpinner message={t.onboarding.building} />
-  if (preparing || skipping) return <FullScreenSpinner message={t.onboarding.saving} />
-
-  const updateRun = (i, patch) => setRuns((rs) => rs.map((r, idx) => (idx === i ? { ...r, ...patch } : r)))
-  const Next = ({ disabled, onPress = () => go(1), title = t.common.continue }) => (
-    <Button className="mt-8" disabled={disabled} onPress={onPress} title={title} />
-  )
-
+  const plain = STEPS[step] ?? STEPS.aim
+  const props = { f, set, setF, go, to, rebuilding, distanceValid, showSeconds, targetTimeMin, pace, offered, goalChosen }
   return (
-    <Screen edges={['top', 'bottom']} scroll={false}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-        <Screen.Scroll contentContainerClassName="flex-grow px-5 pb-6 pt-4">
-          <View className="mb-8 flex-row gap-1.5">
-            {stepOrder.map((_, i) => (
-              <View key={i} className={`h-1.5 flex-1 rounded-full ${i <= stepIdx ? 'bg-primary' : 'bg-surface-raised'}`} />
-            ))}
-          </View>
-
-          <View>
-            {step === 'aim' && (
-              <View>
-                <Title>{t.goals.aimTitle}</Title>
-                <Subtitle>{t.goals.aimSubtitle}</Subtitle>
-                <View className="mt-8 gap-3">
-                  {[
-                    { id: 'race', title: t.goals.aimRace, desc: t.goals.aimRaceDesc },
-                    { id: 'goal', title: t.goals.aimGoal, desc: t.goals.aimGoalDesc },
-                  ].map((o) => (
-                    <OptionCard
-                      key={o.id}
-                      title={o.title}
-                      desc={o.desc}
-                      selected={aim === o.id}
-                      onPress={() => {
-                        setAim(o.id)
-                        setStep('path')
-                      }}
-                    />
-                  ))}
-                </View>
-              </View>
-            )}
-
-            {step === 'path' && (
-              <View>
-                <Title>{t.onboarding.welcome}</Title>
-                <Subtitle>{t.onboarding.pathQuestion}</Subtitle>
-                <View className="mt-8 gap-3">
-                  <OptionCard
-                    title={t.onboarding.thoroughTitle}
-                    badge={t.onboarding.thoroughBadge}
-                    desc={t.onboarding.thoroughDesc}
-                    selected={path === 'thorough'}
-                    onPress={() => {
-                      setPath('thorough')
-                      setStep('name')
-                    }}
-                  />
-                  <OptionCard
-                    title={t.onboarding.quickTitle}
-                    desc={t.onboarding.quickDesc}
-                    selected={path === 'quick'}
-                    onPress={() => {
-                      setPath('quick')
-                      setStep('name')
-                    }}
-                  />
-                </View>
-              </View>
-            )}
-
-            {step === 'name' && (
-              <View>
-                <Title>{t.onboarding.nameTitle}</Title>
-                <Subtitle>{t.onboarding.nameQuestion}</Subtitle>
-                <Input
-                  className="mt-8"
-                  placeholder={t.onboarding.namePlaceholder}
-                  value={name}
-                  onChangeText={setName}
-                  autoCapitalize="words"
-                  returnKeyType="next"
-                  onSubmitEditing={() => name.trim() && go(1)}
-                />
-                <Next disabled={!name.trim()} />
-              </View>
-            )}
-
-            {step === 'body' && (
-              <View>
-                <Title>{t.onboarding.bodyTitle(name.split(' ')[0])}</Title>
-                <Subtitle>{t.onboarding.bodySubtitle}</Subtitle>
-                <View className="mt-8 flex-row gap-4">
-                  <View className="flex-1">
-                    <Label>{t.onboarding.age}</Label>
-                    <Input keyboardType="number-pad" placeholder="35" value={age} onChangeText={setAge} />
-                  </View>
-                  <View className="flex-1">
-                    <Label>{t.onboarding.weight}</Label>
-                    <Input keyboardType="decimal-pad" placeholder="72" value={weight} onChangeText={(x) => setWeight(dot(x))} />
-                  </View>
-                </View>
-                <Next disabled={!age || !weight} />
-              </View>
-            )}
-
-            {step === 'level' && (
-              <View>
-                <Title>{t.onboarding.levelTitle}</Title>
-                <Subtitle>{t.onboarding.levelSubtitle}</Subtitle>
-                <View className="mt-8 gap-3">
-                  {LEVELS.map((l) => (
-                    <OptionCard
-                      key={l.id}
-                      title={l.title}
-                      desc={l.desc}
-                      selected={level === l.id}
-                      onPress={() => {
-                        setLevel(l.id)
-                        go(1)
-                      }}
-                    />
-                  ))}
-                </View>
-              </View>
-            )}
-
-            {step === 'goal' && (
-              <View>
-                <Title>{t.onboarding.goalTitle}</Title>
-                <Subtitle>{t.onboarding.goalSubtitle}</Subtitle>
-
-                <View className="mt-8">
-                  <Label>{t.onboarding.targetDistance}</Label>
-                  <View className="flex-row flex-wrap gap-2">
-                    {DISTANCE_CHIPS.map((c) => (
-                      <Chip key={c.km} label={c.label} selected={Number(targetDistance) === c.km} onPress={() => setTargetDistance(String(c.km))} />
-                    ))}
-                  </View>
-                  <View className="mt-3">
-                    <UnitField unit="km" keyboardType="decimal-pad" placeholder={t.onboarding.distancePlaceholder} value={targetDistance} onChangeText={(x) => setTargetDistance(dot(x))} />
-                  </View>
-                </View>
-
-                <View className="mt-6">
-                  <Label>{t.onboarding.when}</Label>
-                  <View className="flex-row gap-2">
-                    <Chip
-                      className="flex-1"
-                      label={t.onboarding.onADate}
-                      selected={hasDate}
-                      onPress={() => {
-                        setHasDate(true)
-                        if (!eventDate) setEventDate(addDaysISO(todayISO(), 84))
-                      }}
-                    />
-                    <Chip
-                      className="flex-1"
-                      label={t.onboarding.noDate}
-                      selected={!hasDate}
-                      onPress={() => {
-                        setHasDate(false)
-                        setEventDate('')
-                      }}
-                    />
-                  </View>
-                  {hasDate && (
-                    <View className="mt-3">
-                      <DateField value={eventDate || todayISO()} min={todayISO()} onChange={setEventDate} />
-                    </View>
-                  )}
-                </View>
-
-                <View className="mt-6">
-                  <Label>{t.onboarding.targetTime}</Label>
-                  <View className="flex-row items-center gap-2">
-                    {[
-                      { key: 'hours', placeholder: '0', label: t.onboarding.hours },
-                      { key: 'minutes', placeholder: '00', label: t.onboarding.minutes },
-                      ...(showSeconds ? [{ key: 'seconds', placeholder: '00', label: t.onboarding.seconds }] : []),
-                    ].map((f) => (
-                      <View key={f.key} className="min-w-0 flex-1 flex-row items-center gap-2">
-                        <Input
-                          className="flex-1"
-                          keyboardType="number-pad"
-                          placeholder={f.placeholder}
-                          accessibilityLabel={f.label}
-                          value={str(targetTimeParts[f.key])}
-                          onChangeText={setTargetTimePart(f.key)}
-                        />
-                        <Text className="text-sm text-zinc-500">{f.label}</Text>
-                      </View>
-                    ))}
-                  </View>
-                  <Text className={`mt-2 text-xs ${!targetTimeMin || !paceCheck ? 'text-zinc-500' : 'text-primary'}`}>
-                    {!targetTimeMin ? t.onboarding.targetTimeHint : !paceCheck ? t.onboarding.pickDistanceFirst : t.onboarding.requiredPace(paceCheck.label)}
-                  </Text>
-                  {paceCheck?.warning && (
-                    <Text className="mt-1 text-xs text-amber-300">
-                      {paceCheck.warning === 'too_fast' ? t.onboarding.paceTooFast(paceCheck.label) : t.onboarding.paceTooSlow(paceCheck.label)}
-                    </Text>
-                  )}
-                </View>
-                <Next disabled={!targetDistanceValid || (hasDate && !eventDate)} />
-              </View>
-            )}
-
-            {step === 'goals' && (
-              <View>
-                <Title>{t.goals.mainTitle}</Title>
-                <Subtitle>{t.goals.mainSubtitle}</Subtitle>
-                <View className="mt-8 gap-3">
-                  {offeredGoals.map((g) => (
-                    <OptionCard
-                      key={g}
-                      title={t.goals.items[g].label}
-                      desc={t.goals.items[g].desc}
-                      selected={goalMain === g}
-                      onPress={() => {
-                        setGoalMain(g)
-                        if (goalSecondary === g || (goalSecondary === 'hitrost' && !['kondicija', 'baza'].includes(g))) setGoalSecondary('')
-                      }}
-                    />
-                  ))}
-                </View>
-                {goalChosen && (
-                  <View className="mt-8">
-                    <Text className="font-semibold">{t.goals.secondaryTitle}</Text>
-                    <Text className="mt-1 text-xs text-zinc-500">{t.goals.secondaryHint}</Text>
-                    <View className="mt-3 flex-row flex-wrap gap-2">
-                      {['', ...offeredGoals.filter((g) => g !== goalMain && (g !== 'hitrost' || ['kondicija', 'baza'].includes(goalMain)))].map((g) => (
-                        <Chip key={g || 'none'} label={g ? t.goals.items[g].label : t.goals.noSecondary} selected={goalSecondary === g} onPress={() => setGoalSecondary(g)} />
-                      ))}
-                    </View>
-                  </View>
-                )}
-                <Next disabled={!goalChosen} />
-              </View>
-            )}
-
-            {step === 'block' && (
-              <View>
-                <Title>{t.goals.blockTitle}</Title>
-                <Subtitle>{t.goals.blockSubtitle}</Subtitle>
-                <View className="mt-8 gap-3">
-                  {BLOCK_WEEKS.map((w) => (
-                    <OptionCard
-                      key={w}
-                      title={t.goals.blockWeeks(w)}
-                      desc={t.goals.blockHints[w]}
-                      selected={blockWeeks === w}
-                      onPress={() => {
-                        setBlockWeeks(w)
-                        go(1)
-                      }}
-                    />
-                  ))}
-                </View>
-              </View>
-            )}
-
-            {step === 'experience' && (
-              <View>
-                <Title>{t.onboarding.experienceTitle}</Title>
-                <Subtitle>{t.onboarding.experienceSubtitle}</Subtitle>
-                <View className="mt-8 gap-5">
-                  <View>
-                    <Label>{t.onboarding.howLongRunning}</Label>
-                    <View className="flex-row flex-wrap gap-2">
-                      {EXPERIENCE_OPTIONS.map((o) => (
-                        <Chip key={o.months} label={o.label} selected={String(experienceMonths) === String(o.months)} onPress={() => setExperienceMonths(String(o.months))} />
-                      ))}
-                    </View>
-                  </View>
-                  <View className="flex-row gap-4">
-                    <View className="flex-1">
-                      <Label>{t.onboarding.weeklyVolume}</Label>
-                      <UnitField unit="km" keyboardType="number-pad" placeholder="30" value={weeklyVolume} onChangeText={setWeeklyVolume} />
-                    </View>
-                    <View className="flex-1">
-                      <Label>{t.onboarding.longestRun}</Label>
-                      <UnitField unit="km" keyboardType="decimal-pad" placeholder="12" value={longestRun} onChangeText={(x) => setLongestRun(dot(x))} />
-                    </View>
-                  </View>
-                </View>
-                <Next />
-                <Text className="mt-3 text-center text-xs text-zinc-600">{t.onboarding.experienceHint}</Text>
-              </View>
-            )}
-
-            {step === 'safety' && (
-              <View>
-                <Title>{t.onboarding.safetyTitle}</Title>
-                <Text className="mt-3 rounded-2xl border border-surface-line bg-surface px-4 py-3 text-xs leading-5 text-zinc-400">
-                  {t.onboarding.safetyConsent}
-                </Text>
-                <View className="mt-8 gap-7">
-                  <Choice label={t.onboarding.pregnancyQuestion} options={t.onboarding.pregnancyOptions} value={pregnancyStatus} onChange={(v) => setPregnancyStatus(v ?? '')} />
-                  {pregnancyStatus === 'postpartum' && (
-                    <View>
-                      <Label>{t.onboarding.weeksPostpartum}</Label>
-                      <Input keyboardType="number-pad" placeholder="12" value={weeksPostpartum} onChangeText={setWeeksPostpartum} />
-                    </View>
-                  )}
-                  <Choice label={t.onboarding.painQuestion} options={YES_NO} value={painAtRest} onChange={setPainAtRest} />
-                  <Choice label={t.onboarding.injuryQuestion} options={YES_NO} value={injury12m} onChange={setInjury12m} />
-                  <Choice label={t.onboarding.breakQuestion} options={t.onboarding.breakOptions} value={breakBand} onChange={(v) => setBreakBand(v ?? '')} />
-                </View>
-                <Next disabled={!safetyAnswered} />
-              </View>
-            )}
-
-            {step === 'blocked' && preview?.block && (
-              <View>
-                <Title>{t.planning.gate.title}</Title>
-                <Card className="mt-6">
-                  <Text className="text-sm leading-5 text-zinc-200">{preview.block.message}</Text>
-                </Card>
-                <Button className="mt-6" title={t.onboarding.blockedToApp} onPress={skip} />
-                <Pressable onPress={() => setStep('safety')} className="mt-4 items-center py-2">
-                  <Text className="text-xs text-zinc-500 underline">{t.onboarding.blockedBack}</Text>
-                </Pressable>
-              </View>
-            )}
-
-            {step === 'days' && (
-              <View>
-                <Title>{t.onboarding.daysTitle}</Title>
-                <Subtitle>{t.onboarding.daysSubtitle}</Subtitle>
-                <View className="mt-8">
-                  <Label>{t.onboarding.daysPerWeek}</Label>
-                  <View className="flex-row flex-wrap gap-2">
-                    {[2, 3, 4, 5, 6, 7].map((n) => (
-                      <Pressable
-                        key={n}
-                        onPress={() => setDaysPerWeek(String(n))}
-                        className={`h-12 w-12 items-center justify-center rounded-full ${Number(daysPerWeek) === n ? 'bg-primary' : 'border border-white/10 bg-surface-raised'}`}
-                      >
-                        <Text className={`text-base font-semibold ${Number(daysPerWeek) === n ? 'text-white' : 'text-zinc-300'}`}>{n}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                </View>
-                <View className="mt-6">
-                  <Label>{t.onboarding.whichDays}</Label>
-                  <View className="flex-row gap-1.5">
-                    {WEEKDAYS.map((d, i) => {
-                      const on = availableDays.includes(d)
-                      return (
-                        <Pressable
-                          key={d}
-                          onPress={() => setAvailableDays((days) => (days.includes(d) ? days.filter((x) => x !== d) : [...days, d]))}
-                          className={`min-h-[44px] flex-1 items-center justify-center rounded-xl ${on ? 'bg-primary' : 'border border-white/10 bg-surface-raised'}`}
-                        >
-                          <Text className={`text-xs font-semibold ${on ? 'text-white' : 'text-zinc-400'}`}>{t.onboarding.weekdays[i]}</Text>
-                        </Pressable>
-                      )
-                    })}
-                  </View>
-                  <Text className="mt-2 text-xs text-zinc-600">
-                    {availableDays.length === 0
-                      ? t.onboarding.noDaysPicked
-                      : availableDays.length < Number(daysPerWeek || 0)
-                        ? t.onboarding.daysConflict(availableDays.length, daysPerWeek)
-                        : t.onboarding.daysAvailable(availableDays.length)}
-                  </Text>
-                </View>
-                <Next />
-              </View>
-            )}
-
-            {step === 'runbefore' && (
-              <View>
-                <Title>{t.onboarding.runBeforeTitle}</Title>
-                <Subtitle>{t.onboarding.runBeforeSubtitle}</Subtitle>
-                <View className="mt-8 gap-3">
-                  <OptionCard
-                    title={t.onboarding.yesRegularly}
-                    desc={t.onboarding.yesDesc}
-                    selected={hasRun === true}
-                    onPress={() => {
-                      setHasRun(true)
-                      setStep('runs')
-                    }}
-                  />
-                  <OptionCard
-                    title={t.onboarding.noBrandNew}
-                    desc={t.onboarding.noDesc}
-                    selected={hasRun === false}
-                    onPress={() => {
-                      setHasRun(false)
-                      setStep('gorun')
-                    }}
-                  />
-                </View>
-              </View>
-            )}
-
-            {step === 'runs' && (
-              <View>
-                <Title>{t.onboarding.runsTitle}</Title>
-                <Subtitle>{t.onboarding.runsSubtitle}</Subtitle>
-                <View className="mt-6 gap-4">
-                  {runs.map((r, i) => (
-                    <Card key={i} className="gap-3">
-                      <View className="flex-row items-center justify-between">
-                        <Text className="text-sm font-medium text-zinc-400">{t.onboarding.runLabel(i + 1)}</Text>
-                        {i >= 3 && (
-                          <Pressable onPress={() => setRuns((rs) => rs.filter((_, idx) => idx !== i))} hitSlop={8}>
-                            <Text className="text-xs text-zinc-500">{t.onboarding.remove}</Text>
-                          </Pressable>
-                        )}
-                      </View>
-                      <View className="flex-row gap-3">
-                        <View className="flex-1">
-                          <Label>{t.onboarding.distanceKm}</Label>
-                          <Input keyboardType="decimal-pad" placeholder="5,0" value={r.distance} onChangeText={(x) => updateRun(i, { distance: dot(x) })} />
-                        </View>
-                        <View className="flex-1">
-                          <Label>{t.onboarding.timeMin}</Label>
-                          <Input keyboardType="decimal-pad" placeholder="30" value={r.duration} onChangeText={(x) => updateRun(i, { duration: dot(x) })} />
-                        </View>
-                      </View>
-                      <View>
-                        <Label>{t.onboarding.date}</Label>
-                        <DateField value={r.date} max={todayISO()} onChange={(d) => updateRun(i, { date: d })} />
-                      </View>
-                      <View className="flex-row gap-3">
-                        <View className="flex-[2]">
-                          <Label>{t.onboarding.effort}</Label>
-                          <View className="flex-row flex-wrap gap-1.5">
-                            {EFFORTS.map((ef) => (
-                              <Chip key={ef.v} label={`${ef.v}`} selected={r.effort === ef.v} onPress={() => updateRun(i, { effort: ef.v })} className="min-w-[44px] px-3" />
-                            ))}
-                          </View>
-                          <Text className="mt-1 text-[11px] text-zinc-500">{EFFORTS.find((ef) => ef.v === r.effort)?.label}</Text>
-                        </View>
-                        <View className="flex-1">
-                          <Label>{t.onboarding.avgHr}</Label>
-                          <Input keyboardType="number-pad" placeholder="150" value={r.hr} onChangeText={(x) => updateRun(i, { hr: x })} />
-                        </View>
-                      </View>
-                    </Card>
-                  ))}
-                </View>
-                <Button variant="ghost" className="mt-4" title={t.onboarding.addRun} onPress={() => setRuns((rs) => [...rs, emptyRun(0)])} />
-                <Button className="mt-4" disabled={runs.slice(0, 3).some((r) => !runValid(r))} title={t.common.continue} onPress={() => go(1)} />
-              </View>
-            )}
-
-            {step === 'gorun' && (
-              <View>
-                <Title>{t.onboarding.testRunTitle}</Title>
-                <Card className="mt-6 border-primary/40">
-                  <Text className="text-xs font-semibold text-primary-light">{t.onboarding.coachSays}</Text>
-                  <Text className="mt-2 leading-6 text-zinc-200">{t.onboarding.testRunBody}</Text>
-                </Card>
-                <Card className="mt-4 gap-3">
-                  <Text className="text-sm font-medium text-zinc-400">{t.onboarding.logTestRun}</Text>
-                  <View className="flex-row gap-3">
-                    <View className="flex-1">
-                      <Label>{t.onboarding.distanceKm}</Label>
-                      <Input keyboardType="decimal-pad" value={testRun.distance} onChangeText={(x) => setTestRun((s) => ({ ...s, distance: dot(x) }))} />
-                    </View>
-                    <View className="flex-1">
-                      <Label>{t.onboarding.timeMin}</Label>
-                      <Input keyboardType="decimal-pad" placeholder="25" value={testRun.duration} onChangeText={(x) => setTestRun((s) => ({ ...s, duration: dot(x) }))} />
-                    </View>
-                    <View className="flex-1">
-                      <Label>{t.onboarding.avgHr}</Label>
-                      <Input keyboardType="number-pad" placeholder="150" value={testRun.hr} onChangeText={(x) => setTestRun((s) => ({ ...s, hr: x }))} />
-                    </View>
-                  </View>
-                  <View>
-                    <Label>{t.onboarding.howHard}</Label>
-                    <View className="flex-row flex-wrap gap-1.5">
-                      {EFFORTS.map((ef) => (
-                        <Chip key={ef.v} label={`${ef.v} — ${ef.label}`} selected={testRun.effort === ef.v} onPress={() => setTestRun((s) => ({ ...s, effort: ef.v }))} />
-                      ))}
-                    </View>
-                  </View>
-                </Card>
-                <Button className="mt-6" disabled={!runValid(testRun)} title={t.common.continue} onPress={() => go(1)} />
-                <Pressable onPress={() => go(1)} className="mt-3 items-center py-2">
-                  <Text className="text-xs text-zinc-500">{t.onboarding.skipTestRun}</Text>
-                </Pressable>
-              </View>
-            )}
-
-            {step === 'notes' && (
-              <View>
-                <Title>{t.onboarding.notesTitle}</Title>
-                <Subtitle>{t.onboarding.notesSubtitle}</Subtitle>
-                <Input
-                  className="mt-8 min-h-[120px]"
-                  multiline
-                  textAlignVertical="top"
-                  placeholder={t.onboarding.notesPlaceholder}
-                  value={notes}
-                  onChangeText={setNotes}
-                />
-                <Button className="mt-6" title={t.onboarding.buildMyPlan} onPress={() => prepare()} />
-              </View>
-            )}
-
-            {step === 'clarify' && preview && (
-              <ClarifyStep
-                preview={preview}
-                answers={answers}
-                onAnswer={answer}
-                onChooseGoal={(id) => {
-                  const next = { ...answers, safe_goal: id }
-                  setAnswers(next)
-                  finish(next)
-                }}
-                onChangeGoal={() => setStep('goal')}
-              />
-            )}
-          </View>
-
-          {!!error && (
-            <View className="mt-4 rounded-xl border border-rose-500/25 bg-rose-500/10 p-3">
-              <ErrorText>{error}</ErrorText>
-            </View>
-          )}
-
-          <View className="mt-auto flex-row items-center justify-between gap-4 pt-8">
-            {stepIdx > 0 ? (
-              <Pressable onPress={() => go(-1)} hitSlop={8} className="min-h-[44px] justify-center">
-                <Text className="text-sm text-zinc-500">{t.common.back}</Text>
-              </Pressable>
-            ) : (
-              <View />
-            )}
-            <Pressable onPress={skip} hitSlop={8} className="min-h-[44px] justify-center">
-              <Text className="text-xs text-zinc-600 underline">{rebuilding ? t.onboarding.notNow : t.onboarding.skipForNow}</Text>
+    <SafeAreaView edges={['top', 'bottom']} className="flex-1 bg-canvas">
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+        <View className="min-h-[56px] flex-row items-center gap-3 px-5">
+          {index > 0 ? (
+            <Pressable onPress={() => go(-1)} accessibilityRole="button" accessibilityLabel={O.previous} className="-ml-3 h-12 w-12 items-center justify-center active:opacity-60">
+              <Icon name="CaretLeft" size={22} color={colors.zinc[200]} />
             </Pressable>
+          ) : <Logo size={34} />}
+          <View className="h-1 flex-1 overflow-hidden rounded-full bg-surface-raised">
+            <View className="h-full rounded-full bg-primary" style={{ width: `${((index + 1) / order.length) * 100}%` }} />
           </View>
-        </Screen.Scroll>
+          <Text className="text-sm text-zinc-400" accessibilityLiveRegion="polite">{O.stepOf(index + 1, order.length)}</Text>
+        </View>
+        <Screen edges={[]} scrollRef={scroll} automaticallyAdjustKeyboardInsets={false} contentClassName="flex-grow pt-5">
+          {step === 'clarify' && preview ? (
+            <Clarify
+              preview={preview}
+              answers={f.answers}
+              onAnswer={answer}
+              onChoose={(id) => build({ ...f.answers, safe_goal: id, override_confirmed: false })}
+              // The original goal, after the one explicit confirmation (the engine ignores the choice without it).
+              onOverride={() => build({ ...f.answers, safe_goal: OVERRIDE_GOAL, override_confirmed: true })}
+              onChangeGoal={() => to(isGoal ? 'goals' : 'goal')}
+            />
+          ) : step === 'blocked' && preview?.block ? (
+            <>
+              <Title>{t.planning.gate.title}</Title>
+              <Text className="mt-4 leading-relaxed text-zinc-200">{preview.block.message}</Text>
+              <Button className="mt-7" title={O.blockedToApp} onPress={skip} />
+              <LinkText tone="plain" className="mt-2 self-center" onPress={() => to('safety')}>{O.blockedBack}</LinkText>
+            </>
+          ) : step === 'name' ? (
+            <NameStep {...props} onNext={() => {
+              if (!isUnderAge(f.age)) return go(1)
+              dropDraft() // under 15: nothing is kept
+              setUnderAge(true)
+            }} />
+          ) : step === 'safety' ? <SafetyStep {...props} ready={safetyAnswered} />
+            : step === 'notes' ? <NotesStep {...props} onBuild={() => prepare()} />
+              : plain(props)}
+          {error ? <ErrorText className="mt-5">{error}</ErrorText> : null}
+          {step !== 'blocked' && <View className="mt-auto items-center pt-8"><LinkText tone="plain" className="self-center" onPress={skip}>{rebuilding ? O.notNow : O.skipForNow}</LinkText></View>}
+        </Screen>
       </KeyboardAvoidingView>
-    </Screen>
+    </SafeAreaView>
   )
 }
 
-/** Route guard (same rules as the web OnboardingGate), then the flow once the draft is read. */
-export default function Onboarding() {
-  const { session, profile, loading, recovery } = useAuth()
-  const params = useLocalSearchParams()
-  const [draft, setDraft] = useState(null)
+function Head({ title, children }) {
+  return (
+    <View className="mb-7">
+      <Title className="text-[40px] leading-[40px]">{title}</Title>
+      {children && <Text className="mt-3 leading-relaxed text-zinc-300">{children}</Text>}
+    </View>
+  )
+}
+const Next = ({ onPress, disabled }) => <Button className="mt-8" title={t.common.continue} onPress={onPress} disabled={disabled} />
 
-  useEffect(() => {
-    loadDraft().then(setDraft)
-  }, [])
+function NameStep({ f, set, onNext }) {
+  return (
+    <>
+      <Head title={O.nameTitle}>{O.nameQuestion}</Head>
+      <Input label={O.namePlaceholder} value={String(f.name)} onChangeText={set('name')} maxLength={80} autoComplete="given-name" textContentType="givenName" returnKeyType="done" />
+      <View className="mt-4 flex-row gap-3">
+        <UnitInput className="flex-1" label={O.age} placeholder="35" value={f.age} onChange={set('age')} />
+        <UnitInput className="flex-1" decimal label={`${O.weight} (${t.common.optional})`} placeholder="72" value={f.weight} onChange={set('weight')} />
+      </View>
+      <Text className="mt-3 text-sm leading-relaxed text-zinc-400">{O.bodySubtitle}</Text>
+      <Next disabled={!String(f.name).trim() || !(num(f.age) > 0 && num(f.age) <= 100)} onPress={onNext} />
+    </>
+  )
+}
 
-  if (loading || draft === null) return <FullScreenSpinner />
-  if (recovery) return <Redirect href="/reset-password" />
-  if (!session) return <Redirect href="/auth" />
-  // A finished runner is only let in when they deliberately rebuild.
-  if (profile && params.rebuild !== '1') return <Redirect href="/(tabs)" />
-  return <OnboardingFlow saved={draft} params={params} />
+function SafetyStep({ f, set, go, ready }) {
+  const pick = (key) => (v) => set(key)(v ?? (key === 'pregnancyStatus' || key === 'breakBand' ? '' : null))
+  return (
+    <>
+      <Head title={O.safetyTitle}>{O.safetyConsent}</Head>
+      <View className="gap-7">
+        <Choice label={O.pregnancyQuestion} options={O.pregnancyOptions} value={f.pregnancyStatus} onChange={pick('pregnancyStatus')} />
+        {f.pregnancyStatus === 'postpartum' && <UnitInput label={O.weeksPostpartum} placeholder="12" value={f.weeksPostpartum} onChange={set('weeksPostpartum')} />}
+        <Choice label={O.painQuestion} options={YES_NO} value={f.painAtRest} onChange={pick('painAtRest')} />
+        <Choice label={O.injuryQuestion} options={YES_NO} value={f.injury12m} onChange={pick('injury12m')} />
+        <Choice label={O.breakQuestion} options={O.breakOptions} value={f.breakBand} onChange={pick('breakBand')} />
+      </View>
+      <Text className="mt-6 text-sm leading-relaxed text-zinc-400">{t.mobile.health}</Text>
+      <Next disabled={!ready} onPress={() => go(1)} />
+    </>
+  )
+}
+
+function NotesStep({ f, set, onBuild }) {
+  return (
+    <>
+      <Head title={O.notesTitle}>{O.notesSubtitle}</Head>
+      <Input accessibilityLabel={O.notesTitle} multiline numberOfLines={5} maxLength={2000} textAlignVertical="top" style={{ minHeight: 140, outlineStyle: 'none' }} placeholder={O.notesPlaceholder} value={String(f.notes)} onChangeText={set('notes')} />
+      <Button className="mt-6" title={O.buildMyPlan} onPress={onBuild} />
+    </>
+  )
+}
+
+/** The plain questions, one function each. */
+const STEPS = {
+  aim: ({ f, set, to, rebuilding }) => (
+    <>
+      <Head title={t.goals.aimTitle}>{t.goals.aimSubtitle}</Head>
+      {rebuilding && <Notice tone="amber" className="mb-5">{O.rebuildReplaces(formatDateSl(startOfWeekISO()))}</Notice>}
+      <View className="gap-3">
+        {[['race', t.goals.aimRace, t.goals.aimRaceDesc], ['goal', t.goals.aimGoal, t.goals.aimGoalDesc]].map(([id, title, desc]) => (
+          <Option key={id} title={title} desc={desc} selected={f.aim === id} onPress={() => { set('aim')(id); to('path') }} />
+        ))}
+      </View>
+    </>
+  ),
+  path: ({ f, set, to }) => (
+    <>
+      <Head title={O.pathQuestion} />
+      <View className="gap-3">
+        <Option title={O.thoroughTitle} badge={O.thoroughBadge} desc={O.thoroughDesc} selected={f.path === 'thorough'} onPress={() => { set('path')('thorough'); to('name') }} />
+        <Option title={O.quickTitle} desc={O.quickDesc} selected={f.path === 'quick'} onPress={() => { set('path')('quick'); to('name') }} />
+      </View>
+    </>
+  ),
+  level: ({ f, set, go }) => (
+    <>
+      <Head title={O.levelTitle}>{O.levelSubtitle}</Head>
+      <View className="gap-3">{O.levels.map((l) => <Option key={l.id} title={l.title} desc={l.desc} selected={f.level === l.id} onPress={() => { set('level')(l.id); go(1) }} />)}</View>
+    </>
+  ),
+  goal: ({ f, set, setF, go, distanceValid, showSeconds, targetTimeMin, pace }) => (
+    <>
+      <Head title={O.goalTitle}>{O.goalSubtitle}</Head>
+      <Label>{O.targetDistance}</Label>
+      <View className="mb-3 flex-row flex-wrap gap-2">
+        {DISTANCES.map(([km, label]) => <Chip key={km} label={label} selected={Number(f.targetDistance) === km} onPress={() => set('targetDistance')(String(km))} />)}
+      </View>
+      <UnitInput decimal unit="km" accessibilityLabel={O.targetDistance} placeholder={O.distancePlaceholder} value={f.targetDistance} onChange={set('targetDistance')} />
+      <View className="mt-7">
+        <Label>{O.when}</Label>
+        <Chips label={O.when} value={f.hasDate} options={[{ value: true, label: O.onADate }, { value: false, label: O.noDate }]} onChange={(v) => setF((x) => ({ ...x, hasDate: v, eventDate: v ? x.eventDate : '' }))} />
+        {f.hasDate && <View className="mt-3"><DateField label={O.date} value={f.eventDate} min={todayISO()} onChange={set('eventDate')} /></View>}
+      </View>
+      <View className="mt-7">
+        <Label>{O.targetTime}</Label>
+        <View className="flex-row gap-2">
+          {[['hours', '0'], ['minutes', '00'], ...(showSeconds ? [['seconds', '00']] : [])].map(([key, placeholder]) => (
+            <UnitInput key={key} className="flex-1" unit={O[key]} accessibilityLabel={O[key]} placeholder={placeholder} maxLength={2} value={f.targetTimeParts[key]} onChange={(v) => setF((x) => ({ ...x, targetTimeParts: { ...x.targetTimeParts, [key]: v } }))} />
+          ))}
+        </View>
+        <Text className={`mt-2 text-sm ${targetTimeMin && pace ? 'text-primary-light' : 'text-zinc-400'}`} accessibilityLiveRegion="polite">
+          {!targetTimeMin ? O.targetTimeHint : !pace ? O.pickDistanceFirst : O.requiredPace(pace.label)}
+        </Text>
+        {pace?.warning && <Text className="mt-1 text-sm text-amber-200">{pace.warning === 'too_fast' ? O.paceTooFast(pace.label) : O.paceTooSlow(pace.label)}</Text>}
+      </View>
+      <Next disabled={!distanceValid || (f.hasDate && !f.eventDate)} onPress={() => go(1)} />
+    </>
+  ),
+  goals: ({ f, set, setF, go, offered, goalChosen }) => {
+    // A time trial sits only beside endurance or base work.
+    const fits = (g, main) => g !== main && (g !== 'hitrost' || ['kondicija', 'baza'].includes(main))
+    return (
+      <>
+        <Head title={t.goals.mainTitle}>{t.goals.mainSubtitle}</Head>
+        <View className="gap-3">
+          {offered.map((g) => (
+            <Option key={g} title={t.goals.items[g].label} desc={t.goals.items[g].desc} selected={f.goalMain === g} onPress={() => setF((x) => ({ ...x, goalMain: g, goalSecondary: fits(x.goalSecondary, g) ? x.goalSecondary : '' }))} />
+          ))}
+        </View>
+        {goalChosen && (
+          <View className="mt-8">
+            <Text className="font-semibold">{t.goals.secondaryTitle}</Text>
+            <Text className="mb-3 mt-1 text-sm text-zinc-400">{t.goals.secondaryHint}</Text>
+            <Chips label={t.goals.secondaryTitle} value={f.goalSecondary} onChange={set('goalSecondary')} options={['', ...offered.filter((g) => fits(g, f.goalMain))].map((g) => ({ value: g, label: g ? t.goals.items[g].label : t.goals.noSecondary }))} />
+          </View>
+        )}
+        <Next disabled={!goalChosen} onPress={() => go(1)} />
+      </>
+    )
+  },
+  block: ({ f, set, go }) => (
+    <>
+      <Head title={t.goals.blockTitle}>{t.goals.blockSubtitle}</Head>
+      <View className="gap-3">{BLOCK_WEEKS.map((w) => <Option key={w} title={t.goals.blockWeeks(w)} desc={t.goals.blockHints[w]} selected={f.blockWeeks === w} onPress={() => { set('blockWeeks')(w); go(1) }} />)}</View>
+    </>
+  ),
+  experience: ({ f, set, go }) => (
+    <>
+      <Head title={O.experienceTitle}>{O.experienceSubtitle}</Head>
+      <Choice label={O.howLongRunning} value={f.experienceMonths === '' ? null : Number(f.experienceMonths)} options={O.experienceOptions.map((o) => ({ value: Number(o.months), label: o.label }))} onChange={(v) => set('experienceMonths')(v ?? '')} />
+      <View className="mt-7 flex-row items-end gap-3">
+        <UnitInput className="flex-1" decimal unit="km" label={O.weeklyVolume} placeholder="30" value={f.weeklyVolume} onChange={set('weeklyVolume')} />
+        <UnitInput className="flex-1" decimal unit="km" label={O.longestRun} placeholder="12" value={f.longestRun} onChange={set('longestRun')} />
+      </View>
+      <Text className="mt-3 text-sm leading-relaxed text-zinc-400">{O.experienceHint}</Text>
+      <Next onPress={() => go(1)} />
+    </>
+  ),
+  days: ({ f, set, go }) => {
+    const n = f.availableDays.length
+    return (
+      <>
+        <Head title={O.daysTitle}>{O.daysSubtitle}</Head>
+        <Label>{O.daysPerWeek}</Label>
+        <View className="flex-row gap-1.5" accessibilityRole="radiogroup" accessibilityLabel={O.daysPerWeek}>
+          {[1, 2, 3, 4, 5, 6, 7].map((d) => <Chip key={d} role="radio" className="flex-1 px-0" label={String(d)} selected={Number(f.daysPerWeek) === d} onPress={() => set('daysPerWeek')(String(d))} />)}
+        </View>
+        <View className="mt-7">
+          <Label>{O.whichDays}</Label>
+          <View className="flex-row gap-1.5">
+            {WEEKDAYS.map((d, i) => (
+              <Chip key={d} role="checkbox" className="flex-1 rounded-xl px-0" label={O.weekdays[i]} selected={f.availableDays.includes(d)} onPress={() => set('availableDays')(f.availableDays.includes(d) ? f.availableDays.filter((x) => x !== d) : [...f.availableDays, d])} />
+            ))}
+          </View>
+          <Text className="mt-3 text-sm leading-relaxed text-zinc-400" accessibilityLiveRegion="polite">
+            {n === 0 ? O.noDaysPicked : n < Number(f.daysPerWeek || 0) ? O.daysConflict(n, f.daysPerWeek) : O.daysAvailable(n)}
+          </Text>
+        </View>
+        <Next onPress={() => go(1)} />
+      </>
+    )
+  },
+  runbefore: ({ f, set, to }) => (
+    <>
+      <Head title={O.runBeforeTitle}>{O.runBeforeSubtitle}</Head>
+      <View className="gap-3">
+        <Option title={O.yesRegularly} desc={O.yesRecent} selected={f.hasRun === true} onPress={() => { set('hasRun')(true); to('runs') }} />
+        <Option title={O.noBrandNew} desc={O.noDesc} selected={f.hasRun === false} onPress={() => { set('hasRun')(false); to('gorun') }} />
+      </View>
+    </>
+  ),
+  runs: ({ f, set, go }) => (
+    <>
+      <Head title={O.recentTitle}>{O.recentSubtitle}</Head>
+      <View className="gap-4">
+        {f.runs.map((r, i) => (
+          <Card key={i}>
+            <View className="mb-3 min-h-[44px] flex-row items-center justify-between">
+              <Text className="font-semibold text-zinc-200">{O.runLabel(i + 1)}</Text>
+              {i > 0 && <LinkText tone="plain" onPress={() => set('runs')(f.runs.filter((_, x) => x !== i))}>{O.remove}</LinkText>}
+            </View>
+            <RunFields run={r} onChange={(patch) => set('runs')(f.runs.map((x, n) => (n === i ? { ...x, ...patch } : x)))} dated />
+          </Card>
+        ))}
+      </View>
+      <Button className="mt-4" variant="ghost" title={O.addRun} onPress={() => set('runs')([...f.runs, emptyRun(2 + f.runs.length * 3)])} />
+      <Next disabled={!f.runs.some(runValid) || f.runs.some((r) => Boolean(r.distance) !== Boolean(r.duration))} onPress={() => go(1)} />
+    </>
+  ),
+  gorun: ({ f, set, go }) => (
+    <>
+      <Head title={O.testRunTitle}>{O.testRunBody}</Head>
+      <Text className="mb-4 font-semibold text-zinc-200">{O.logTestRun}</Text>
+      <RunFields run={f.testRun} onChange={(patch) => set('testRun')({ ...f.testRun, ...patch })} />
+      <Next disabled={!runValid(f.testRun)} onPress={() => go(1)} />
+      <LinkText tone="plain" className="mt-2 self-center" onPress={() => go(1)}>{O.skipTestRun}</LinkText>
+    </>
+  ),
+}
+
+function RunFields({ run, onChange, dated = false }) {
+  return (
+    <View className="gap-5">
+      <View className="flex-row gap-3">
+        <UnitInput className="flex-1" decimal unit="km" label={t.log.distanceLabel} placeholder="5" value={run.distance} onChange={(distance) => onChange({ distance })} />
+        <UnitInput className="flex-1" unit="min" label={t.log.durationLabel} placeholder="30" value={run.duration} onChange={(duration) => onChange({ duration })} />
+      </View>
+      {dated && <DateField label={O.date} value={run.date} max={todayISO()} onChange={(date) => onChange({ date })} />}
+      <View><Label>{O.howHard}</Label><EffortScale value={run.effort} onChange={(effort) => onChange({ effort })} /></View>
+      <UnitInput label={O.avgHr} placeholder="150" value={run.hr} onChange={(hr) => onChange({ hr })} />
+    </View>
+  )
+}
+
+/** Up to three questions, or the verdict on an unsafe goal and what to build instead. */
+function Clarify({ preview, answers, onAnswer, onChoose, onOverride, onChangeGoal }) {
+  // Going against the advice is two steps: open it, then tick the confirmation.
+  const [overriding, setOverriding] = useState(false)
+  const [confirmed, setConfirmed] = useState(false)
+  const P = t.planning
+
+  if (preview.status === 'needs_answers') {
+    return (
+      <>
+        <Head title={O.clarifyTitle}>{O.clarifySubtitle}</Head>
+        <View className="gap-8">
+          {preview.questions.map((q) => (
+            <View key={q.id}>
+              <Text className="font-semibold">{q.text}</Text>
+              <Text className="mb-3 mt-1 text-sm leading-relaxed text-zinc-400">{q.why}</Text>
+              <Chips label={q.text} value={answers[q.id]} options={q.options} onChange={(v) => onAnswer(q.id, v)} />
+              {q.id === 'event_date' && <LinkText tone="plain" onPress={onChangeGoal}>{O.changeGoal}</LinkText>}
+            </View>
+          ))}
+        </View>
+      </>
+    )
+  }
+
+  const all = preview.proposal?.alternatives || []
+  const moreDays = all.find((a) => a.kind === 'more_days')
+  const risks = preview.explain?.risk_texts || []
+  const canOverride = Boolean(preview.proposal?.override_allowed)
+  const list = (lines) => lines.map((r) => <Text key={r} className="leading-relaxed text-zinc-300">{r}</Text>)
+
+  if (overriding && canOverride) {
+    return (
+      <>
+        <Head title={O.overrideButton} />
+        <Card>
+          <Text className="font-semibold text-rose-300">{P.verdicts.unsafe}</Text>
+          <Text className="mb-2 mt-2 font-medium">{preview.explain?.original_goal_text}</Text>
+          <View className="gap-2">{list([...risks, O.overrideBody])}</View>
+        </Card>
+        <View className="mt-5"><CheckRow checked={confirmed} onChange={setConfirmed} label={O.overrideConfirm}>{O.overrideConfirm}</CheckRow></View>
+        <Button className="mt-5" title={O.overrideButton} onPress={onOverride} disabled={!confirmed} />
+        <LinkText tone="plain" className="mt-2 self-center" onPress={() => { setOverriding(false); setConfirmed(false) }}>{O.overrideBack}</LinkText>
+      </>
+    )
+  }
+  return (
+    <>
+      <Head title={O.verdictTitle} />
+      <Card>
+        <Text className="font-semibold text-rose-300">{P.verdicts.unsafe}</Text>
+        <Text className="mt-2 leading-relaxed text-zinc-200">{preview.explain?.intro}</Text>
+        {risks.length > 0 && (
+          <View className="mt-4 gap-2">
+            <Text className="text-sm font-semibold text-zinc-400">{O.verdictWhy}</Text>
+            {list([...risks, P.risk.body])}
+          </View>
+        )}
+      </Card>
+      <Text className="mb-3 mt-6 font-semibold">{O.chooseGoal}</Text>
+      <View className="gap-2">
+        {all.filter((a) => a.kind !== 'more_days').map((a) => (
+          <Option key={a.id} title={a.kind === 'no_event' ? P.alternative.no_event : P.goal(a.distance_km, a.event_date, a.walk_breaks)} onPress={() => onChoose(a.id)} />
+        ))}
+        {canOverride && <Button variant="danger" title={O.overrideButton} onPress={() => setOverriding(true)} />}
+      </View>
+      {!canOverride && <Text className="mt-4 text-sm leading-relaxed text-zinc-400">{O.overrideNotAllowed}</Text>}
+      {moreDays && <Text className="mt-4 text-sm leading-relaxed text-zinc-400">{P.alternative.more_days(P.goal(moreDays.distance_km, moreDays.event_date, false), moreDays.run_days)}</Text>}
+      <LinkText tone="plain" className="mt-2 self-center" onPress={onChangeGoal}>{O.changeGoal}</LinkText>
+    </>
+  )
 }

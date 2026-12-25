@@ -5,6 +5,7 @@
  * the ai-proxy Edge Function.
  */
 import { authStorage } from './storage'
+import { isAiAllowed } from '../lib/consent'
 
 const clean = (v) => (v || '').trim().replace(/^["']|["']$/g, '')
 
@@ -14,3 +15,6 @@ export const SUPABASE_URL = clean(process.env.EXPO_PUBLIC_SUPABASE_URL)
 export const SUPABASE_ANON_KEY = clean(process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY)
 
 export const AUTH_OPTIONS = { storage: authStorage, detectSessionInUrl: false }
+
+// Nothing goes to the AI provider before the runner has said yes (app/gate.jsx).
+export const aiAllowed = () => isAiAllowed()

@@ -1,86 +1,136 @@
-import { Platform } from 'react-native'
-import AsyncStorage from '@react-native-async-storage/async-storage'
-import { buildReminders, DEFAULT_REMINDERS } from './reminders'
+import { Linking, Platform } from 'react-native'
 import { t } from '../../src/core/strings'
+import { getPlans, getWorkouts, getActiveBreak } from '../../src/core/db'
+import { addDaysISO, todayISO } from '../../src/core/dates'
+import { buildReminders, DEFAULT_REMINDERS } from './reminders'
+import { note } from './notes'
 
 /**
- * Local notifications with expo-notifications: scheduled on the device, no
- * server, no push token. Everything is a no-op in the browser preview and
- * degrades quietly wherever the native module is missing or limited (Expo Go
- * on Android).
+ * Local notifications: scheduled on the phone, no server, no push token. The
+ * choices live on the phone too, apart from the web's push reminders, so
+ * turning these on never switches on the other.
+ *
+ * Every function is quiet where notifications do not exist (the browser
+ * preview, a build without the native module).
  */
-const SETTINGS_KEY = 'runko_reminders_v1'
+const SETTINGS_KEY = 'runko_reminders_v2'
 const CHANNEL = 'reminders'
 
-let Notifications = null
+let module = null
 function native() {
   if (Platform.OS === 'web') return null
-  if (Notifications) return Notifications
+  if (module) return module
   try {
-    Notifications = require('expo-notifications')
-    Notifications.setNotificationHandler({
+    module = require('expo-notifications')
+    module.setNotificationHandler({
       handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: false, shouldSetBadge: false }),
     })
   } catch (err) {
-    console.warn('[reminders] expo-notifications unavailable:', err?.message)
-    Notifications = null
+    console.warn('[reminders] notifications unavailable:', err?.message)
+    module = null
   }
-  return Notifications
+  return module
 }
 
-export async function loadReminderSettings() {
+export const remindersPossible = () => native() !== null
+
+export function loadReminderSettings() {
   try {
-    return { ...DEFAULT_REMINDERS, ...(JSON.parse(await AsyncStorage.getItem(SETTINGS_KEY)) || {}) }
+    return { ...DEFAULT_REMINDERS, ...(JSON.parse(note.get(SETTINGS_KEY)) || {}) }
   } catch {
     return { ...DEFAULT_REMINDERS }
   }
 }
+export const saveReminderSettings = (settings) => note.set(SETTINGS_KEY, JSON.stringify(settings))
 
-export function saveReminderSettings(settings) {
-  return AsyncStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)).catch(() => {})
-}
-
-/** Ask for permission (only ever called after an explicit opt-in). Returns 'granted' | 'denied' | 'unavailable'. */
-export async function ensurePermission() {
+/** Asks the phone; only ever called from a tap. @returns {Promise<'granted'|'denied'|'unavailable'>} */
+export async function askPermission() {
   const N = native()
   if (!N) return 'unavailable'
   try {
-    if (Platform.OS === 'android') {
-      await N.setNotificationChannelAsync(CHANNEL, { name: t.reminders.title, importance: N.AndroidImportance.DEFAULT })
-    }
-    const current = await N.getPermissionsAsync()
-    if (current.granted) return 'granted'
-    const asked = await N.requestPermissionsAsync()
-    return asked.granted ? 'granted' : 'denied'
+    // Android 13+ shows its question only once a channel exists.
+    if (Platform.OS === 'android') await N.setNotificationChannelAsync(CHANNEL, { name: t.push.title, importance: N.AndroidImportance.DEFAULT })
+    if ((await N.getPermissionsAsync()).granted) return 'granted'
+    return (await N.requestPermissionsAsync()).granted ? 'granted' : 'denied'
   } catch {
     return 'unavailable'
   }
 }
 
-/**
- * Replace everything scheduled with what the plan says for the next two
- * weeks. Cheap to call often (app start, dashboard load, settings change).
- * @returns {Promise<number>} how many reminders are scheduled
- */
-export async function rescheduleReminders(plans, settings) {
-  const N = native()
-  if (!N) return 0
+export async function permissionGranted() {
   try {
-    const s = settings || (await loadReminderSettings())
-    await N.cancelAllScheduledNotificationsAsync()
-    if (!s.morning && !s.evening) return 0
-    if (!(await N.getPermissionsAsync()).granted) return 0
-    const reminders = buildReminders(plans, s)
-    for (const r of reminders) {
+    return Boolean((await native()?.getPermissionsAsync())?.granted)
+  } catch {
+    return false
+  }
+}
+
+export const openPhoneSettings = () => Linking.openSettings().catch(() => {})
+
+export async function cancelReminders() {
+  try {
+    await native()?.cancelAllScheduledNotificationsAsync()
+  } catch {
+    /* nothing scheduled */
+  }
+}
+
+let running = Promise.resolve()
+
+/**
+ * Replace everything scheduled with what the plan, the log and the breaks say
+ * for the next two weeks. Called after every change that could matter; calls
+ * wait for each other, so two at once cannot schedule a day twice.
+ *
+ * @param {{plans?: Array, runs?: Array, breaks?: Array}} [data]  read when not given
+ * @returns {Promise<number>} how many are scheduled
+ */
+export function syncReminders(userId, data = {}) {
+  const run = async () => {
+    const N = native()
+    if (!N || !userId) return 0
+    const settings = loadReminderSettings()
+    if (!settings.enabled || !(await permissionGranted())) {
+      await cancelReminders()
+      return 0
+    }
+    const [plans, runs, breaks] = await Promise.all([
+      data.plans ?? getPlans(userId),
+      data.runs ?? getWorkouts(userId, { since: addDaysISO(todayISO(), -2) }),
+      data.breaks ?? getActiveBreak(userId).then((b) => (b ? [b] : [])),
+    ])
+    const list = buildReminders({ settings, plans, runs, breaks })
+    await cancelReminders()
+    for (const r of list) {
       await N.scheduleNotificationAsync({
         identifier: r.id,
-        content: { title: r.title, body: r.body },
+        content: { title: r.title, body: r.body, data: { url: r.url } },
         trigger: { type: N.SchedulableTriggerInputTypes.DATE, date: r.at, channelId: CHANNEL },
       })
     }
-    return reminders.length
-  } catch (err) {
+    return list.length
+  }
+  running = running.then(run, run).catch((err) => {
     console.warn('[reminders] scheduling failed:', err?.message)
     return 0
+  })
+  return running
+}
+
+/** Where a tapped reminder leads, for a cold and a warm start. */
+export function onReminderTap(go) {
+  const N = native()
+  if (!N) return () => {}
+  const open = (response) => {
+    const url = response?.notification?.request?.content?.data?.url
+    if (url === '/' || url === '/plan') go(url)
   }
+  try {
+    open(N.getLastNotificationResponse?.())
+    N.clearLastNotificationResponse?.()
+  } catch {
+    /* no tap to follow */
+  }
+  const sub = N.addNotificationResponseReceivedListener(open)
+  return () => sub.remove()
 }

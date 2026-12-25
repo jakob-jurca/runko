@@ -1,302 +1,294 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import { Animated, FlatList, KeyboardAvoidingView, Modal, Platform, Pressable, TextInput, View } from 'react-native'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { AccessibilityInfo, FlatList, KeyboardAvoidingView, Platform, Pressable, TextInput, View } from 'react-native'
+import { useFocusEffect } from 'expo-router'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { Ionicons } from '@expo/vector-icons'
 import { useAuth } from '../../context/AuthContext'
-import { getChatMessages, addChatMessage, deleteChatMessages, getPlans, getWorkouts, currentWeekNumber } from '../../../src/core/db'
+import { chatLeft } from '../../../src/core/subscription'
+import { getChatMessages, addChatMessage, deleteChatMessages, getPlans, getWorkouts, getActiveBreak, currentWeekNumber } from '../../../src/core/db'
 import { askCoach, extractMemories, friendlyAiMessage } from '../../../src/core/ai'
 import { getMemories, saveExtractedMemories } from '../../../src/core/memory'
-import { hasPremium } from '../../../src/core/subscription'
+import { friendlyError } from '../../../src/core/errors'
 import { t } from '../../../src/core/strings'
-import Paywall from '../../components/Paywall'
+import AiConsent from '../../components/AiConsent'
+import Icon from '../../components/Icon'
 import Logo from '../../components/Logo'
-import { Button, FullScreenSpinner, Screen, Text } from '../../components/ui'
-import { colors } from '../../lib/theme'
+import { ReportSheet } from '../../components/ReportAnswer'
+import Sheet from '../../components/Sheet'
+import { Button, ErrorText, LinkText, Option, Screen, Skeleton, Spinner, Text, Title } from '../../components/ui'
+import { neutral } from '../../lib/neutral'
+import { note } from '../../lib/notes'
+import { FONTS, colors } from '../../lib/theme'
 
-const SUGGESTIONS = t.chat.suggestions
 const PAGE_SIZE = 50
+const MAX_CHARS = 1000 // as in the web's ChatComposer
 
-function TypingDots() {
-  const values = useRef([0, 1, 2].map(() => new Animated.Value(0.3))).current
-  useEffect(() => {
-    const loops = values.map((v, i) =>
-      Animated.loop(
-        Animated.sequence([
-          Animated.delay(i * 200),
-          Animated.timing(v, { toValue: 1, duration: 400, useNativeDriver: true }),
-          Animated.timing(v, { toValue: 0.3, duration: 400, useNativeDriver: true }),
-        ]),
-      ),
-    )
-    loops.forEach((l) => l.start())
-    return () => loops.forEach((l) => l.stop())
-  }, [values])
-  return (
-    <View className="flex-row gap-1.5 self-start rounded-2xl rounded-tl-md border border-surface-line bg-surface px-4 py-4" accessibilityLabel={t.common.thinking}>
-      {values.map((v, i) => (
-        <Animated.View key={i} style={{ opacity: v }} className="h-2 w-2 rounded-full bg-zinc-500" />
-      ))}
-    </View>
-  )
+export default function ChatTab() {
+  const { ai, profile } = useAuth()
+  return ai === 'allowed' ? <Chat key={profile.id} /> : <ChatOff />
 }
 
-function Bubble({ message }) {
-  const mine = message.role === 'user'
+/** Without permission nothing is sent, so there is no conversation: say what it needs. */
+function ChatOff() {
+  const [open, setOpen] = useState(false)
+  const A = t.mobile.ai
   return (
-    <View className={`my-1.5 max-w-[85%] ${mine ? 'self-end' : 'self-start'}`}>
-      <View
-        className={`rounded-2xl px-4 py-2.5 ${
-          mine ? 'rounded-br-md bg-primary' : 'rounded-tl-md border border-surface-line bg-surface'
-        }`}
-      >
-        <Text selectable className={`text-[15px] leading-6 ${mine ? 'text-white' : 'text-zinc-100'}`}>
-          {message.content}
-        </Text>
-      </View>
-    </View>
+    <Screen contentClassName="flex-grow justify-center">
+      <Title>{A.off}</Title>
+      <Text className="mt-4 leading-relaxed text-zinc-300">{A.offBody}</Text>
+      <Button className="mt-7" title={A.read} onPress={() => setOpen(true)} />
+      {open && (
+        <Sheet title={A.title} onClose={() => setOpen(false)}>
+          <Text className="mb-5 leading-relaxed text-zinc-300">{A.intro}</Text>
+          <AiConsent onDone={() => setOpen(false)} />
+        </Sheet>
+      )}
+    </Screen>
   )
 }
 
 /**
- * AI coach chat (premium). One ongoing conversation; the screen holds the
- * latest 50 messages with "Naloži starejša sporočila" above them.
- *
- * The list is inverted (newest first, drawn bottom-up), so it opens already at
- * the bottom with no scroll to watch, new messages appear at the bottom, and
- * older messages are appended without moving the reading position.
+ * One ongoing conversation. The screen holds the last 50 messages and loads
+ * older ones on request; the model sees the last 20 (core/ai.js). The list is
+ * inverted, so it opens at the newest message without travelling there.
  */
-export default function Chat() {
-  const { profile } = useAuth()
-  const [messages, setMessages] = useState([]) // oldest -> newest
-  const [input, setInput] = useState('')
+function Chat() {
+  const { profile, access, refreshAccess } = useAuth()
+  const hiddenKey = `runko_hidden_${profile.id}`
+  const [messages, setMessages] = useState(null)
+  const [ctx, setCtx] = useState({ plans: [], currentWeek: null, workouts: [], memories: [], healthBreak: null })
   const [thinking, setThinking] = useState(false)
-  const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [hasMore, setHasMore] = useState(false)
   const [loadingEarlier, setLoadingEarlier] = useState(false)
-  const [confirmClear, setConfirmClear] = useState(false)
-  const [clearing, setClearing] = useState(false)
-  const [ctx, setCtx] = useState({ plans: [], currentWeek: null, workouts: [], memories: [] })
+  const [clearing, setClearing] = useState(null) // null | 'ask' | 'busy'
+  const [reporting, setReporting] = useState(null)
+  const [hidden, setHidden] = useState(() => (note.get(hiddenKey) ?? '').split(',').filter(Boolean))
 
-  const premium = hasPremium(profile)
-
-  useEffect(() => {
-    if (!premium) {
-      setLoading(false)
-      return
-    }
-    let cancelled = false
-    Promise.all([
-      getChatMessages(profile.id, { limit: PAGE_SIZE }),
-      getPlans(profile.id),
-      getWorkouts(profile.id, { limit: 10 }),
-      getMemories(profile.id).catch(() => []),
+  /** What the coach needs to know; read again whenever the tab opens, so a run logged a minute ago counts. */
+  const loadCtx = useCallback(async () => {
+    const [plans, workouts, memories, healthBreak] = await Promise.all([
+      getPlans(profile.id), getWorkouts(profile.id, { limit: 10 }), getMemories(profile.id).catch(() => []), getActiveBreak(profile.id).catch(() => null),
     ])
-      .then(([msgs, plans, workouts, memories]) => {
-        if (cancelled) return
-        setMessages(msgs)
-        setHasMore(msgs.length >= PAGE_SIZE)
-        setCtx({ plans, currentWeek: currentWeekNumber(plans), workouts, memories })
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => !cancelled && setLoading(false))
-    return () => {
-      cancelled = true
+    setCtx({ plans, currentWeek: currentWeekNumber(plans), workouts, memories, healthBreak })
+  }, [profile.id])
+  const load = useCallback(async () => {
+    setError('')
+    try {
+      const rows = await getChatMessages(profile.id, { limit: PAGE_SIZE })
+      setMessages(rows)
+      setHasMore(rows.length >= PAGE_SIZE)
+    } catch (err) {
+      setError(friendlyError(err))
     }
-  }, [profile, premium])
+  }, [profile.id])
+  useEffect(() => { load() }, [load])
+  useFocusEffect(useCallback(() => { loadCtx().catch(() => {}) }, [loadCtx]))
 
-  const loadEarlier = useCallback(async () => {
-    if (loadingEarlier || !messages.length) return
+  const loadEarlier = async () => {
+    if (loadingEarlier || !messages?.length) return
     setLoadingEarlier(true)
     try {
       const older = await getChatMessages(profile.id, { limit: PAGE_SIZE, before: messages[0].created_at })
       setMessages((m) => [...older, ...m])
       setHasMore(older.length >= PAGE_SIZE)
     } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoadingEarlier(false)
+      setError(friendlyError(err))
     }
-  }, [loadingEarlier, messages, profile.id])
+    setLoadingEarlier(false)
+  }
 
-  const clearConversation = async () => {
-    setClearing(true)
+  const errorBubble = (err, unsaved = false) => ({ id: `tmp-err-${Date.now()}`, role: 'assistant', content: neutral(friendlyAiMessage(err)), error: true, unsaved })
+
+  const answer = async (history, content) => {
+    setThinking(true)
+    try {
+      const reply = await askCoach({ profile, ...ctx, history: history.map((m) => ({ role: m.role, content: m.content, error: m.error })) })
+      const saved = await addChatMessage(profile.id, 'assistant', reply.trim())
+      setMessages((m) => [...m, saved])
+      AccessibilityInfo.announceForAccessibility(reply.trim())
+      // Not awaited: the runner never waits for the coach's notes, nor sees them fail.
+      extractMemories({ userMessage: content, coachReply: reply, existing: ctx.memories })
+        .then(async (facts) => {
+          if (!facts.length) return
+          const rows = await saveExtractedMemories(profile.id, facts)
+          setCtx((c) => ({ ...c, memories: [...rows, ...c.memories] }))
+        })
+        .catch(() => {})
+    } catch (err) {
+      setMessages((m) => [...m, errorBubble(err)])
+    } finally {
+      setThinking(false)
+      refreshAccess().catch(() => {}) // today's count
+    }
+  }
+  const store = async (content) => {
+    try {
+      await addChatMessage(profile.id, 'user', content)
+      return true
+    } catch (err) {
+      setMessages((m) => [...m, errorBubble(err, true)])
+      return false
+    }
+  }
+  const send = async (text) => {
+    const content = text.trim()
+    if (!content || thinking) return
+    setError('')
+    const history = [...messages.filter((m) => !m.error), { role: 'user', content, id: `tmp-${Date.now()}` }]
+    setMessages(history)
+    if (await store(content)) await answer(history, content)
+  }
+  const retry = async () => {
+    if (thinking) return
+    const unsaved = messages.some((m) => m.error && m.unsaved)
+    const history = messages.filter((m) => !m.error)
+    const last = [...history].reverse().find((m) => m.role === 'user')
+    setMessages(history)
+    if (last && (!unsaved || (await store(last.content)))) answer(history, last.content)
+  }
+  const clear = async () => {
+    setClearing('busy')
     try {
       await deleteChatMessages(profile.id)
       setMessages([])
       setHasMore(false)
-      setConfirmClear(false)
     } catch (err) {
-      setError(err.message)
-    } finally {
-      setClearing(false)
+      setError(friendlyError(err))
     }
+    setClearing(null)
   }
+  const hide = (id) => setHidden((list) => {
+    const next = [...list, String(id)].slice(-200)
+    note.set(hiddenKey, next.join(','))
+    return next
+  })
 
-  /** Fire-and-forget: store a durable fact from the exchange; never blocks or errors into the chat. */
-  const rememberFrom = (userMessage, coachReply) => {
-    extractMemories({ userMessage, coachReply, existing: ctx.memories })
-      .then(async (facts) => {
-        if (!facts.length) return
-        const saved = await saveExtractedMemories(profile.id, facts)
-        setCtx((c) => ({ ...c, memories: [...saved, ...c.memories] }))
-      })
-      .catch(() => {})
-  }
-
-  const send = async (text) => {
-    const content = (text ?? input).trim()
-    if (!content || thinking) return
-    setInput('')
-    setError('')
-    setThinking(true)
-    const userMsg = { role: 'user', content, id: `tmp-${Date.now()}` }
-    const history = [...messages, userMsg]
-    setMessages(history)
-    try {
-      await addChatMessage(profile.id, 'user', content)
-      const reply = await askCoach({
-        profile,
-        memories: ctx.memories,
-        plans: ctx.plans,
-        currentWeek: ctx.currentWeek,
-        workouts: ctx.workouts,
-        history: history.map(({ role, content: c }) => ({ role, content: c })),
-      })
-      const saved = await addChatMessage(profile.id, 'assistant', reply.trim())
-      setMessages((m) => [...m, saved])
-      rememberFrom(content, reply)
-    } catch (err) {
-      setMessages((m) => [...m, { id: `tmp-err-${Date.now()}`, role: 'assistant', content: friendlyAiMessage(err) }])
-    } finally {
-      setThinking(false)
-    }
-  }
-
-  if (!premium) {
-    return (
-      <Screen>
-        <Paywall feature={t.paywall.featureChat} />
-      </Screen>
-    )
-  }
-  if (loading) return <FullScreenSpinner />
-
-  const data = [...messages].reverse() // inverted list: index 0 is the bottom
-
-  const Empty = (
-    <View className="pb-2">
-      <View className="max-w-[85%] self-start rounded-2xl rounded-tl-md border border-surface-line bg-surface px-4 py-3">
-        <Text className="text-[15px] leading-6">{t.chat.greeting(profile.name?.split(' ')[0])}</Text>
-      </View>
-      <View className="mt-4 items-start gap-2">
-        {SUGGESTIONS.map((s) => (
-          <Pressable
-            key={s}
-            onPress={() => send(s)}
-            className="min-h-[44px] justify-center rounded-2xl border border-white/10 bg-surface-raised px-4 py-2 active:opacity-70"
-          >
-            <Text className="text-sm text-zinc-200">{s}</Text>
-          </Pressable>
-        ))}
-      </View>
-    </View>
-  )
+  const left = chatLeft(access)
+  const closed = left === 0
+  const data = useMemo(() => [...(messages ?? [])].reverse(), [messages])
+  const empty = messages !== null && messages.length === 0
 
   return (
     <SafeAreaView edges={['top']} className="flex-1 bg-canvas">
-      <KeyboardAvoidingView behavior="padding" className="flex-1">
-        <View className="flex-row items-center gap-3 border-b border-surface-line px-4 pb-3 pt-2">
-          <Logo size={40} />
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, width: '100%', maxWidth: 640, alignSelf: 'center' }}>
+        <View className="min-h-[60px] flex-row items-center gap-3 border-b border-surface-line px-5 pb-2 pt-1">
+          <Logo size={36} />
           <View className="flex-1">
-            <Text className="text-base font-semibold leading-tight">{t.chat.title}</Text>
-            <Text className="text-xs text-emerald-300/90">{t.chat.online}</Text>
+            <Title className="text-2xl leading-[26px]">{t.chat.title}</Title>
+            {left !== null && <Text className="text-sm text-zinc-400">{t.chat.leftHeader(left)}</Text>}
           </View>
-          {messages.length > 0 && (
-            <Pressable onPress={() => setConfirmClear(true)} className="min-h-[40px] flex-row items-center gap-1.5 rounded-full px-3 active:bg-rose-500/10">
-              <Ionicons name="trash-outline" size={14} color={colors.zinc400} />
-              <Text className="text-xs font-medium text-zinc-400">{t.chat.clear}</Text>
+          {messages?.length > 0 && (
+            <Pressable onPress={() => setClearing('ask')} accessibilityRole="button" accessibilityLabel={t.chat.clear} className="-mr-3 h-12 w-12 items-center justify-center active:opacity-60">
+              <Icon name="Trash" size={20} color={colors.zinc[400]} />
             </Pressable>
           )}
         </View>
 
-        <FlatList
-          inverted
-          data={data}
-          keyExtractor={(m) => String(m.id)}
-          renderItem={({ item }) => <Bubble message={item} />}
-          keyboardShouldPersistTaps="handled"
-          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-          contentContainerStyle={{ paddingHorizontal: 16, paddingVertical: 16, flexGrow: 1 }}
-          ListHeaderComponent={
-            <View>
-              {thinking && <TypingDots />}
-              {!!error && <Text className="mt-2 text-center text-sm text-rose-300">{error}</Text>}
-            </View>
-          }
-          ListFooterComponent={
-            hasMore ? (
-              <View className="items-center pb-2 pt-1">
-                <Pressable
-                  onPress={loadEarlier}
-                  disabled={loadingEarlier}
-                  className={`min-h-[40px] justify-center rounded-full border border-surface-line bg-surface px-4 ${loadingEarlier ? 'opacity-50' : ''}`}
-                >
-                  <Text className="text-xs text-zinc-400">{loadingEarlier ? t.chat.loading : t.chat.loadEarlier}</Text>
-                </Pressable>
+        {messages === null ? (
+          <View className="flex-1 justify-end gap-4 px-5 pb-5">
+            {error ? <><ErrorText>{error}</ErrorText><Button title={t.auth.retry} onPress={load} /></> : <><Skeleton className="h-16 w-4/5" /><Skeleton className="h-10 w-1/2 self-end" /><Skeleton className="h-20 w-4/5" /></>}
+          </View>
+        ) : empty ? (
+          <Screen edges={[]} contentClassName="flex-grow">
+            <Text className="mt-3 text-lg leading-relaxed text-zinc-100">{t.chat.greeting(profile.name?.split(' ')[0])}</Text>
+            <View className="mt-6 gap-2">{t.chat.suggestions.map((s) => <Option key={s} title={s} onPress={() => !closed && send(s)} />)}</View>
+            <Text className="mt-6 text-sm leading-relaxed text-zinc-400">{t.mobile.health}</Text>
+          </Screen>
+        ) : (
+          <FlatList
+            style={{ flex: 1 }}
+            inverted
+            data={data}
+            keyExtractor={(m) => String(m.id)}
+            renderItem={({ item }) => <Bubble message={item} hidden={hidden.includes(String(item.id))} onRetry={retry} onReport={setReporting} />}
+            contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 16, gap: 14 }}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="interactive"
+            ListHeaderComponent={thinking || error ? (
+              <View>
+                {thinking && <View className="flex-row items-center gap-3 py-2" accessible accessibilityLiveRegion="polite" accessibilityLabel={t.common.thinking}><Spinner /><Text className="text-zinc-400">{t.common.thinking}</Text></View>}
+                <ErrorText>{error}</ErrorText>
               </View>
-            ) : null
-          }
-          ListEmptyComponent={Empty}
-        />
-
-        <View className="flex-row items-end gap-2 border-t border-surface-line bg-canvas px-4 py-3">
-          <TextInput
-            value={input}
-            onChangeText={setInput}
-            placeholder={t.chat.placeholder}
-            placeholderTextColor={colors.zinc500}
-            selectionColor={colors.primary}
-            multiline
-            returnKeyType="send"
-            blurOnSubmit={false}
-            onSubmitEditing={Platform.OS === 'web' ? () => send() : undefined}
-            className="max-h-32 min-h-[48px] flex-1 rounded-3xl border border-white/10 bg-surface-raised px-5 py-3 font-g4 text-base text-zinc-100"
+            ) : null}
+            ListFooterComponent={hasMore ? <LinkText tone="plain" className="self-center" onPress={loadEarlier} disabled={loadingEarlier}>{loadingEarlier ? t.chat.loading : t.chat.loadEarlier}</LinkText> : null}
           />
-          <Pressable
-            onPress={() => send()}
-            disabled={!input.trim() || thinking}
-            accessibilityLabel={t.chat.send}
-            className={`h-12 w-12 items-center justify-center rounded-full ${!input.trim() || thinking ? 'bg-surface-raised' : 'bg-primary active:opacity-80'}`}
-          >
-            <Ionicons name="send" size={20} color={!input.trim() || thinking ? colors.zinc600 : '#fff'} />
-          </Pressable>
-        </View>
+        )}
+
+        {left !== null && left <= 3 && (
+          <Text className="border-t border-surface-line px-5 pt-3 text-sm leading-relaxed text-zinc-300" accessibilityLiveRegion="polite">
+            {neutral(closed ? t.billing.limits.chatDone : t.billing.limits.chatLeft(left))}
+          </Text>
+        )}
+        <Composer onSend={send} busy={thinking || messages === null} closed={closed} />
       </KeyboardAvoidingView>
 
-      <Modal visible={confirmClear} transparent animationType="fade" onRequestClose={() => !clearing && setConfirmClear(false)}>
-        <Pressable className="flex-1 justify-end bg-black/70 p-3" onPress={() => !clearing && setConfirmClear(false)}>
-          <Pressable className="rounded-card border border-white/10 bg-surface-raised p-6">
-            <Text className="text-lg font-semibold">{t.chat.clearTitle}</Text>
-            <Text className="mt-2 text-sm leading-5 text-zinc-400">{t.chat.clearBody}</Text>
-            <View className="mt-3 rounded-xl bg-canvas/70 p-3">
-              <Text className="text-sm leading-5 text-zinc-300">
-                <Text className="text-sm font-semibold text-primary-light">{t.chat.clearKeepsMemoryStrong}</Text> {t.chat.clearKeepsMemory}
-              </Text>
-            </View>
-            <View className="mt-5 flex-row gap-2">
-              <Button variant="ghost" className="flex-1" disabled={clearing} title={t.common.cancel} onPress={() => setConfirmClear(false)} />
-              <Pressable
-                onPress={clearConversation}
-                disabled={clearing}
-                className={`min-h-[48px] flex-1 items-center justify-center rounded-full bg-rose-500 px-4 active:opacity-80 ${clearing ? 'opacity-60' : ''}`}
-              >
-                <Text className="text-sm font-semibold text-white">{clearing ? t.chat.clearing : t.chat.clearConfirm}</Text>
-              </Pressable>
-            </View>
-          </Pressable>
-        </Pressable>
-      </Modal>
+      {clearing && (
+        <Sheet title={t.chat.clearTitle} onClose={() => setClearing(null)} busy={clearing === 'busy'}>
+          <View className="gap-4">
+            <Text className="leading-relaxed text-zinc-300">{t.chat.clearBody}</Text>
+            <Text className="leading-relaxed text-zinc-300"><Text className="font-semibold text-zinc-100">{t.chat.clearKeepsMemoryStrong}</Text> {t.chat.clearKeepsMemory}</Text>
+            <Button variant="danger" icon="Trash" title={t.chat.clearConfirm} onPress={clear} busy={clearing === 'busy'} />
+          </View>
+        </Sheet>
+      )}
+      {reporting && <ReportSheet text={reporting.content} onHide={() => hide(reporting.id)} onClose={() => setReporting(null)} />}
     </SafeAreaView>
   )
 }
+
+const Bubble = memo(function Bubble({ message: m, hidden, onRetry, onReport }) {
+  if (m.role === 'user') {
+    return <View className="max-w-[85%] self-end rounded-card rounded-br-md bg-surface-raised px-4 py-2.5"><Text selectable className="text-base leading-relaxed text-zinc-50">{m.content}</Text></View>
+  }
+  if (hidden) return <Text className="text-sm text-zinc-500">{t.mobile.report.hidden}</Text>
+  return (
+    <View>
+      <Text selectable className="text-base leading-relaxed text-zinc-100">{m.content}</Text>
+      {m.error ? <LinkText onPress={onRetry}>{t.chat.retry}</LinkText> : (
+        <Pressable onPress={() => onReport(m)} accessibilityRole="button" className="min-h-[44px] justify-center self-start active:opacity-60">
+          <Text className="text-sm text-zinc-400">{t.mobile.report.action}</Text>
+        </Pressable>
+      )}
+    </View>
+  )
+})
+
+/** The text lives here, so a keystroke does not draw the whole conversation again. */
+const Composer = memo(function Composer({ onSend, busy, closed }) {
+  const [text, setText] = useState('')
+  const input = useRef(null)
+  const ready = Boolean(text.trim()) && !busy && !closed
+  const send = () => {
+    if (!ready) return
+    onSend(text)
+    setText('')
+  }
+  return (
+    <View className="border-t border-surface-line bg-canvas px-4 pb-2 pt-3">
+      <View className="flex-row items-end gap-2">
+        <TextInput
+          ref={input}
+          value={text}
+          onChangeText={setText}
+          editable={!closed}
+          multiline
+          {...(Platform.OS === 'web' ? { rows: 1 } : {})}
+          maxLength={MAX_CHARS}
+          placeholder={t.chat.placeholder}
+          accessibilityLabel={t.chat.placeholder}
+          placeholderTextColor={colors.zinc[400]}
+          selectionColor={colors.primary}
+          keyboardAppearance="dark"
+          maxFontSizeMultiplier={1.6}
+          className={`max-h-[150px] min-h-[48px] flex-1 rounded-[24px] border border-surface-line bg-surface-raised px-4 py-3 text-base text-zinc-100 ${closed ? 'opacity-40' : ''}`}
+          style={{ fontFamily: FONTS.regular, outlineStyle: 'none', textAlignVertical: 'center' }}
+        />
+        <Pressable onPress={send} disabled={!ready} accessibilityRole="button" accessibilityLabel={t.chat.send} accessibilityState={{ disabled: !ready }} className={`h-12 w-12 items-center justify-center rounded-full bg-primary active:bg-primary-light ${ready ? '' : 'opacity-40'}`}>
+          <Icon name="PaperPlaneRight" size={20} color={colors.canvas} />
+        </Pressable>
+      </View>
+      {text.length > MAX_CHARS - 150 && <Text className="mt-1 text-right text-xs text-zinc-400">{MAX_CHARS - text.length}</Text>}
+      <Text className="mt-2 text-center text-xs text-zinc-400">{t.legal.aiNotice}</Text>
+    </View>
+  )
+})

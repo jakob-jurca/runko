@@ -1,151 +1,129 @@
-import { useState } from 'react'
-import { KeyboardAvoidingView, Platform, Pressable, View } from 'react-native'
-import { Redirect, useRouter } from 'expo-router'
+import { useRef, useState } from 'react'
+import { View } from 'react-native'
 import { supabase } from '../../src/core/supabase'
+import { legalAcceptance } from '../../src/core/legal'
+import { signUp, logIn, requestPasswordReset, resendConfirmation, MIN_PASSWORD_LENGTH } from '../../src/core/auth-flows'
 import { t } from '../../src/core/strings'
-import { useAuth, resetRedirectUrl } from '../context/AuthContext'
-import Logo from '../components/Logo'
-import { Button, ErrorText, FullScreenSpinner, Input, Label, LinkText, Screen, Text } from '../components/ui'
+import { useAuth, resetRedirectUrl, confirmRedirectUrl } from '../context/AuthContext'
+import AuthShell from '../components/AuthShell'
+import LegalConsent from '../components/LegalConsent'
+import { Button, Input, LinkText, Notice, PasswordInput, StatusText, Text } from '../components/ui'
 
-/** Login / signup / forgot password. Mirrors src/pages/Auth.jsx. */
+/** Login, sign-up and forgotten password. The flows and their messages live in core/auth-flows.js. */
 export default function Auth() {
-  const { recovery, loading } = useAuth()
-  const router = useRouter()
+  const { sessionEnded, emailConfirmed } = useAuth()
   const [mode, setMode] = useState('login') // 'login' | 'signup' | 'forgot'
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
+  const [accepted, setAccepted] = useState(false)
+  const [failure, setFailure] = useState(null)
   const [info, setInfo] = useState('')
   const [busy, setBusy] = useState(false)
+  const passwordRef = useRef(null)
 
-  if (loading) return <FullScreenSpinner />
-  if (recovery) return <Redirect href="/reset-password" />
-
-  const reset = (m) => {
-    setMode(m)
-    setError('')
+  const switchTo = (next) => {
+    setMode(next)
+    setFailure(null)
     setInfo('')
   }
-  const isCredentialError = /invalid login credentials|invalid email or password/i.test(error)
 
   const submit = async () => {
-    setError('')
+    if (busy) return
+    setFailure(null)
     setInfo('')
+    if (mode === 'signup' && !accepted) return setFailure({ code: 'consent_required', message: t.legal.signupConsentRequired })
     setBusy(true)
     try {
-      const address = email.trim()
       if (mode === 'signup') {
-        const { data, error: err } = await supabase.auth.signUp({ email: address, password })
-        if (err) throw err
-        if (!data.session) {
+        const result = await signUp(supabase, { email, password, redirectTo: confirmRedirectUrl(), metadata: legalAcceptance() })
+        if (!result.ok) setFailure(result)
+        else if (result.needsConfirmation) {
+          setMode('login')
           setInfo(t.auth.confirmEmail)
-          return
         }
-        router.replace('/onboarding')
       } else if (mode === 'forgot') {
-        const { error: err } = await supabase.auth.resetPasswordForEmail(address, { redirectTo: resetRedirectUrl() })
-        if (err) throw err
-        // Same message whether or not the address exists.
-        setInfo(t.auth.forgotSent)
+        const result = await requestPasswordReset(supabase, { email, redirectTo: resetRedirectUrl() })
+        // The same answer whether or not the address has an account.
+        if (result.ok) setInfo(result.message)
+        else setFailure(result)
       } else {
-        const { error: err } = await supabase.auth.signInWithPassword({ email: address, password })
-        if (err) throw err
-        router.replace('/')
+        const result = await logIn(supabase, { email, password })
+        if (!result.ok) setFailure(result)
+        // On success the guards in _layout.jsx open the app.
       }
-    } catch (err) {
-      setError(err.message)
     } finally {
       setBusy(false)
     }
   }
 
-  const active = mode === 'forgot' ? 'login' : mode
+  const resend = async () => {
+    setBusy(true)
+    const result = await resendConfirmation(supabase, { email, redirectTo: confirmRedirectUrl() })
+    setBusy(false)
+    if (!result.ok) return setFailure(result)
+    setFailure(null)
+    setInfo(result.message)
+  }
+
+  // A wrong password and an unknown address get the same answer; both are when to offer a reset.
+  const offerReset = failure?.code === 'invalid_credentials' || failure?.code === 'user_exists'
+  const title = { login: t.auth.loginTitle, signup: t.mobile.signupTitle, forgot: t.auth.forgotTitle }[mode]
+  const action = { login: t.auth.loginButton, signup: t.mobile.signupButton, forgot: t.auth.forgotButton }[mode]
+
   return (
-    <Screen edges={['top', 'bottom']} scroll={false}>
-      <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} className="flex-1">
-        <Screen.Scroll contentContainerClassName="flex-grow justify-center px-6 py-8">
-          <View className="mb-10 items-center">
-            <Logo size={64} />
-            <Text className="mt-4 text-4xl font-extrabold">
-              Run<Text className="text-4xl font-extrabold text-primary">ko</Text>
-            </Text>
-            <Text className="mt-2 text-zinc-400">{t.common.appTagline}</Text>
-          </View>
-
-          <View className="mb-6 flex-row rounded-full bg-zinc-900 p-1">
-            {['login', 'signup'].map((m) => (
-              <Pressable
-                key={m}
-                onPress={() => reset(m)}
-                className={`flex-1 items-center rounded-full py-2.5 ${active === m ? 'bg-primary' : ''}`}
-              >
-                <Text className={`text-sm font-semibold ${active === m ? 'text-white' : 'text-zinc-400'}`}>
-                  {m === 'login' ? t.auth.login : t.auth.signup}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-
-          <View className="gap-4">
-            <View>
-              <Label>{t.auth.email}</Label>
-              <Input
-                value={email}
-                onChangeText={setEmail}
-                placeholder={t.auth.emailPlaceholder}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                autoComplete="email"
-                autoCorrect={false}
-              />
-            </View>
-            {mode !== 'forgot' && (
-              <View>
-                <Label>{t.auth.password}</Label>
-                <Input
-                  value={password}
-                  onChangeText={setPassword}
-                  placeholder="••••••••"
-                  secureTextEntry
-                  autoCapitalize="none"
-                  autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
-                />
-                {mode === 'login' && (
-                  <View className="mt-2">
-                    <LinkText onPress={() => reset('forgot')}>{t.auth.forgotPassword}</LinkText>
-                  </View>
-                )}
-              </View>
-            )}
-            {mode === 'forgot' && <Text className="text-sm leading-5 text-zinc-400">{t.auth.forgotIntro}</Text>}
-
-            {!!error && (
-              <View className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-3">
-                <ErrorText>{error}</ErrorText>
-                {isCredentialError && (
-                  <View className="mt-2">
-                    <LinkText onPress={() => reset('forgot')}>{t.auth.resetCta}</LinkText>
-                  </View>
-                )}
-              </View>
-            )}
-            {!!info && <Text className="text-sm text-emerald-400">{info}</Text>}
-
-            <Button
-              busy={busy}
-              disabled={!email.trim() || (mode !== 'forgot' && password.length < 6)}
-              onPress={submit}
-              title={mode === 'login' ? t.auth.loginButton : mode === 'forgot' ? t.auth.forgotButton : t.auth.signupButton}
+    <AuthShell title={title} subtitle={{ signup: t.mobile.signupNote, forgot: t.auth.forgotIntro }[mode]}>
+      <View className="gap-5">
+        {sessionEnded && !failure && !info && <Notice tone="amber">{t.auth.sessionEnded}</Notice>}
+        {emailConfirmed && !failure && !info && <Notice icon="CheckCircle">{t.mobile.emailConfirmed}</Notice>}
+        <Input
+          label={t.auth.email}
+          value={email}
+          onChangeText={setEmail}
+          placeholder={t.auth.emailPlaceholder}
+          keyboardType="email-address"
+          autoComplete="email"
+          textContentType="username"
+          autoCapitalize="none"
+          autoCorrect={false}
+          returnKeyType={mode === 'forgot' ? 'send' : 'next'}
+          onSubmitEditing={() => (mode === 'forgot' ? submit() : passwordRef.current?.focus())}
+          submitBehavior={mode === 'forgot' ? 'blurAndSubmit' : 'submit'}
+        />
+        {mode !== 'forgot' && (
+          <View>
+            <PasswordInput
+              label={t.auth.password}
+              inputRef={passwordRef}
+              value={password}
+              onChangeText={setPassword}
+              autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
+              textContentType={mode === 'signup' ? 'newPassword' : 'password'}
+              placeholder={mode === 'signup' ? t.reset.tooShort(MIN_PASSWORD_LENGTH) : ''}
+              returnKeyType="go"
+              onSubmitEditing={submit}
             />
-            {mode === 'forgot' && (
-              <Pressable onPress={() => reset('login')} className="items-center py-1">
-                <Text className="text-xs text-zinc-500">{t.auth.backToLogin}</Text>
-              </Pressable>
-            )}
+            {mode === 'login' && <LinkText className="mt-1" onPress={() => switchTo('forgot')}>{t.auth.forgotPassword}</LinkText>}
           </View>
-          {mode === 'signup' && <Text className="mt-4 text-center text-xs text-zinc-500">{t.auth.trialNote}</Text>}
-        </Screen.Scroll>
-      </KeyboardAvoidingView>
-    </Screen>
+        )}
+        {mode === 'signup' && <LegalConsent checked={accepted} onChange={setAccepted} />}
+        {failure && (
+          <View className="rounded-xl bg-rose-500/10 p-4" accessibilityRole="alert" accessibilityLiveRegion="assertive">
+            <Text className="leading-relaxed text-rose-300">{failure.message}</Text>
+            {offerReset && <LinkText onPress={() => switchTo('forgot')}>{t.auth.resetCta}</LinkText>}
+            {failure.code === 'email_not_confirmed' && <LinkText onPress={resend} disabled={busy}>{t.auth.confirmResend}</LinkText>}
+          </View>
+        )}
+        <StatusText>{info}</StatusText>
+        <Button title={action} onPress={submit} busy={busy} disabled={!email.trim() || (mode !== 'forgot' && !password)} />
+        {mode === 'forgot'
+          ? <LinkText tone="plain" className="self-center" onPress={() => switchTo('login')}>{t.auth.backToLogin}</LinkText>
+          : (
+            <View className="flex-row flex-wrap items-center justify-center gap-x-2">
+              <Text className="text-zinc-300">{mode === 'login' ? t.auth.noAccount : t.auth.haveAccount}</Text>
+              <LinkText className="self-center" onPress={() => switchTo(mode === 'login' ? 'signup' : 'login')}>{mode === 'login' ? t.auth.signup : t.auth.loginButton}</LinkText>
+            </View>
+          )}
+      </View>
+    </AuthShell>
   )
 }

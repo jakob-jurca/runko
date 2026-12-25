@@ -1,69 +1,96 @@
 import { useState } from 'react'
 import { Platform, Pressable, View } from 'react-native'
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
-import { Ionicons } from '@expo/vector-icons'
-import { Input, Text } from './ui'
+import { t } from '../../src/core/strings'
+import { fullDateSl, todayISO } from '../../src/core/dates'
 import { colors } from '../lib/theme'
+import { toTime } from '../lib/reminders'
+import Icon from './Icon'
+import { Input, Label, Text } from './ui'
 
-const iso = (d) => {
-  const p = (n) => String(n).padStart(2, '0')
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`
-}
 const fromIso = (s) => {
-  const d = new Date(`${s}T00:00:00`)
+  const d = new Date(`${s}T12:00:00`)
   return Number.isNaN(d.getTime()) ? new Date() : d
 }
-const pretty = (s) => fromIso(s).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
+const atMinute = (m) => {
+  const d = new Date()
+  d.setHours(Math.floor(m / 60), m % 60, 0, 0)
+  return d
+}
 
-/**
- * A date as YYYY-MM-DD. Native date picker on iOS and Android, capped at
- * `max` (today: a run cannot be logged in the future); a plain text field in
- * the browser preview, where the native picker does not exist.
- */
-export default function DateField({ value, onChange, max, min }) {
-  const [showIos, setShowIos] = useState(false)
-  const maxDate = max ? fromIso(max) : undefined
-  const minDate = min ? fromIso(min) : undefined
-
-  if (Platform.OS === 'web') {
-    return <Input value={value} onChangeText={onChange} placeholder="YYYY-MM-DD" autoCapitalize="none" />
+/** The phone's own picker behind a field that reads like the others. */
+function PickerField({ label, hint, text, mode, value, onPick, min, max, icon }) {
+  const [open, setOpen] = useState(false)
+  const press = () => {
+    if (Platform.OS !== 'android') return setOpen((o) => !o)
+    DateTimePickerAndroid.open({
+      value, mode, is24Hour: true, minimumDate: min, maximumDate: max,
+      onChange: (event, d) => event.type === 'set' && d && onPick(d),
+    })
   }
-
-  const open = () => {
-    if (Platform.OS === 'android') {
-      DateTimePickerAndroid.open({
-        value: fromIso(value),
-        maximumDate: maxDate,
-        minimumDate: minDate,
-        mode: 'date',
-        onChange: (_, d) => d && onChange(iso(d)),
-      })
-    } else {
-      setShowIos((s) => !s)
-    }
-  }
-
   return (
     <View>
+      {label && <Label>{label}</Label>}
       <Pressable
-        onPress={open}
-        className="min-h-[48px] flex-row items-center justify-between rounded-xl border border-white/10 bg-surface-raised px-4 py-3 active:opacity-80"
+        onPress={press}
+        accessibilityRole="button"
+        accessibilityLabel={`${label ? `${label}, ` : ''}${text}`}
+        accessibilityHint={hint}
+        accessibilityState={{ expanded: open }}
+        className={`min-h-[52px] flex-row items-center justify-between rounded-xl border bg-surface-raised px-4 py-3 ${open ? 'border-primary' : 'border-surface-line'}`}
       >
-        <Text className="text-base">{pretty(value)}</Text>
-        <Ionicons name="calendar-outline" size={20} color={colors.zinc400} />
+        <Text className="flex-1 text-base">{text}</Text>
+        <Icon name={icon} size={20} color={colors.zinc[400]} />
       </Pressable>
-      {Platform.OS === 'ios' && showIos && (
+      {Platform.OS === 'ios' && open && (
         <DateTimePicker
-          value={fromIso(value)}
-          mode="date"
-          display="inline"
-          maximumDate={maxDate}
-          minimumDate={minDate}
+          value={value}
+          mode={mode}
+          display={mode === 'date' ? 'inline' : 'spinner'}
+          locale="sl-SI"
+          minimumDate={min}
+          maximumDate={max}
           themeVariant="dark"
           accentColor={colors.primary}
-          onChange={(_, d) => d && onChange(iso(d))}
+          onChange={(_, d) => d && onPick(d)}
         />
       )}
     </View>
+  )
+}
+
+/** A date as YYYY-MM-DD. The browser preview has no native picker and takes text. */
+export default function DateField({ label, value, onChange, min, max }) {
+  if (Platform.OS === 'web') {
+    return <Input label={label} value={value} onChangeText={onChange} placeholder="LLLL-MM-DD" autoCapitalize="none" />
+  }
+  return (
+    <PickerField
+      label={label}
+      hint={t.mobile.pickDate}
+      icon="CalendarBlank"
+      mode="date"
+      text={value ? fullDateSl(value) : t.mobile.pickDate}
+      value={fromIso(value || min || todayISO())}
+      min={min ? fromIso(min) : undefined}
+      max={max ? fromIso(max) : undefined}
+      onPick={(d) => onChange(todayISO(d))}
+    />
+  )
+}
+
+/** A time of day as minutes after midnight. */
+export function TimeField({ label, value, onChange }) {
+  const [text, setText] = useState(toTime(value))
+  if (Platform.OS === 'web') {
+    const type = (s) => {
+      setText(s)
+      const m = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(s)
+      if (m) onChange(Number(m[1]) * 60 + Number(m[2]))
+    }
+    return <Input label={label} value={text} onChangeText={type} placeholder="17:30" />
+  }
+  return (
+    <PickerField label={label} hint={t.mobile.pickTime} icon="BellSimple" mode="time" text={toTime(value)} value={atMinute(value)} onPick={(d) => onChange(d.getHours() * 60 + d.getMinutes())} />
   )
 }
