@@ -164,6 +164,12 @@
       "@react-native-community/datetimepicker"
     ],
     "description": "Tekaški načrt in AI trener v slovenščini.",
-    "primaryColor": "#F97316"
+    "primaryColor": "#F97316",
+    "extra": {
+      "eas": {
+        "projectId": "ce646494-85b7-44f6-b160-1bbb4123a8d5"
+      }
+    },
+    "owner": "jakobjurca"
   }
 }
