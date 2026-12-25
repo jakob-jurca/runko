@@ -18,18 +18,10 @@ copy .env.example .env      # fill in the two values, same as VITE_SUPABASE_* in
 `.env` holds only `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
 There is no AI key in the app; the coach calls the `ai-proxy` Edge Function.
 
-## Run on your phone with Expo Go (Windows)
+## Run on your phone
 
-1. Install **Expo Go** from the App Store / Google Play. Phone and PC must be on the same Wi-Fi.
-2. `cd mobile` then `npm start`.
-3. Scan the QR code: Android with the Expo Go app, iPhone with the Camera app.
-4. If the phone cannot reach the PC (firewall, guest Wi-Fi), run `npx expo start --tunnel` instead.
-5. Allow Node.js through Windows Firewall for private networks if asked.
-
-Limits of Expo Go: no push, and the `runko://` link only works in a real build. For the password
-reset link use the `exp://` URL that Expo Go prints (see Supabase redirect list in `PROGRESS.md`
-and the Auth section below). Notifications scheduled locally do work in Expo Go on iOS; on Android
-Expo Go has restricted notification support, use a development build (`eas build --profile development`).
+SDK 58 needs a development build (Expo Go may not support it yet): `eas build --profile development --platform android`,
+install it, then `npm start` and scan the code. Phone and PC on the same Wi-Fi, or `npx expo start --tunnel`.
 
 ## Preview in a browser
 
@@ -40,15 +32,14 @@ the secure-store session are native only (the browser uses AsyncStorage).
 
 - `npm test` runs the mobile tests (platform adapter and pure logic).
 - After editing `../knowledge/*.md` run `npm run gen:knowledge` (start scripts do it for you).
-- Store submission steps: `STORE_CHECKLIST.md`.
+- Store submission: `OWNER_STEPS.md`, `PHONE_TEST.md`, `store/`. `npm run check:release` says what is missing.
 
 ## Password reset link (Supabase setting you must add)
 
 In the Supabase dashboard: **Authentication → URL Configuration → Redirect URLs**, add:
 
-- `runko://reset-password` (installed builds: the email link opens the app on the reset screen)
-- `exp://**` (only for testing in Expo Go; the reset link is then `exp://<your-pc-ip>:8081/--/reset-password`)
+- `runko://reset-password` (the reset link opens the app)
+- `runko://auth` (the confirmation link opens the app)
 
-The web app's own redirect URL stays as it is. The app uses the implicit flow like the web app,
-so it reads the tokens from the link itself (`lib/auth-link.js`). Until the password is changed
-the recovery session cannot enter the app (same protection as the web).
+Both kinds of reset link work: tokens in the address, and `token_hash` (spent only on a tap). Until the password is changed
+the recovery session cannot enter the app (`lib/auth-link.js`, `lib/gate.js`).

@@ -204,3 +204,19 @@ This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
   tests/first-weeks.test.mjs now asks it of 4,500 runners, with rules written apart from the engine.
 - **The test run itself was broken since 2026-12-23:** journey.test.mjs ended the process with its own verdict, so failures before
   it did not count and ten suites after it did not run. Fixed; run.mjs now fails if any suite ends the run early.
+
+## P13. Phone app 1.0 (2026-12-25)
+- **One app, the web's rules.** mobile/ imports src/core and only draws. What is open is decided by one pure function (lib/gate.js).
+- **No purchases.** No price, package or hint in the app, whatever PAYMENTS_ENABLED says. Messages from the server lose their
+  payment sentences (lib/neutral.js). The terms section "Preizkus in plačila" is not shown in the app; the full terms are on the web.
+- **Open question before payments:** Apple 3.1.3(b) wants web subscriptions sold in the app too, and an account made in the app
+  would have no trial. Written in mobile/STORE_CHECKLIST.md.
+- **Permission before AI.** The phone asks before the first request to Groq (Apple 5.1.2(i)) and works without it. The answer is
+  kept in the auth user's metadata. src/core/ai.js asks `aiAllowed`; on the web it is always yes, as before.
+- **Reporting an answer:** reason and hiding inside the app, sending by a prefilled e-mail. No new server function.
+- **Reminders are local** and use the server's own rules file. Turning them on never touches web push.
+- **Offline is for reading.** Screens keep their last copy for 14 days; nothing is written offline and sent later.
+- **Nothing in phone backups:** Android backup is off, the session is in the secure store.
+- **/izbris-racuna** is a public web page, because Google asks for a way to delete an account without the app.
+- **Release check:** a store build stops while the support address or legal names are missing (mobile/scripts/check-release.mjs).
+- **LEGAL_VERSION not raised.** The privacy text gained a section about the phone app; what is collected did not change.

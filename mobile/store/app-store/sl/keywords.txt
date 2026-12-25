@@ -1,0 +1,1 @@
+tek,maraton,polmaraton,10 km,5 km,trening,intervali,tempo,priprava,tekač,kondicija,vadba,forma
