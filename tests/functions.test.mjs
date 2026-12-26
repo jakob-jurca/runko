@@ -2,7 +2,7 @@
 // installed; listed as SKIPPED otherwise, like rls-live. AUDIT P6.
 import { spawnSync } from 'node:child_process'
 
-const args = ['test', '--no-check', '--allow-env', '--allow-net', '--no-lock', '--import-map=tests/deno/import_map.json', 'tests/deno/']
+const args = ['test', '--no-check', '--node-modules-dir=none', '--allow-env', '--allow-net', '--no-lock', '--import-map=tests/deno/import_map.json', 'tests/deno/']
 const probe = spawnSync('deno', ['--version'], { encoding: 'utf8', shell: process.platform === 'win32' })
 let result
 if (probe.status !== 0) {

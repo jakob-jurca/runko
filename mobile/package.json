@@ -5,11 +5,13 @@
   "private": true,
   "scripts": {
     "start": "npm run gen:knowledge && expo start",
+    "go": "npm run gen:knowledge && expo start --go",
     "android": "npm run gen:knowledge && expo start --android",
     "ios": "npm run gen:knowledge && expo start --ios",
     "web": "npm run gen:knowledge && expo start --web",
     "gen:knowledge": "node scripts/gen-knowledge.mjs",
     "test": "node tests/run.mjs",
+    "store:text": "node scripts/store-text.mjs",
     "check:release": "node scripts/check-release.mjs",
     "eas-build-pre-install": "node scripts/check-release.mjs --eas",
     "eas-build-post-install": "npm run gen:knowledge"

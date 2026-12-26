@@ -4,6 +4,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { check, summary } from '../../tests/harness.mjs'
 import { mentionsPayment } from '../lib/neutral.js'
+import { fillStoreText } from '../scripts/store-text.mjs'
 import { releaseProblems } from '../scripts/check-release.mjs'
 
 const mobile = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -30,9 +31,15 @@ const types = pm.NSPrivacyCollectedDataTypes.map((d) => d.NSPrivacyCollectedData
 check('privacy manifest names what is collected', ['Name', 'EmailAddress', 'UserID', 'Health', 'Fitness', 'OtherUserContent', 'ProductInteraction'].every((x) => types.includes(x)) && types.length === 7)
 check('nothing is used for tracking', pm.NSPrivacyTracking === false && pm.NSPrivacyCollectedDataTypes.every((d) => !d.NSPrivacyCollectedDataTypeTracking))
 
-const good = { email: 'pomoc@example.com', legalText: 'Upravljavec je podjetje.', version: '1.0.0', env: { EXPO_PUBLIC_SUPABASE_URL: 'https://x.supabase.co', EXPO_PUBLIC_SUPABASE_ANON_KEY: 'k' } }
+const good = { operator: { supportEmail: 'pomoc@example.com', legalName: 'Tek', address: 'Ulica 1', registrationNumber: 'nima' }, legalText: 'Upravljavec je podjetje.', version: '1.0.0', env: { EXPO_PUBLIC_SUPABASE_URL: 'https://x.supabase.co', EXPO_PUBLIC_SUPABASE_ANON_KEY: 'k' } }
 check('a complete setup may be built', releaseProblems(good).length === 0)
-check('no support address: no store build', releaseProblems({ ...good, email: '' }).length === 1)
+check('no support address: no store build', releaseProblems({ ...good, operator: { ...good.operator, supportEmail: '' } }).length === 1)
+check('a support address that is no address: no store build', releaseProblems({ ...good, operator: { ...good.operator, supportEmail: 'pomoc' } }).length === 1)
+for (const [f, was] of [['app-store/review-notes.md', /Groq/], ['app-store/privacy-labels.md', /Groq/], ['google-play/data-safety.md', /Groq/], ['google-play/declarations.md', /missing\]/]]) {
+  const raw = readFileSync(path.join(mobile, 'store', f), 'utf8')
+  const done = fillStoreText(raw, { operator: good.operator, provider: 'anthropic' })
+  check(`${f}: details come from one place, the AI company from the server`, !was.test(raw) && !/\{\{|\[missing|Groq/.test(done))
+}
 check('unfinished legal texts: no store build', releaseProblems({ ...good, legalText: 'Upravljavec je [ime].' }).length === 1)
 check('legal texts marked as a draft: no store build', releaseProblems({ ...good, draft: true }).length === 1)
 check('a local backend: no store build', releaseProblems({ ...good, env: { ...good.env, EXPO_PUBLIC_SUPABASE_URL: 'http://localhost:54399' } }).length === 1)

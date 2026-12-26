@@ -7,9 +7,9 @@
 - Can users ask for some data to be deleted without deleting the account? **Yes**, same page
 - Independent security review: **No**. Families policy: does not apply.
 
-Nothing is **shared** in Google's sense. Supabase (database, sign-in) and Groq (coach answers) process data for us as service
-providers, and Groq only after the runner agrees on a separate screen. Before submitting, the owner must have the data
-processing terms of both in place; without them, mark the Groq rows as shared.
+Nothing is **shared** in Google's sense. Supabase (database, sign-in) and {{ai}} (coach answers) process data for us as service
+providers, and {{ai}} only after the runner agrees on a separate screen. Before submitting, the owner must have the data
+processing terms of both in place; without them, mark the {{ai}} rows as shared.
 
 | Data type | Collected | Ephemeral | Required or optional | Purpose |
 | --- | --- | --- | --- | --- |

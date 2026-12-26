@@ -1,6 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom'
 import { t } from '../core/strings'
 import { LEGAL_VERSION } from '../core/legal'
+import { useAiProvider } from '../web/useAiProvider'
 
 /**
  * /zasebnost and /pogoji — public, readable signed in or out. Both texts are
@@ -8,6 +9,7 @@ import { LEGAL_VERSION } from '../core/legal'
  */
 export default function Legal({ doc }) {
   const navigate = useNavigate()
+  useAiProvider()
   const sections = doc === 'privacy' ? t.legal.privacyDoc : t.legal.termsDoc
   const title = doc === 'privacy' ? t.legal.privacy : t.legal.terms
   return (

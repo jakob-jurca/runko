@@ -8,10 +8,10 @@
  * helpers below (askCoach, describePlanSkeleton, adaptWeeklyPlan,
  * coachReaction, motivationalMessage).
  *
- * SECURITY: the browser holds no AI credential. The Groq key is a Supabase
+ * SECURITY: the browser holds no AI credential. The provider's key is a Supabase
  * secret readable only by the Edge Function, which additionally requires a
- * valid auth JWT and rate-limits per user. Swapping models or providers
- * means touching this file and the function — nothing else.
+ * valid auth JWT and rate-limits per user. The server also chooses the
+ * provider (ai-provider.js); this file only follows.
  */
 import { IS_DEV, SUPABASE_URL, aiAllowed } from './env'
 import { supabase } from './supabase'
@@ -32,6 +32,7 @@ import {
   DATA_NOT_INSTRUCTIONS,
 } from './coach-prompt'
 import { runnerGender, neutralForms, showsGender, withoutEmoji } from './coach-words.js'
+import { aiProvider, setAiProvider, PROVIDERS, DEFAULT_PROVIDER } from './ai-provider.js'
 import { OUTPUT_TOKENS, fitMessagesToCap, inputCharCap } from './ai-limits'
 // The knowledge base (137 kB of Markdown, parsed on load) is fetched only
 // when a chat or plan prompt is built, not with the app (AUDIT P2).
@@ -51,7 +52,7 @@ const API_URL = `${SUPABASE_URL}/functions/v1/ai-proxy`
 // Groq models, tried in order — a 404 (retired slug) falls through to the next.
 // llama-3.3-70b-versatile is gone from Groq: trying it first cost every message a
 // failed call, which also counted towards the runner's hourly limit.
-const MODELS = ['openai/gpt-oss-120b', 'openai/gpt-oss-20b']
+const MODELS = PROVIDERS.groq.models
 // Every model has its own daily allowance (100 requests on the free tier). Notes
 // nobody reads as prose go to the small one first and leave the other to the chat.
 const MODELS_BY_KIND = { memory: [...MODELS].reverse() }
@@ -86,7 +87,7 @@ const FRIENDLY_GENERIC = t.errors.aiGeneric
 /** Proxy refusals no retry can change; their message is shown as-is. */
 const FINAL_CODES = new Set([
   'rate_limited', 'not_premium', 'chat_limit', 'daily_limit', 'plan_build_required', 'bad_kind',
-  'review_exists', 'review_locked',
+  'review_exists', 'review_locked', 'provider_refused',
 ])
 
 /** Human-readable message for any error thrown from this module. */
@@ -127,7 +128,7 @@ async function authToken() {
 }
 
 /**
- * Low-level Groq call.
+ * Low-level call to the proxy.
  *  - Tries each model in MODELS: 404 (retired slug) and 5xx skip to the next.
  *  - 429 waits for the provider's Retry-After (capped) and retries the same
  *    model once before moving on.
@@ -148,6 +149,8 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
     err.friendly = t.mobile.ai.off
     throw err
   }
+  const provider = aiProvider()
+  const groq = provider === DEFAULT_PROVIDER
   const token = await authToken()
   if (!token) {
     const err = new Error('No Supabase session — the AI proxy requires a signed-in user.')
@@ -163,11 +166,11 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
     ...fitted.map((m) => ({ role: m.role, content: m.content })),
   ]
 
-  // Trim the completion budget so prompt + output stays inside the per-request
+  // Groq only: trim the completion budget so prompt + output stays inside the per-request
   // ceiling. Without this the call is rejected outright rather than truncated.
   const promptTokens = apiMessages.reduce((n, m) => n + estimateTokens(m.content), 0)
   const headroom = TPM_LIMIT - promptTokens - TPM_SAFETY_MARGIN
-  if (headroom < maxTokens) {
+  if (groq && headroom < maxTokens) {
     if (DEBUG) {
       console.log(
         `[ai] prompt ~${promptTokens} tokens; trimming max_tokens ${maxTokens} → ` +
@@ -180,7 +183,7 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
   let lastErr = null
   let busy = false // some model is only out of this minute's allowance
 
-  for (const model of MODELS_BY_KIND[kind] ?? MODELS) {
+  for (const model of groq ? MODELS_BY_KIND[kind] ?? MODELS : PROVIDERS[provider].models) {
     let budget = maxTokens
     let retried429 = false
     let retriedJson = false
@@ -207,7 +210,7 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
             Authorization: `Bearer ${token}`,
             'Content-Type': 'application/json',
           },
-          body: JSON.stringify({ ...body, kind, ...(extra || {}) }),
+          body: JSON.stringify({ ...body, kind, provider, ...(extra || {}) }),
         })
         raw = await res.text()
       } catch (networkErr) {
@@ -232,13 +235,22 @@ async function callAi({ system, messages, json = false, maxTokens = OUTPUT_TOKEN
       if (status === 200) {
         const text = data?.choices?.[0]?.message?.content
         if (text) return text
-        lastErr = new Error(`Groq (${model}) returned an empty response.`)
+        lastErr = new Error(`AI (${model}) returned an empty response.`)
         lastErr.friendly = FRIENDLY_GENERIC
         break // next model
       }
 
       const detail = data?.error?.message || raw?.slice(0, 200) || ''
       const code = data?.error?.code
+
+      // Another company answers now: the screens ask the runner about it first.
+      if (code === 'provider_changed') {
+        setAiProvider(data.error.provider)
+        const stop = new Error('ai-proxy: the AI provider has changed')
+        stop.code = code
+        stop.friendly = detail || FRIENDLY_GENERIC
+        throw stop
+      }
 
       // A refusal aimed at the CALLER is final — another model or a smaller
       // budget cannot help.

@@ -5,9 +5,11 @@ import { supabase } from '../../src/core/supabase'
 import { getProfile, clearReadCache } from '../../src/core/db'
 import { isDeadSessionError, signOutHere } from '../../src/core/auth-flows'
 import { fetchAccess } from '../../src/core/subscription'
+import { loadAiProvider } from '../../src/core/ai-provider-live'
 import { parseAuthLink } from '../lib/auth-link'
 import { aiChoice, setAiAllowed } from '../lib/consent'
 import { gateFor } from '../lib/gate'
+import { useAiProvider } from '../lib/use-ai-provider'
 import { note, loadNotes, forgetNotes } from '../lib/notes'
 import { isOffline, recall, remember } from '../lib/offline'
 import { cancelReminders } from '../lib/notifications'
@@ -129,6 +131,7 @@ export function AuthProvider({ children }) {
         setSessionEnded(true)
       }
     }
+    loadAiProvider()
     boot().catch((err) => {
       console.error('[auth] start failed:', err?.message)
       if (alive) setBooting(false)
@@ -197,6 +200,7 @@ export function AuthProvider({ children }) {
   const known = userId !== null && loaded.userId === userId
   const profile = known ? loaded.profile : null
   const access = known ? loaded.access : null
+  const aiCompany = useAiProvider()
   const ai = aiChoice(session?.user)
   // Set during render, before any child can ask the coach something.
   setAiAllowed(ai === 'allowed')
@@ -226,7 +230,11 @@ export function AuthProvider({ children }) {
   // Back from the background: access may have changed. Quietly; the old value stays on screen.
   useEffect(() => {
     if (!userId) return
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && refreshAccess().catch(() => {}))
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') return
+      refreshAccess().catch(() => {})
+      loadAiProvider()
+    })
     return () => sub.remove()
   }, [userId, refreshAccess])
 
@@ -258,9 +266,9 @@ export function AuthProvider({ children }) {
   }, [])
 
   const value = useMemo(() => ({
-    session, profile, access, gate, recovery, link, emailConfirmed, sessionEnded, ai, stale: loaded.stale,
+    session, profile, access, gate, recovery, link, emailConfirmed, sessionEnded, ai, aiCompany, stale: loaded.stale,
     retry, refreshAccess, refreshProfile, clearRecovery, dropLink, failLink, signOut,
-  }), [session, profile, access, gate, recovery, link, emailConfirmed, sessionEnded, ai, loaded.stale,
+  }), [session, profile, access, gate, recovery, link, emailConfirmed, sessionEnded, ai, aiCompany, loaded.stale,
     retry, refreshAccess, refreshProfile, clearRecovery, dropLink, failLink, signOut])
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

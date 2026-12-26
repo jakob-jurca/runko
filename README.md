@@ -1,7 +1,7 @@
 # Runko 🏃🧡
 
 **Your AI running coach.** Dark, athletic, Nike-Run-Club-inspired MVP built with
-React + Tailwind, Supabase (auth + database) and Groq (Llama / GPT-OSS).
+React + Tailwind, Supabase (auth + database) and Groq as the AI coach (Claude Haiku is ready as a second provider: `supabase/functions/ai-proxy/README.md`).
 
 ## Features
 

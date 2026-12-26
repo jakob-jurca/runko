@@ -13,6 +13,8 @@
  * Adding a language later means a sibling file and a picker; nothing else in
  * the app hardcodes copy.
  */
+import { DEFAULT_PROVIDER, aiProvider, providerInfo } from './ai-provider.js'
+import { operatorLine, supportContact } from './operator.js'
 
 /** "5 tednov", "3 tedne", "2 tedna", "1 teden": the counted form after a verb taking the accusative. */
 const weeksSl = (n) =>
@@ -49,6 +51,9 @@ const timeSl = (min) => {
   return `${h ? `${h}:${two(Math.floor(total / 60) % 60)}` : Math.floor(total / 60)}:${two(total % 60)}`
 }
 const recordSl = (id) => ({ 5: '5 km', 10: '10 km', 21: 'Polmaraton', 42: 'Maraton' })[id]
+
+/** Who gets what the runner tells the coach. Texts that use it are getters: the server may change the provider. */
+const AI_COMPANY = () => `naš ponudnik umetne inteligence (${providerInfo().name})`
 
 export const t = {
   // -------------------------------------------------------------------------
@@ -772,11 +777,12 @@ export const t = {
 
     // Safety questions: only what the plan engine needs to keep you safe.
     safetyTitle: 'Nekaj vprašanj o zdravju',
-    safetyConsent:
-      'Ta vprašanja so o zdravju. Odgovore uporabimo za to, da je tvoj načrt varen; shranimo jih v tvojem računu in jih ne ' +
-      'pošiljamo ponudniku umetne inteligence. Kar trener potrebuje za svetovanje (starost, poročane poškodbe ali bolezni, ' +
-      'tvoja sporočila), obdela naš ponudnik umetne inteligence, da sestavi odgovor. Podatkov ne prodajamo in jih ne ' +
-      'uporabljamo za oglaševanje. Spremeniš jih ob novem načrtu, izbrišeš pa kadar koli v Nastavitvah › Zdravstveni profil.',
+    get safetyConsent() {
+      return 'Ta vprašanja so o zdravju. Odgovore uporabimo za to, da je tvoj načrt varen; shranimo jih v tvojem računu in jih ne ' +
+        'pošiljamo ponudniku umetne inteligence. Kar trener potrebuje za svetovanje (starost, poročane poškodbe ali bolezni, ' +
+        `tvoja sporočila), obdela ${AI_COMPANY()}, da sestavi odgovor. Podatkov ne prodajamo in jih ne ` +
+        'uporabljamo za oglaševanje. Spremeniš jih ob novem načrtu, izbrišeš pa kadar koli v Nastavitvah › Zdravstveni profil.'
+    },
     pregnancyQuestion: 'Si noseča ali si v zadnjem letu rodila?',
     pregnancyOptions: [
       { value: 'none', label: 'Ne' },
@@ -1326,12 +1332,13 @@ approach: {
     health: {
       title: 'Zdravstveni profil',
       body: 'Neobvezno. Pomaga, da je načrt varen in prilagojen tebi, npr. srčni utrip za ženske, previdnejši začetek ali vrnitev po porodu.',
-      consent:
-        'Podatki o zdravju so posebna vrsta osebnih podatkov. Če nadaljuješ, se strinjaš, da jih Runko shrani in uporabi ' +
+      get consent() {
+        return 'Podatki o zdravju so posebna vrsta osebnih podatkov. Če nadaljuješ, se strinjaš, da jih Runko shrani in uporabi ' +
         'za sestavo tvojega načrta. Teh odgovorov ne pošiljamo ponudniku umetne inteligence. Kar trener potrebuje za ' +
-        'svetovanje (starost, poročane poškodbe ali bolezni, tvoja sporočila), obdela naš ponudnik umetne inteligence, da ' +
+        `svetovanje (starost, poročane poškodbe ali bolezni, tvoja sporočila), obdela ${AI_COMPANY()}, da ` +
         'sestavi odgovor. Podatkov ne prodajamo in jih ne uporabljamo za oglaševanje. Vsako vprašanje je neobvezno, ' +
-        'privolitev pa lahko kadar koli prekličeš z izbrisom podatkov spodaj.',
+        'privolitev pa lahko kadar koli prekličeš z izbrisom podatkov spodaj.'
+      },
       // Shown instead of the form when the stored consent predates this text.
       consentUpdated: 'Besedilo privolitve smo posodobili. Preberi ga in ga potrdi, da lahko urejaš zdravstveni profil.',
       accept: 'Strinjam se, izpolni profil',
@@ -1541,11 +1548,15 @@ approach: {
     back: 'Nazaj',
     // Shown to a signed-in runner whose accepted version is not the current one.
     gateTitle: 'Posodobili smo pogoje',
-    gateBody:
-      'Preden nadaljuješ, preberi posodobljene pogoje uporabe in politiko zasebnosti. Novo so opomniki, ki jih vklopiš po želji, in štetje uporabe, ki ga lahko izklopiš v Nastavitvah. Na kratko: odgovore, ki jih trener ' +
-      'potrebuje za svetovanje (starost, poročane poškodbe ali bolezni, tvoji teki in sporočila), obdela naš ponudnik ' +
-      'umetne inteligence, da sestavi odgovor. Tvojih podatkov ne prodajamo in jih ne uporabljamo za oglaševanje. Telesne ' +
-      'teže AI ne prejme.',
+    get gateBody() {
+      return 'Preden nadaljuješ, preberi posodobljene pogoje uporabe in politiko zasebnosti. ' +
+        (aiProvider() === DEFAULT_PROVIDER
+          ? 'Novo so opomniki, ki jih vklopiš po želji, in štetje uporabe, ki ga lahko izklopiš v Nastavitvah. '
+          : 'Novo je, kdo sestavlja odgovore trenerja. ') +
+        'Na kratko: kar trener potrebuje za svetovanje (starost, poročane poškodbe ali bolezni, tvoji teki in sporočila), ' +
+        `obdela ${AI_COMPANY()}, da sestavi odgovor. Tvojih podatkov ne prodajamo in jih ne uporabljamo za oglaševanje. Telesne ` +
+        'teže AI ne prejme.'
+    },
     gateAccept: 'Sprejmem',
     gateFailed: 'Shranjevanje ni uspelo. Preveri povezavo in poskusi znova.',
     // Under 15: nothing is saved. The account (e-mail only) can be deleted here.
@@ -1557,23 +1568,23 @@ approach: {
     underAgeSignOut: 'Odjava',
     underAgeError: 'Runko je za tekače od 15. leta naprej. Podatkov nismo shranili.',
     // One line under the chat and in the injury dialog (S3).
-    aiNotice: 'Sporočila obdela naš ponudnik umetne inteligence, da sestavi odgovor. Ne prodajamo jih in ne uporabljamo za oglase.',
-    injuryNotice: 'Trener bo pri odgovorih upošteval to poročilo, zato ga obdela naš ponudnik umetne inteligence. Ne prodajamo ga in ne uporabljamo za oglase.',
+    get aiNotice() { return `Sporočila obdela ${providerInfo().name}, naš ponudnik umetne inteligence. Ne prodajamo jih in ne uporabljamo za oglase.` },
+    get injuryNotice() { return `Trener bo pri odgovorih upošteval to poročilo, zato ga obdela ${providerInfo().name}, naš ponudnik umetne inteligence. Ne prodajamo ga in ne uporabljamo za oglase.` },
     // Draft documents: [heading, paragraph, paragraph…] per section.
-    privacyDoc: [
-      ['Kdo smo', 'Upravljavec osebnih podatkov je [ime in naslov upravljavca, matična številka, dopolni pred objavo]. Za vprašanja o zasebnosti nam piši na [kontaktni e-naslov].'],
+    get privacyDoc() { return [
+      ['Kdo smo', `Upravljavec osebnih podatkov je ${operatorLine()}. Za vprašanja o zasebnosti nam piši na ${supportContact()}.`],
       ['Katere podatke zbiramo', 'E-naslov in geslo (geslo hrani Supabase v zgoščeni obliki). Podatke iz uvoda: ime, starost, neobvezno telesna teža, cilj, izkušnje, dneve za trening in zapiske za trenerja. Varnostne odgovore (nosečnost ali porod, bolečina v mirovanju, poškodba v zadnjem letu, premor). Neobvezni zdravstveni profil. Vpisane teke, načrt treningov, pogovor s trenerjem in dejstva, ki si jih trener zapomni. Poročila o poškodbi, bolezni ali drugem premoru. Pri vprašanju »Kako so danes noge?« odgovora ne shranimo v bazo, ostane v tvojem brskalniku; shranimo le, da je bil dan potrjen ali da je bil namesto treninga počitek. Če vklopiš opomnike: izbrano uro, vrste opomnikov, časovni pas, zadnji dan uporabe in naslov, na katerega brskalnik sprejema obvestila. Štetje uporabe: na kateri dan je bila aplikacija odprta in kateri njeni deli so bili uporabljeni, brez vsebine, naprave in podatkov o zdravju. Tehnične zapise o uporabi AI (čas in vrsta klica) za omejitve porabe. Če v aplikaciji za telefon prijaviš odgovor trenerja: ta odgovor, kje je bil prikazan, razlog, tvoj neobvezni opis in čas prijave.'],
       ['Zakaj in na kateri podlagi', 'Za izvajanje storitve, ki si jo naročil (sestava načrta, trener, beleženje tekov): pogodba. Podatke o zdravju obdelujemo samo na podlagi tvoje izrecne privolitve, ki jo lahko kadar koli prekličeš z izbrisom podatkov v Nastavitvah. Opomnike pošiljamo na podlagi tvoje privolitve, ki jo prekličeš z izklopom. Zapise o porabi AI hranimo zaradi zakonitega interesa (preprečevanje zlorab), štetje uporabe pa zaradi zakonitega interesa (izboljšanje aplikacije). Prijave odgovorov trenerja pregledamo zaradi zakonitega interesa (varnost in kakovost odgovorov). Če je v prijavljenem odgovoru ali opisu podatek o zdravju, ga obdelamo na podlagi privolitve, ki jo daš s pošiljanjem prijave. Štetju lahko ugovarjaš z enim klikom v Nastavitvah, s čimer izbrišemo tudi dosedanje zapise.'],
-      ['Umetna inteligenca', 'Odgovore trenerja in besedilo načrta sestavi jezikovni model ponudnika Groq, Inc. (ZDA). Pri pogovoru mu pošljemo, kar trener potrebuje za odgovor: ime, starost, cilj, načrt, zadnje teke, sporočila, dejstva, ki si jih trener zapomni (tudi poročane poškodbe) in morebitno poročilo o poškodbi ali bolezni. Telesne teže, varnostnih odgovorov in zdravstvenega profila mu ne pošiljamo. Pri sestavi načrta mu ne pošiljamo podatkov o zdravju. Podatkov ne prodajamo in jih ne uporabljamo za oglaševanje.'],
-      ['Obdelovalci', 'Supabase (gostovanje baze in prijava, EU), Vercel (gostovanje spletne aplikacije), Groq (jezikovni model, ZDA, na podlagi standardnih pogodbenih klavzul). Ko bodo vklopljena plačila: Stripe (plačila). Ko bo vklopljeno pošiljanje e-pošte: Resend (sistemska sporočila). Če vklopiš opomnike, jih dostavi storitev tvojega brskalnika (Google, Apple, Mozilla ali Microsoft); vsebina je šifrirana in je ta storitev ne more prebrati.'],
+      ['Umetna inteligenca', `Odgovore trenerja in besedilo načrta sestavi jezikovni model ponudnika ${providerInfo().by}. Pri pogovoru mu pošljemo, kar trener potrebuje za odgovor: ime, starost, cilj, načrt, zadnje teke, sporočila, dejstva, ki si jih trener zapomni (tudi poročane poškodbe) in morebitno poročilo o poškodbi ali bolezni. Telesne teže, varnostnih odgovorov in zdravstvenega profila mu ne pošiljamo. Pri sestavi načrta mu ne pošiljamo podatkov o zdravju. Podatkov ne prodajamo in jih ne uporabljamo za oglaševanje.`],
+      ['Obdelovalci', `Supabase (gostovanje baze in prijava, EU), Vercel (gostovanje spletne aplikacije), ${providerInfo().processor}. Ko bodo vklopljena plačila: Stripe (plačila). Ko bo vklopljeno pošiljanje e-pošte: Resend (sistemska sporočila). Če vklopiš opomnike, jih dostavi storitev tvojega brskalnika (Google, Apple, Mozilla ali Microsoft); vsebina je šifrirana in je ta storitev ne more prebrati.`],
       ['Koliko časa hranimo', 'Dokler imaš račun. Ko račun izbrišeš, takoj izbrišemo račun in vse podatke, povezane z njim. Zapise o porabi AI hranimo največ 90 dni, štetje uporabe in prijave odgovorov trenerja največ 13 mesecev.'],
       ['Tvoje pravice', 'Pravica do dostopa in prenosljivosti (Nastavitve › Izvozi podatke), popravka, izbrisa (Nastavitve › Izbriši račun), omejitve obdelave, ugovora in preklica privolitve. Pritožbo lahko vložiš pri Informacijskem pooblaščencu RS (www.ip-rs.si).'],
       ['Mladoletni', 'Runko je namenjen osebam, starim 15 let ali več. Za mlajše ne shranimo nobenih podatkov.'],
       ['Aplikacija za telefon', 'V aplikaciji za iPhone in Android veljajo ista pravila. Opomniki nastanejo na telefonu in jih ne pošilja naš strežnik. Na telefonu hranimo prijavo, osnutek uvoda, zadnji naloženi načrt in teke za ogled brez povezave ter drobne zapiske za prikaz. Ob odjavi jih izbrišemo. Podatke ponudniku umetne inteligence pošljemo šele, ko to v aplikaciji dovoliš, dovoljenje pa lahko prekličeš v Nastavitvah. Prijava odgovora trenerja gre v našo bazo, ne ponudniku umetne inteligence. Aplikacija ne uporablja lokacije, stikov, kamere ali oglasnega identifikatorja.'],
       ['Piškotki', 'Ne uporabljamo piškotkov za analitiko ali oglaševanje. V brskalniku hranimo le prijavo, osnutek uvoda in drobne zapiske za prikaz (na primer današnji odgovor o nogah).'],
-    ],
+    ] },
     termsDoc: [
-      ['O storitvi', 'Runko je spletna aplikacija, ki sestavi tekaški načrt in ponuja AI trenerja za pogovor o teku. Upravljavec je [ime in naslov upravljavca, dopolni pred objavo].'],
+      ['O storitvi', `Runko je spletna aplikacija, ki sestavi tekaški načrt in ponuja AI trenerja za pogovor o teku. Upravljavec je ${operatorLine()}.`],
       ['Pogoji za uporabo', 'Uporabljaš jo lahko, če si star 15 let ali več. Za varnost svojega gesla skrbiš sam.'],
       ['Ni zdravniški nasvet', 'Runko ne nadomešča zdravnika ali fizioterapevta. Ob bolečini, poškodbi, bolezni, nosečnosti ali kronični bolezni se posvetuj z zdravnikom. Če kljub opozorilu izbereš cilj, ki ga Runko ne šteje za varnega v razpoložljivem času, to storiš na lastno odgovornost; načrt kljub temu ohrani vse varnostne omejitve.'],
       ['AI trener', 'Odgovore sestavi umetna inteligenca in so lahko napačni ali nepopolni. Preveri jih s svojo presojo.'],
@@ -1702,7 +1713,7 @@ approach: {
     notAvailable: 'To trenutno ni na voljo.',
     ai: {
       title: 'Trener uporablja umetno inteligenco',
-      intro: 'Odgovore trenerja in opise treningov sestavi jezikovni model podjetja Groq, Inc. iz ZDA. Podatke mu pošljemo samo, če to dovoliš.',
+      get intro() { return `Odgovore trenerja in opise treningov sestavi jezikovni model podjetja ${providerInfo().by}. Podatke mu pošljemo samo, če to dovoliš.` },
       sentTitle: 'Kar mu pošljemo',
       sent: [
         'Ime, starost, cilj, izkušnje in načrt.',
@@ -1722,7 +1733,7 @@ approach: {
       offBody: 'Za pogovor s trenerjem moramo nekaj podatkov poslati ponudniku umetne inteligence. Najprej preberi, katerih.',
       read: 'Preberi in izberi',
       settingsTitle: 'AI trener',
-      settingsOn: 'Trener sme uporabiti tvoje podatke za odgovore. Obdela jih Groq, Inc. iz ZDA.',
+      get settingsOn() { return `Trener sme uporabiti tvoje podatke za odgovore. Obdela jih ${providerInfo().by}.` },
       settingsOff: 'Tvojih podatkov ne pošiljamo ponudniku umetne inteligence.',
       turnOff: 'Prekliči dovoljenje',
     },

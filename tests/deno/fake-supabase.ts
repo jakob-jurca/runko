@@ -93,8 +93,25 @@ class Query {
   }
 }
 
+/** Database functions, as migration_v15.sql defines them. */
+const RPC: Record<string, (a: any) => any> = {
+  reserve_ai_spend: ({ p_day, p_micros, p_cap }) => {
+    const rows = (state.tables.ai_spend ??= [])
+    const row = rows.find((r) => r.day === p_day)
+    if ((row?.micros ?? 0) + p_micros > p_cap) return false
+    if (row) row.micros += p_micros
+    else rows.push({ day: p_day, micros: p_micros })
+    return true
+  },
+  settle_ai_spend: ({ p_day, p_reserved, p_actual }) => {
+    const row = state.tables.ai_spend.find((r) => r.day === p_day)!
+    row.micros = Math.max(0, row.micros - p_reserved + p_actual)
+  },
+}
+
 export function createClient(_url: string, _key: string, _opts?: any) {
   return {
+    rpc: (name: string, args: any) => Promise.resolve({ data: RPC[name](args), error: null }),
     from: (table: string) => new Query(table),
     auth: {
       getUser: (token: string) =>

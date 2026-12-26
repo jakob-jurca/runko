@@ -7,6 +7,7 @@ import { formatDuration } from '../core/periodization'
 import { maxHeartRate } from '../core/heart-rate'
 import { X } from '@phosphor-icons/react'
 import { t } from '../core/strings'
+import { OPERATOR } from '../core/operator'
 import { friendlyError } from '../core/errors'
 import HealthProfile from '../components/HealthProfile'
 import { updateProfile } from '../core/db'
@@ -17,9 +18,8 @@ import { setUsageOff, usageOff } from '../web/track'
 import { supabase } from '../core/supabase'
 import { changePassword, signOutEverywhere, MIN_PASSWORD_LENGTH } from '../core/auth-flows'
 
-// Support contact (web build setting, hidden while empty). Not in core/env.js:
-// the mobile app has its own config.
-const SUPPORT_EMAIL = String(import.meta.env.VITE_SUPPORT_EMAIL || '').trim()
+// Hidden while empty.
+const SUPPORT_EMAIL = OPERATOR.supportEmail
 
 export default function Settings() {
   const { session, profile, access, signOut, refreshProfile } = useAuth()

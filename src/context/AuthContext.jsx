@@ -4,7 +4,9 @@ import { getProfile, clearReadCache } from '../core/db'
 import { parseAuthUrl, failedLinkTarget, recoveryClaimHolds } from '../core/auth-url'
 import { isDeadSessionError, signOutHere } from '../core/auth-flows'
 import { fetchAccess, finishCheckout } from '../core/subscription'
+import { loadAiProvider } from '../core/ai-provider-live'
 import { forgetDevice } from '../web/push'
+import { useAiProvider } from '../web/useAiProvider'
 
 /**
  * AuthContext — holds the Supabase session, the Runko profile row and the
@@ -202,6 +204,10 @@ export function AuthProvider({ children }) {
   // The session ended without the runner asking: expired, revoked, or signed
   // out in another tab. The login screen says so instead of just appearing.
   const [sessionEnded, setSessionEnded] = useState(false)
+
+  // The texts and the legal gate name the AI company, so a change draws the app again.
+  const aiCompany = useAiProvider()
+  useEffect(() => { loadAiProvider() }, [])
 
   const askedToSignOut = useRef(false)
   // Read by signOut, which must not change with every session refresh.
@@ -416,6 +422,7 @@ export function AuthProvider({ children }) {
         access,
         accessError,
         sessionEnded,
+        aiCompany,
         retryProfile,
         refreshAccess,
         clearRecovery,

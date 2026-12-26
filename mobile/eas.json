@@ -22,6 +22,13 @@
       },
       "environment": "preview"
     },
+    "simulator": {
+      "distribution": "internal",
+      "ios": {
+        "simulator": true
+      },
+      "environment": "preview"
+    },
     "production": {
       "environment": "production",
       "distribution": "store",

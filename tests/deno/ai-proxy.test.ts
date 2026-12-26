@@ -21,10 +21,17 @@ let handler: (req: Request) => Promise<Response> = () => Promise.reject(new Erro
 await import('../../supabase/functions/ai-proxy/index.ts')
 
 let upstreamCalls = 0
+const claudeCalls: any[] = []
+let claude: { status: number; body: any } = { status: 200, body: null }
 let upstreamLimit = '' // Groq's text for a 429, when the test wants one
 const realFetch = globalThis.fetch
 globalThis.fetch = ((url: string | URL | Request, init?: RequestInit) => {
-  if (String(url).includes('api.groq.com')) {
+  const to = String(url instanceof Request ? url.url : url)
+  if (to.includes('api.anthropic.com')) {
+    claudeCalls.push(JSON.parse(String(init!.body)))
+    return Promise.resolve(new Response(JSON.stringify(claude.body), { status: claude.status, headers: { 'content-type': 'application/json' } }))
+  }
+  if (to.includes('api.groq.com')) {
     upstreamCalls++
     if (upstreamLimit) {
       return Promise.resolve(new Response(JSON.stringify({ error: { message: upstreamLimit } }), { status: 429, headers: { 'retry-after': '864' } }))
@@ -154,4 +161,100 @@ Deno.test("Groq's daily limit: a Slovenian 429 without the organisation, and not
   } finally {
     upstreamLimit = ''
   }
+})
+
+// --- Claude as the provider (AI_PROVIDER=anthropic) --------------------------
+
+const reply = (text: string, over: Record<string, unknown> = {}) => ({
+  status: 200,
+  body: { id: 'm', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', content: [{ type: 'text', text }], usage: { input_tokens: 1000, output_tokens: 200 }, ...over },
+})
+const claudeChat = () => ({ ...chat(), model: 'claude-haiku-5-5', provider: 'anthropic' })
+
+/** Runs with Claude chosen, and puts Groq back afterwards. */
+const withClaude = (name: string, run: () => Promise<void>) =>
+  Deno.test(`claude: ${name}`, async () => {
+    Deno.env.set('AI_PROVIDER', 'anthropic')
+    Deno.env.set('ANTHROPIC_API_KEY', 'test-key')
+    claudeCalls.length = 0
+    claude = reply('Danes teci počasi.')
+    seed()
+    try {
+      await run()
+    } finally {
+      for (const k of ['AI_PROVIDER', 'ANTHROPIC_API_KEY', 'AI_DAILY_BUDGET_USD']) Deno.env.delete(k)
+    }
+  })
+
+const ask = () => handler(new Request('https://x/functions/v1/ai-proxy', { headers: { Origin: 'https://runko-omega.vercel.app' } }))
+
+Deno.test('GET names Groq unless the secret says otherwise', async () => {
+  assert((await (await ask()).json()).provider === 'groq', 'not groq')
+})
+
+Deno.test('a request naming another provider is refused before anything is counted', async () => {
+  seed()
+  const res = await call({ ...chat(), provider: 'anthropic' })
+  const body = await res.json()
+  assert(res.status === 409 && body.error.code === 'provider_changed' && body.error.provider === 'groq', JSON.stringify(body))
+  assert(upstreamCalls === 0 && state.tables.ai_usage.length === 0, 'something was spent')
+})
+
+withClaude('answers in the same format, and the day is charged what it cost', async () => {
+  assert((await (await ask()).json()).provider === 'anthropic', 'GET')
+  const res = await call(claudeChat())
+  const body = await res.json()
+  assert(res.status === 200 && body.choices[0].message.content === 'Danes teci počasi.', JSON.stringify(body))
+  const sent = claudeCalls[0]
+  assert(sent.model === 'claude-haiku-5-5' && sent.thinking.type === 'disabled' && !('temperature' in sent), JSON.stringify(sent))
+  assert(sent.system === 'You are Runko.' && sent.messages.length === 1, 'system text not separated')
+  assert(upstreamCalls === 0, 'Groq was called')
+  assert(state.tables.ai_spend[0].micros === 200, `spent ${state.tables.ai_spend[0].micros}`)
+})
+
+withClaude('an app that was told about Groq gets nothing', async () => {
+  const res = await call(chat())
+  assert(res.status === 409, `status ${res.status}`)
+  assert(claudeCalls.length === 0 && upstreamCalls === 0, 'a provider was called')
+})
+
+withClaude('the daily cap stops the call before it is made', async () => {
+  Deno.env.set('AI_DAILY_BUDGET_USD', '0.0001')
+  const res = await call(claudeChat())
+  assert(res.status === 429 && (await res.json()).error.code === 'provider_daily', `status ${res.status}`)
+  assert(claudeCalls.length === 0, 'Claude was called')
+})
+
+withClaude('the runner limits stay the same', async () => {
+  seed({ usage: recent('chat', 30) })
+  assert((await call(claudeChat())).status === 429, 'hourly limit')
+  assert(claudeCalls.length === 0, 'Claude was called')
+})
+
+withClaude('a refusal by the API costs nothing and shows nothing of the account', async () => {
+  claude = { status: 429, body: { type: 'error', error: { type: 'rate_limit_error', message: 'organization org-123 has exceeded' } } }
+  const res = await call(claudeChat())
+  const text = await res.text()
+  assert(res.status === 429 && /provider_busy/.test(text) && !/org-123/.test(text), text)
+  assert(state.tables.ai_spend[0].micros === 0 && state.tables.ai_usage[0].billable === false, 'charged')
+})
+
+withClaude('its own monthly limit reads as a used-up day', async () => {
+  claude = { status: 400, body: { type: 'error', error: { type: 'invalid_request_error', message: 'You have reached your specified API usage limits.' } } }
+  const res = await call(claudeChat())
+  assert(res.status === 429 && (await res.json()).error.code === 'provider_daily', `status ${res.status}`)
+})
+
+withClaude('no key: refused, never Groq instead', async () => {
+  Deno.env.delete('ANTHROPIC_API_KEY')
+  assert((await call(claudeChat())).status === 500, 'status')
+  assert(upstreamCalls === 0, 'Groq was called')
+})
+
+Deno.test('an unknown provider name stops the coach', async () => {
+  Deno.env.set('AI_PROVIDER', 'openai')
+  seed()
+  const res = await call(chat())
+  Deno.env.delete('AI_PROVIDER')
+  assert(res.status === 500 && upstreamCalls === 0, `status ${res.status}`)
 })

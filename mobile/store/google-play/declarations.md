@@ -24,4 +24,4 @@ add words and sends it to our own database; the answer is then hidden. Reports a
 "Pregled prijav"). Topics are limited to running, and warning signs lead to advice to seek medical help.
 
 ## Store settings
-Category: Health & Fitness. Contact e-mail: [missing]. Countries: Slovenia first.
+Category: Health & Fitness. Contact e-mail: {{supportEmail}}. Developer: {{legalName}}, {{address}}, registration number {{registrationNumber}}. Countries: Slovenia first.

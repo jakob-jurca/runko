@@ -7,7 +7,9 @@
  * current one sees the texts again and accepts them (App.jsx LegalGate).
  */
 
-/** Bump when the terms, the privacy policy or the AI-processing notice change. */
+import { agreedVersion, versionFor } from './ai-provider.js'
+
+/** Bump when the terms, the privacy policy or the AI-processing notice change. The provider adds itself (ai-provider.js). */
 export const LEGAL_VERSION = '2026-12-25'
 
 /**
@@ -33,13 +35,13 @@ export function isUnderAge(age) {
 
 /** The metadata stored with the auth user when the texts are accepted. */
 export function legalAcceptance(now = new Date()) {
-  return { legal_version: LEGAL_VERSION, legal_accepted_at: now.toISOString(), age_15_plus: true }
+  return { legal_version: versionFor(LEGAL_VERSION), legal_accepted_at: now.toISOString(), age_15_plus: true }
 }
 
-/** Has this auth user accepted the CURRENT texts? */
+/** Has this auth user accepted the CURRENT texts, with the AI provider in use? */
 export function hasAcceptedLegal(user) {
   const meta = user?.user_metadata || {}
-  return meta.legal_version === LEGAL_VERSION && meta.age_15_plus === true
+  return agreedVersion(meta.legal_version, LEGAL_VERSION) && meta.age_15_plus === true
 }
 
 /**

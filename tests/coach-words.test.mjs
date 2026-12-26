@@ -55,7 +55,7 @@ check('the day is told from the minute', day.code === 'provider_daily' && minute
 check('Slovenian, without the organisation', [day, minute].every((x) => /^Trener /.test(x.message) && !/org_|limit/i.test(x.message)))
 check('the app says the same', t.errors.aiUsedUp === day.message && t.errors.aiQuota === minute.message)
 const proxy = fs.readFileSync('supabase/functions/ai-proxy/index.ts', 'utf8')
-check('the proxy answers a 429 with it, after giving the message back', /await notBillable\(\)[\s\S]*upstream\.status === 429[\s\S]*json\(\{ error: \{ message, code, retry_after \} \}, 429\)/.test(proxy))
+check('the proxy answers a 429 with it, after giving the message back', /answer\.status !== 200[\s\S]*await notBillable\(\)/.test(proxy) && /upstream\.status === 429\) return asAnswer\(\{ status: 429, body: \{ error: providerLimit\(/.test(proxy))
 
 const ai = fs.readFileSync('src/core/ai.js', 'utf8')
 check('chat and plan texts stop at the limit instead of using the small model', /NO_SMALL_MODEL_AT_LIMIT = new Set\(\['chat', 'plan'/.test(ai) && (ai.match(/NO_SMALL_MODEL_AT_LIMIT\.has\(kind\)\) throw lastErr/g) || []).length === 2)

@@ -30,7 +30,7 @@ export function createBackend(dir = null) {
   const reset = () => {
     for (const k of Object.keys(db)) delete db[k]
     scene = {
-      tier: 'pro', paymentsEnabled: true, planBuild: { allowed: true, reason: null, nextAt: null }, chatLimit: 50, chatUsed: 0,
+      provider: 'groq', tier: 'pro', paymentsEnabled: true, planBuild: { allowed: true, reason: null, nextAt: null }, chatLimit: 50, chatUsed: 0,
       offline: false, slow: 0, failTables: [], functionFail: null, deleteBlocked: false, words: 'Dober začetek tedna. Današnji tek naj ostane lahkoten, da bo sobota boljša.',
     }
     user = {
@@ -172,6 +172,7 @@ export function createBackend(dir = null) {
       return send(200, { deleted: true })
     }
     if (p === '/functions/v1/ai-proxy') {
+      if (req.method === 'GET') return send(200, { provider: scene.provider })
       if (scene.functionFail) return fail(scene.functionFail.status, scene.functionFail.code, scene.functionFail.message)
       if (body.kind === 'chat') scene.chatUsed++
       scene.lastAi = body

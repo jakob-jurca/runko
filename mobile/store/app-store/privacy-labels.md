@@ -25,6 +25,6 @@ The same list is in the app's privacy manifest (`app.json`, `ios.privacyManifest
 
 ## Third-party AI (guideline 5.1.2(i))
 
-Coach messages go through our server to Groq, Inc. (USA). Before the first request a full screen names Groq, lists what
+Coach messages go through our server to {{aiCompany}}. Before the first request a full screen names the company, lists what
 is sent and what is not, and asks for permission. Declining keeps the plan, logging and reminders. The permission can be
 withdrawn in Settings. The answer is stored with the account.

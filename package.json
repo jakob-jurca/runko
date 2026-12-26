@@ -10,7 +10,7 @@
     "test": "node tests/run.mjs",
     "verify:bundle": "node scripts/verify-bundle.mjs",
     "audit:rls": "node tests/rls-live.test.mjs",
-    "test:functions": "deno test --no-check --allow-env --allow-net --no-lock --import-map=tests/deno/import_map.json tests/deno/",
+    "test:functions": "deno test --no-check --node-modules-dir=none --allow-env --allow-net --no-lock --import-map=tests/deno/import_map.json tests/deno/",
     "lint": "eslint src tests scripts"
   },
   "dependencies": {

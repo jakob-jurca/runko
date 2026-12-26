@@ -1,7 +1,8 @@
 # Store material
 
 Listing texts are Slovenian, one field per file (`npm test` checks the stores' length limits).
-Form answers and review notes are English.
+Form answers and review notes are English. `{{details}}` come from `src/core/operator.js` and from the AI company in use:
+`npm run store:text` writes filled-in copies to `store-ready/` (not committed). Paste from there.
 
 `screenshots-draft/` holds pictures made in a DESKTOP BROWSER with an invented runner
 (`node scripts/store-shots.mjs <web export>`). They show what to photograph. Do not upload them:
@@ -15,9 +16,8 @@ take the final ones on a phone or simulator.
 
 ## Missing, only the owner can supply these
 
-1. Legal name and address of the data controller (and registration number if there is one)
-2. Support e-mail address
-3. Lawyer's review of the privacy policy and terms (both are still marked as drafts)
-4. Copyright holder's name (App Store Connect), developer name (Play Console), and the EU trader details (address, phone, e-mail) if you are a trader
-5. Contact person, phone and e-mail for App Review
-6. A demo account for the reviewers
+1. The four details in `src/core/operator.js`: legal name, address, registration number, support e-mail
+2. Lawyer's review of the privacy policy and terms (both are still marked as drafts)
+3. Copyright holder's name (App Store Connect), developer name (Play Console), and the EU trader details (address, phone, e-mail) if you are a trader
+4. Contact phone for App Review
+5. A demo account for the reviewers

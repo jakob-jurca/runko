@@ -1,6 +1,7 @@
 node_modules/
 .expo/
 dist/
+store-ready/
 platform/knowledge-files.js
 .env
 .env.*

@@ -45,7 +45,7 @@ this folder.
 | `db.js` | Every table read and write. Pages never query Supabase directly. |
 | `auth-flows.js`, `auth-url.js` | Every account flow (sign up, log in, reset and change password, sign out) as functions of a Supabase client, returning Slovenian messages; and the emailed-link parsing. No import of the real client, so tested under Node against a fake (`tests/auth.test.mjs`). |
 | `errors.js` | Any thrown error → one Slovenian sentence for the screen (never Supabase's English). |
-| `ai.js` | Every call to the AI provider (Groq), and the prompt builders around them. |
+| `ai.js` | Every call to the AI provider (through ai-proxy), and the prompt builders around them. |
 | `ai-limits.js` | Reply-length budget per kind of AI call; the ai-proxy enforces its own ceilings (`supabase/functions/ai-proxy/limits.js`). |
 | `coach-prompt.js` | Coach Runko's system prompt (including what the coach talks about at all), the off-topic classifier, and the full-context builder. |
 | `memory.js` | Durable facts the coach remembers about a runner. |
@@ -68,7 +68,7 @@ rewrites **these two and nothing else**:
    names (`IS_DEV`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`). There is deliberately
    no AI key among them: the client holds no AI credential on any platform, and
    a port must not add one. `ai.js` calls the `ai-proxy` Edge Function, which is
-   the only thing that sees the Groq key.
+   the only thing that sees the provider key.
 
 2. **`knowledge.js`** — uses `import.meta.glob('../../knowledge/*.md', { query: '?raw' })`
    to bundle the knowledge base at build time. Metro has no `import.meta.glob`;

@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom'
 import { t } from '../core/strings'
+import { OPERATOR } from '../core/operator'
 import { useAuth } from '../context/AuthContext'
 
-const SUPPORT_EMAIL = String(import.meta.env.VITE_SUPPORT_EMAIL || '').trim()
+const SUPPORT_EMAIL = OPERATOR.supportEmail
 
 /**
  * /izbris-racuna: how to delete an account without the phone app. Public:

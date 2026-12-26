@@ -1,5 +1,5 @@
 /**
- * ai-proxy — the only thing that ever sees the Groq API key.
+ * ai-proxy — the only thing that ever sees an AI provider's API key.
  *
  * The key used to live in VITE_GROQ_API_KEY, which Vite inlines into the
  * browser bundle: anyone who opened devtools could read it and spend against
@@ -16,7 +16,13 @@
  *   4. Validates the request (allow-listed model, capped payload, and a reply
  *      length capped per kind of call — see limits.js) so an authenticated
  *      user cannot turn the proxy into a free general-purpose LLM endpoint.
- *   5. Forwards to Groq with the secret key and returns the response.
+ *   5. Forwards to the chosen provider and returns the response in one format.
+ *      Groq is the default; AI_PROVIDER=anthropic switches to Claude Haiku
+ *      (providers.js), and then a daily spending cap applies as well.
+ *
+ *   GET names the provider in use, for the consent and privacy texts. A
+ *   request that names another one is refused, so no message ever goes to a
+ *   company the runner was not told about.
  *
  * Deploy and configure: see README.md next to this file.
  */
@@ -25,9 +31,11 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.110.0'
 // @ts-ignore — plain JS, shared with the app's test suite.
 import { cappedMaxTokens, inputCharCap, providerLimit, reasoningEffort } from './limits.js'
+// @ts-ignore — plain JS, shared with the app's test suite.
+import { MODELS, chosenProvider, claudeFailure, dailyBudgetMicros, DEFAULT_PROVIDER, fromClaude, toClaude, usageMicros, worstCaseMicros } from './providers.js'
 // @ts-ignore — plain JS, shared with the app and its tests.
 import {
-  AI_KINDS, dailyLimit, dailyLimitRefusal, planBuildUsable, reviewAllowed, startOfLocalDay, previousLocalWeekKey, unlimited,
+  AI_KINDS, dailyLimit, dailyLimitRefusal, localDateKey, planBuildUsable, reviewAllowed, startOfLocalDay, previousLocalWeekKey, unlimited,
 } from '../_shared/entitlements.js'
 import { loadAccess } from '../_shared/access.ts'
 import { serveWithCors } from '../_shared/http.ts'
@@ -39,16 +47,6 @@ const GROQ_URL = 'https://api.groq.com/openai/v1/chat/completions'
 /** Calls per user per rolling hour. */
 const RATE_LIMIT = 30
 const RATE_WINDOW_MS = 60 * 60 * 1000
-
-/**
- * Only models the app actually uses. Without this, a signed-in user could
- * ask the proxy for any model on the account.
- */
-const ALLOWED_MODELS = new Set([
-  'llama-3.3-70b-versatile',
-  'openai/gpt-oss-120b',
-  'openai/gpt-oss-20b',
-])
 
 /**
  * Hard ceilings, independent of whatever the client asks for. The reply
@@ -72,15 +70,18 @@ const fail = (status: number, message: string, code: string, extra: Record<strin
 
 serveWithCors(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors })
+
+  const provider = chosenProvider(Deno.env.get('AI_PROVIDER'))
+  if (req.method === 'GET' && provider) return json({ provider })
   if (req.method !== 'POST') return fail(405, 'Method not allowed.', 'method_not_allowed')
 
-  const groqKey = Deno.env.get('GROQ_API_KEY')
+  const providerKey = Deno.env.get(provider === 'anthropic' ? 'ANTHROPIC_API_KEY' : 'GROQ_API_KEY')
   const supabaseUrl = Deno.env.get('SUPABASE_URL')
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
-  if (!groqKey || !supabaseUrl || !serviceKey) {
+  if (!provider || !providerKey || !supabaseUrl || !serviceKey) {
     // Misconfiguration is our problem, not the runner's — say nothing useful
     // to an attacker, but log it for us.
-    console.error('ai-proxy misconfigured: missing GROQ_API_KEY or Supabase env')
+    console.error(`ai-proxy misconfigured: ${provider ? `missing the ${provider} key or Supabase env` : 'AI_PROVIDER must be groq or anthropic'}`)
     return fail(500, 'Storitev trenutno ni na voljo.', 'server_misconfigured')
   }
 
@@ -138,9 +139,15 @@ serveWithCors(async (req: Request) => {
   // each have their own ceiling; an unknown one is refused.
   if (!AI_KINDS.includes(kind)) return fail(400, 'Neveljavna zahteva.', 'bad_kind')
 
+  // The company this runner was told about must be the one that answers. An app
+  // from before the choice existed names none, and its texts say Groq.
+  if (String(body.provider ?? DEFAULT_PROVIDER) !== provider) {
+    return fail(409, 'Ponudnik umetne inteligence se je zamenjal. Osveži aplikacijo in preberi posodobljeno besedilo.', 'provider_changed', { provider })
+  }
+
   // --- 3. validate the request --------------------------------------------
   const model = String(body.model ?? '')
-  if (!ALLOWED_MODELS.has(model)) {
+  if (!MODELS[provider].includes(model)) {
     return fail(400, 'Neveljavna zahteva.', 'model_not_allowed')
   }
 
@@ -169,6 +176,8 @@ serveWithCors(async (req: Request) => {
   // Prose is capped at a chat reply's length whatever the request asks for,
   // so a coach prompt that was talked off topic cannot produce pages of it.
   const maxTokens = cappedMaxTokens(body.max_tokens, { kind, json: jsonMode })
+  const claude = provider === 'anthropic' ? toClaude({ messages, maxTokens, json: jsonMode }) : null
+  if (provider === 'anthropic' && !claude) return fail(400, 'Neveljavna zahteva.', 'bad_messages')
   const temperature = Math.min(Math.max(Number(body.temperature) || 0, 0), 2)
 
   const upstreamBody: Record<string, unknown> = {
@@ -314,40 +323,43 @@ serveWithCors(async (req: Request) => {
     if (markErr) console.error('ai-proxy: could not mark a failed call', markErr.message)
   }
 
-  let upstream: Response
-  try {
-    upstream = await fetch(GROQ_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${groqKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(upstreamBody),
+  let answer: Answer
+  if (claude) {
+    // The day's money, for all runners together. Set aside before the call.
+    const day = localDateKey()
+    const reserved = worstCaseMicros(totalChars, maxTokens)
+    const { data: within, error: spendErr } = await admin.rpc('reserve_ai_spend', {
+      p_day: day, p_micros: reserved, p_cap: dailyBudgetMicros(Deno.env.get('AI_DAILY_BUDGET_USD')),
     })
-  } catch (err) {
-    console.error('ai-proxy: upstream fetch failed', err)
-    await notBillable()
-    await releaseReview()
-    return fail(502, 'Trenerja trenutno ni bilo mogoče doseči.', 'upstream_unreachable')
+    if (spendErr || within !== true) {
+      await releaseReview()
+      if (spendErr) {
+        console.error('ai-proxy: spending cap lookup failed', spendErr.message)
+        return refuse(fail(503, 'Storitev je trenutno preobremenjena. Poskusi čez nekaj minut.', 'spend_check_failed'))
+      }
+      console.warn('ai-proxy: the daily spending cap is reached')
+      return refuse(fail(429, providerLimit('per day').message, 'provider_daily'))
+    }
+    const { spent, ...result } = await askClaude(claude, providerKey, { json: jsonMode, kind })
+    answer = result
+    // No answer at all may still have been charged: then the reserve stays.
+    if (spent !== null) {
+      const { error: settleErr } = await admin.rpc('settle_ai_spend', { p_day: day, p_reserved: reserved, p_actual: spent })
+      if (settleErr) console.error('ai-proxy: could not settle the spending', settleErr.message)
+    }
+  } else {
+    answer = await askGroq(upstreamBody, providerKey)
   }
 
-  const text = await upstream.text()
-
-  // What the account has left, for the function's log: the limits belong to the
-  // Groq account, so this is the only place that sees the real ones.
-  const left = (name: string) =>
-    `${upstream.headers.get(`x-ratelimit-remaining-${name}`)}/${upstream.headers.get(`x-ratelimit-limit-${name}`)}`
-  console.log(`groq ${model} ${upstream.status} requests/day ${left('requests')} tokens/min ${left('tokens')}`)
-
   // Refused upstream: the hourly limit still counts it, the daily one does not.
-  if (!upstream.ok) {
+  if (answer.status !== 200) {
     await notBillable()
     await releaseReview()
   } else if (reviewWeek) {
     // Stored here, by the server, so the app never needs to ask twice.
     let content: unknown = null
     try {
-      content = JSON.parse(JSON.parse(text)?.choices?.[0]?.message?.content ?? 'null')
+      content = JSON.parse(JSON.parse(answer.text)?.choices?.[0]?.message?.content ?? 'null')
     } catch {
       content = null
     }
@@ -359,17 +371,65 @@ serveWithCors(async (req: Request) => {
     if (saveErr) console.error('ai-proxy: could not store the weekly review', saveErr.message)
   }
 
-  // The provider's limit in Slovenian; its own text names our organisation.
-  if (upstream.status === 429) {
-    const { message, code, retry_after } = providerLimit(text, upstream.headers.get('retry-after'))
-    return json({ error: { message, code, retry_after } }, 429)
-  }
-
-  // Pass the upstream status through so the client's existing handling
+  // Pass the provider's status through so the client's existing handling
   // (404 → next model, 429 → wait, 413 → smaller budget) keeps working, but
   // never forward upstream headers.
-  return new Response(text, {
-    status: upstream.status,
+  return new Response(answer.text, {
+    status: answer.status,
     headers: { ...cors, 'Content-Type': 'application/json' },
   })
 })
+
+/** A provider's answer: a status the app understands and a chat-completions body. */
+type Answer = { status: number; text: string }
+
+const asAnswer = ({ status, body }: { status: number; body: unknown }): Answer => ({ status, text: JSON.stringify(body) })
+
+async function askGroq(body: Record<string, unknown>, key: string): Promise<Answer> {
+  let upstream: Response
+  try {
+    upstream = await fetch(GROQ_URL, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  } catch (err) {
+    console.error('ai-proxy: upstream fetch failed', err)
+    return asAnswer({ status: 502, body: { error: { message: 'Trenerja trenutno ni bilo mogoče doseči.', code: 'upstream_unreachable' } } })
+  }
+  const text = await upstream.text()
+
+  // What the account has left, for the function's log: the limits belong to the
+  // Groq account, so this is the only place that sees the real ones.
+  const left = (name: string) =>
+    `${upstream.headers.get(`x-ratelimit-remaining-${name}`)}/${upstream.headers.get(`x-ratelimit-limit-${name}`)}`
+  console.log(`groq ${body.model} ${upstream.status} requests/day ${left('requests')} tokens/min ${left('tokens')}`)
+
+  // The provider's limit in Slovenian; its own text names our organisation.
+  if (upstream.status === 429) return asAnswer({ status: 429, body: { error: providerLimit(text, upstream.headers.get('retry-after')) } })
+  return { status: upstream.ok ? 200 : upstream.status, text }
+}
+
+/** @returns the answer, and what it cost in millionths of a dollar (null: unknown) */
+async function askClaude(
+  request: Record<string, unknown>,
+  key: string,
+  opts: { json: boolean; kind: string },
+): Promise<Answer & { spent: number | null }> {
+  // Loaded only when Claude is the provider, so Groq calls do not wait for it.
+  // @ts-ignore — resolved by Deno at deploy time.
+  const { default: Anthropic } = await import('npm:@anthropic-ai/sdk@1.25.0')
+  const client = new Anthropic({ apiKey: key, maxRetries: 0, timeout: 60_000 })
+  try {
+    const message = await client.messages.create(request)
+    const { input_tokens, output_tokens } = message.usage
+    console.log(`claude ${opts.kind} ${message.stop_reason} tokens in ${input_tokens} out ${output_tokens}`)
+    return { ...asAnswer(fromClaude(message, opts)), spent: usageMicros(message.usage) }
+  } catch (err) {
+    const { status, message, headers } = err as { status?: number; message: string; headers?: Headers }
+    console.error('ai-proxy: claude call failed', status, message)
+    const failure = claudeFailure(status, message ?? '', headers?.get?.('retry-after') ?? null, providerLimit)
+    // An error status is not charged; a broken connection may have been.
+    return { ...asAnswer(failure), spent: status ? 0 : null }
+  }
+}
