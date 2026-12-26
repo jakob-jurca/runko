@@ -3,8 +3,10 @@
 Naredi ga na enem iPhonu in enem Androidu, s testno gradnjo in novim testnim računom. Na telefonu do zdaj ni bilo preverjeno še nič.
 Če kaj ne deluje, zapiši številko točke in telefon.
 
+V aplikaciji Expo Go preskoči točke z oznako **(gradnja)**: te lahko preveriš šele s pravo testno gradnjo.
+
 **Račun**
-1. Aplikacija se odpre brez belega zaslona. Ikona in začetni zaslon sta prava.
+1. Aplikacija se odpre brez belega zaslona. **(gradnja)** Ikona in začetni zaslon sta prava.
 2. Registracija: brez kljukice ne gre naprej, s kljukico gre.
 3. Zaslon o umetni inteligenci: preberi, izberi »Dovolim«.
 4. Uvod do konca: tipkovnica ne prekriva polj, gumb nazaj na Androidu gre en korak nazaj.
@@ -38,8 +40,8 @@ Naredi ga na enem iPhonu in enem Androidu, s testno gradnjo in novim testnim ra�
 **Povezava in geslo**
 
 22. Letalski način, zapri in odpri: vidiš zadnji načrt in obvestilo, da ni povezave.
-23. Pozabljeno geslo: povezava iz pošte odpre aplikacijo, nastaviš novo geslo.
-24. Isto povezavo odpri še enkrat: aplikacija pove, da ne deluje več.
+23. **(gradnja)** Pozabljeno geslo: povezava iz pošte odpre aplikacijo, nastaviš novo geslo.
+24. **(gradnja)** Isto povezavo odpri še enkrat: aplikacija pove, da ne deluje več.
 
 **Dostopnost**
 

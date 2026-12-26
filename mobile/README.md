@@ -20,8 +20,16 @@ There is no AI key in the app; the coach calls the `ai-proxy` Edge Function.
 
 ## Run on your phone
 
-SDK 58 needs a development build (Expo Go may not support it yet): `eas build --profile development --platform android`,
-install it, then `npm start` and scan the code. Phone and PC on the same Wi-Fi, or `npx expo start --tunnel`.
+iPhone or Android with Expo Go (version 58 or newer, from the store): `npm run go`, scan the code. Phone and PC on the same
+Wi-Fi, or `npm run go -- --tunnel`. Expo Go cannot show the app's own icon and splash screen, open `runko://` links from
+e-mail, or run a build as the stores get it; `PHONE_TEST.md` marks those points.
+
+Development build: `eas build --profile development --platform android`, install it, then `npm start`.
+
+## Emulator and simulator
+
+`eas build --profile simulator --platform ios` proves that the iOS app compiles; it runs only on a Mac.
+The Android emulator on the owner's PC is in `D:\User\android-emulator` (`bash start.sh app.apk` there starts it and installs the app, `--stop` ends it).
 
 ## Preview in a browser
 

@@ -1,7 +1,9 @@
 # Runko mobile: current status
 
 ## RESUME HERE
-Version 1.0.0 is built, tested in code and looked at in a browser. **Nothing has run on a phone yet.**
+Version 1.0.0 is built, tested in code and looked at in a browser. **Nothing has run on a real phone yet.**
+Android emulator, 2026-12-26 (Android 16, preview build of 12-25): installs, opens, sign-in and registration look right, the
+keyboard does not cover the field. Nothing after sign-in was tried there: the build talks to production.
 Next: the owner follows `OWNER_STEPS.md`; the first test build goes through `PHONE_TEST.md`; fix what that finds.
 
 Blocked on the owner: support address, legal names and lawyer's review (`npm run check:release` lists what is missing),

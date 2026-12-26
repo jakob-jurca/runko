@@ -45,7 +45,7 @@ export default function DayCheck({ userId, day, date, climb, plans, resting, onC
     <View className="mt-8 border-t border-surface-line pt-5">
       <Text accessibilityRole="header" className="font-semibold text-zinc-100">{K.title}</Text>
       <View accessibilityRole="radiogroup" accessibilityLabel={K.title} className="mt-3 flex-row flex-wrap gap-1.5">
-        {ANSWERS.map((a) => <Chip key={a} role="radio" className="min-w-[76px] flex-1 px-1" label={K.answers[a]} selected={answer === a} onPress={() => pick(a)} />)}
+        {ANSWERS.map((a) => <Chip key={a} role="radio" className="min-w-[62px] flex-1 px-1" label={K.answers[a]} selected={answer === a} onPress={() => pick(a)} />)}
       </View>
       {answer && (
         <View className="mt-4 gap-2" accessibilityLiveRegion="polite">

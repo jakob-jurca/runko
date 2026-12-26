@@ -412,7 +412,7 @@ function NameStep({ f, set, onNext }) {
       <Input label={O.namePlaceholder} value={String(f.name)} onChangeText={set('name')} maxLength={80} autoComplete="given-name" textContentType="givenName" returnKeyType="done" />
       <View className="mt-4 flex-row gap-3">
         <UnitInput className="flex-1" label={O.age} placeholder="35" value={f.age} onChange={set('age')} />
-        <UnitInput className="flex-1" decimal label={`${O.weight} (${t.common.optional})`} placeholder="72" value={f.weight} onChange={set('weight')} />
+        <UnitInput className="flex-1" decimal unit="kg" label={`${t.settings.weight} (${t.common.optional})`} placeholder="72" value={f.weight} onChange={set('weight')} />
       </View>
       <Text className="mt-3 text-sm leading-relaxed text-zinc-400">{O.bodySubtitle}</Text>
       <Next disabled={!String(f.name).trim() || !(num(f.age) > 0 && num(f.age) <= 100)} onPress={onNext} />

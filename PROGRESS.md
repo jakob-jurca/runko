@@ -1,6 +1,10 @@
+# Second AI provider and spending cap (2026-12-26)
+LIVE: migration v15 (table `ai_spend`, two functions, additive) and ai-proxy. Groq is still in use until the owner sets
+`ANTHROPIC_API_KEY` and `AI_PROVIDER` (mobile/OWNER_STEPS.md, step 3). Decisions: DECISIONS.md P14.
+Next migration file (if any): supabase/migration_v16.sql.
+
 # Reports of coach answers (2026-12-25)
 Table `answer_reports` (supabase/migration_v14.sql, additive), written by the phone app only. delete-account knows the table.
-Next migration file (if any): supabase/migration_v15.sql.
 
 # First weeks of a plan (2026-12-24)
 Fault and rules: DECISIONS.md P12. Test: tests/first-weeks.test.mjs. Rollback target for main: b1b026e. Web only, no functions

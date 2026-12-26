@@ -1568,7 +1568,7 @@ approach: {
     underAgeSignOut: 'Odjava',
     underAgeError: 'Runko je za tekače od 15. leta naprej. Podatkov nismo shranili.',
     // One line under the chat and in the injury dialog (S3).
-    get aiNotice() { return `Sporočila obdela ${providerInfo().name}, naš ponudnik umetne inteligence. Ne prodajamo jih in ne uporabljamo za oglase.` },
+    get aiNotice() { return `Sporočila obdela AI podjetja ${providerInfo().name}. Ne prodajamo jih in ne uporabljamo za oglase.` },
     get injuryNotice() { return `Trener bo pri odgovorih upošteval to poročilo, zato ga obdela ${providerInfo().name}, naš ponudnik umetne inteligence. Ne prodajamo ga in ne uporabljamo za oglase.` },
     // Draft documents: [heading, paragraph, paragraph…] per section.
     get privacyDoc() { return [

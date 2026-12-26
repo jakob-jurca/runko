@@ -1,35 +1,56 @@
 # Kaj moraš narediti ti
 
-Koraki so po vrsti. Ukaze kopiraj v PowerShell. Vse, kar je v `<oklepajih>`, zamenjaj s svojim.
-Google novim osebnim računom predpiše 14 dni testiranja z vsaj 12 ljudmi, zato korake 1 do 4 začni čim prej.
+Napisano za nekoga, ki ima iPhone in nima telefona Android. Koraki so po vrsti. Ukaze kopiraj v PowerShell. Vse, kar je v
+`<oklepajih>`, zamenjaj s svojim. Ključev in gesel nikoli ne prilepi v pogovor.
 
 **Pred oddajo ne vklopi `PAYMENTS_ENABLED`.** Dokler je izklopljen, vsak nov račun dobi mesec dostopa. Ko ga vklopiš, nov
 račun iz aplikacije nima dostopa in vidi samo zaslon »Dostop do Runka trenutno ni aktiven«. S tem bi trgovini aplikacijo zavrnili.
 
-## 1. Odpri račune
+## 1. Preizkusi aplikacijo na svojem iPhonu (brezplačno, brez računa Apple Developer)
 
-1. Expo (brezplačno): https://expo.dev
-2. Apple Developer Program (letna naročnina): https://developer.apple.com/programs/
-3. Google Play Console (enkratno plačilo): https://play.google.com/console
+1. Iz App Store namesti **Expo Go**.
+2. Telefon in računalnik naj bosta v istem omrežju Wi-Fi.
+3. Zaženi:
+
+```powershell
+cd D:\User\runko\mobile
+npm run go
+```
+
+4. S kamero iPhona preberi kodo QR in odpri povezavo v Expo Go. Če se ne poveže, ustavi ukaz (Ctrl+C) in zaženi `npm run go -- --tunnel`.
+5. Naredi preizkus iz `mobile/PHONE_TEST.md`. Tam piše, česa se v Expo Go ne da preveriti.
 
 ## 2. Podatki, ki manjkajo
 
-1. Ustvari e-naslov za podporo in ga vpiši na dve mesti:
-   - `mobile/lib/config.js`, vrstica `SUPPORT_EMAIL = ''`
-   - Vercel › Project › Settings › Environment Variables: `VITE_SUPPORT_EMAIL`
-2. V `src/core/strings.js` poišči `[ime in naslov upravljavca` (dvakrat) in `[kontaktni e-naslov]` ter vpiši prave podatke.
-3. Pravnik naj pregleda pogoje in politiko zasebnosti. Potem v isti datoteki izbriši vrstici `draftBadge` in `draftNote`; do takrat gradnja za trgovini ne steče.
-   Naj pove tudi, ali je besedilo o Groqu dovolj, in preveri pogodbi o obdelavi podatkov s Supabase in Groq.
+1. Ustvari e-naslov za podporo.
+2. Odpri `src/core/operator.js` in izpolni štiri vrstice: e-naslov, ime ali podjetje, naslov, matična številka (če je nimaš, `nima`).
+   Od tam gredo v aplikacijo, na splet, v pogoje in v besedila za trgovini.
+3. Pravnik naj pregleda pogoje in politiko zasebnosti, tudi besedilo o ponudniku umetne inteligence, in preveri pogodbe o
+   obdelavi podatkov (Supabase in Groq ali Anthropic). Potem v `src/core/strings.js` izbriši vrstici `draftBadge` in `draftNote`.
 4. Preveri, ali je vse vpisano:
 
 ```powershell
 cd D:\User\runko\mobile
 npm run check:release
+npm run store:text
 ```
 
-Ukaz mora izpisati `Ready for a store build.` Dokler ne, gradnja za trgovini ne steče.
+Prvi ukaz mora izpisati `Ready for a store build.` Drugi naredi izpolnjena besedila za trgovini v mapi `mobile/store-ready`.
 
-## 3. Supabase
+## 3. Trener za preizkuševalce: Claude Haiku
+
+Groq dovoli 100 zahtevkov na dan za vse skupaj, kar je za 20 ljudi premalo. Claude Haiku stane ocenjeno 3 do 7 USD na mesec.
+Koda ustavi porabo pri 1 USD na dan.
+
+1. Na https://platform.claude.com odpri račun, pod Billing kupi nekaj dobroimetja in nastavi mesečno mejo (na primer 10 USD).
+2. Pod API keys naredi ključ.
+3. V Supabase › Edge Functions › Secrets dodaj `ANTHROPIC_API_KEY` in ga prilepi tja, samo tja.
+4. Šele nato dodaj `AI_PROVIDER` z vrednostjo `anthropic`. Od tega trenutka vsi uporabniki enkrat sprejmejo novo besedilo, ki
+   imenuje Anthropic.
+5. Trenerja vprašaj pet stvari in preberi slovenščino. Ta z novim modelom še ni bila preverjena.
+6. Nazaj na Groq: izbriši `AI_PROVIDER`.
+
+## 4. Supabase: povezave iz pošte
 
 Authentication › URL Configuration › Redirect URLs, dodaj:
 
@@ -47,44 +68,31 @@ Authentication › Emails › Reset password nastavi povezavo gumba na:
 
 Vgrajeno pošiljanje pošte v Supabase dovoli le nekaj sporočil na uro. Pred javno objavo nastavi svoj SMTP.
 
-## 4. Prva testna gradnja
+## 5. Računa za trgovini
+
+1. Apple Developer Program (letna naročnina): https://developer.apple.com/programs/
+2. Google Play Console (enkratno plačilo): https://play.google.com/console
+
+Google novim osebnim računom predpiše 14 dni testiranja z vsaj 12 ljudmi, ki imajo telefon Android. Mogoče bo ob odprtju računa
+zahteval še potrditev s pravim telefonom (to ni potrjeno), zato prej poglej navodila v Play Console ali si telefon izposodi.
+Če se ti ne mudi z Androidom, najprej izdaj aplikacijo za iPhone.
+
+Ko imaš račun Apple, naredi pravo gradnjo za svoj iPhone. Z njo preveriš točke, ki jih Expo Go ne zmore:
 
 ```powershell
-npm install -g eas-cli
-eas login
 cd D:\User\runko\mobile
-npm install
-eas init
-```
-
-`eas init` vpiše številko projekta v `app.json`. To spremembo shrani v git.
-
-Nastavi naslov in javni ključ baze. Vrednosti sta isti kot `VITE_SUPABASE_URL` in `VITE_SUPABASE_ANON_KEY` v `D:\User\runko\.env`.
-Skrivnih ključev (service role, Groq) sem ne vpisuj.
-
-```powershell
-eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_URL --value "<naslov>" --visibility plaintext
-eas env:create --environment preview --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value "<javni ključ>" --visibility sensitive
-eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value "<naslov>" --visibility plaintext
-eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value "<javni ključ>" --visibility sensitive
-```
-
-Android (na koncu dobiš povezavo in kodo QR, odpri jo na telefonu):
-
-```powershell
-eas build --profile preview --platform android
-```
-
-iPhone (najprej registriraj telefon, nato gradi; EAS te vpraša za prijavo v Apple):
-
-```powershell
 eas device:create
 eas build --profile preview --platform ios
 ```
 
-Zdaj na obeh telefonih naredi preizkus iz datoteke `mobile/PHONE_TEST.md`.
+Naslov in javni ključ baze za okolje `production` (vrednosti sta v `D:\User\runko\.env`; skrivnih ključev sem ne vpisuj):
 
-## 5. Gradnja za trgovini
+```powershell
+eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_URL --value "<naslov>" --visibility plaintext
+eas env:create --environment production --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value "<javni ključ>" --visibility sensitive
+```
+
+## 6. Gradnja za trgovini
 
 ```powershell
 npm run check:release
@@ -93,7 +101,7 @@ eas build --profile production --platform all
 
 Ključe za podpis naredi EAS. Varnostno kopijo Androidovega ključa preneseš z `eas credentials`.
 
-## 6. Preizkuševalci
+## 7. Preizkuševalci
 
 **Google Play**
 1. Play Console › Create app: ime `Runko: tekaški načrt`, jezik slovenščina, App, Free.
@@ -109,7 +117,7 @@ eas submit --profile production --platform ios --latest
 
 V App Store Connect › TestFlight dodaj sebe in preizkuševalce.
 
-## 7. Račun za preglednike trgovin
+## 8. Račun za preglednike trgovin
 
 1. V aplikaciji ustvari nov račun, na primer `<pregled@tvoja-domena>`, in sestavi načrt.
 2. Da mu dostop ne poteče, v Supabase › SQL Editor zaženi:
@@ -122,9 +130,9 @@ on conflict (user_id) do update set comped = true;
 
 3. E-naslov in geslo vpiši v obe trgovini. V git ju ne shranjuj.
 
-## 8. Vnos v trgovini
+## 9. Vnos v trgovini
 
-Vse je pripravljeno v `mobile/store/`:
+Izpolnjena besedila so v `mobile/store-ready/` (naredi jih `npm run store:text`), slike v `mobile/store/`:
 
 | Kaj | App Store | Google Play |
 | --- | --- | --- |
@@ -153,7 +161,7 @@ order by created_at desc
 limit 50;
 ```
 
-## 9. Oddaja
+## 10. Oddaja
 
 - Apple: izberi gradnjo, prilepi opombe, Add for Review.
 - Google: po 14 dneh testiranja Production › Create new release.

@@ -222,3 +222,23 @@ This replaces the long-run share decisions of 2026-09-26 (points 1 and 5).
 - **/izbris-racuna** is a public web page, because Google asks for a way to delete an account without the app.
 - **Release check:** a store build stops while the support address or legal names are missing (mobile/scripts/check-release.mjs).
 - **LEGAL_VERSION 2026-12-25:** reports are new personal data, so everybody accepts the text once more.
+
+## P14. Second AI provider, one place for details, tests without phones (2026-12-26)
+- **Claude Haiku 5.5 (`claude-haiku-5-5`) is the second provider.** Official price: $0.10 in, $0.50 out per million tokens. One
+  secret, `AI_PROVIDER`, chooses; not set means Groq. A wrong name or a missing key stops the coach: it never falls back to
+  the other company, because the runner agreed to one.
+- **The provider's name is part of the consent.** ai-proxy says on GET who is in use; the texts name that company; every request
+  names it too and is refused (409) when it is not the one in use. After a switch everybody accepts the new text once, on the web
+  and in the app. Nobody has to accept anything while Groq stays.
+- **Thinking is off** for Haiku, so the reply limits keep their meaning. **Its Slovenian is untested**: there is no key yet.
+- **Daily cap, $1 for all runners together** (`AI_DAILY_BUDGET_USD`). The most a call can cost is set aside before it is made.
+  Own table `ai_spend` (migration v15): ai_usage rows go with a deleted account, and the money would look unspent.
+- **Cost estimate for 20 testers:** a chat message is 11,500 characters at the start and more with history, 5,000 to 8,000 tokens
+  in and about 300 out, so about $0.001 with the memory note. At 3 to 10 messages a day each, with the daily lines, reviews and
+  plans: **about $3 to $7 a month** before tax. The cap makes $31 the most a month can cost.
+- **Operator details** are filled in once, src/core/operator.js. `VITE_SUPPORT_EMAIL` is gone. Store files hold {{tokens}};
+  `npm run store:text` in mobile/ writes filled copies. The reviewer's phone number and demo password stay out of the repo.
+- **iOS:** one simulator build on EAS (profile `simulator`) proves that the app compiles: Xcode 27.1, iOS 27.1 SDK, runs from
+  iOS 16.4. Apple asks for the iOS 26 SDK or newer. No permission texts are needed: the app asks only for notifications.
+- **Android emulator** lives in D:\User\android-emulator, outside the repo; deleting the folder removes all of it.
+- **Expo Go:** `npm run go`. The App Store has had version 58 since 2026-12-14, which is the app's SDK.
